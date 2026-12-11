@@ -489,7 +489,13 @@ function pintarCamposExtras() {
   $('maisBox').hidden = false;
   $('mais').replaceChildren(...ks.map(k => {
     const x = mais.EXTRAS[k], d = no('details', { className: 'bloco' }, no('summary', {}, x.titulo + (ind.includes(k) ? ' (indicado)' : '')), no('p', { className: 'ajuda' }, x.serve));
-    for (const c of x.campos) campo(d, 'x_' + k + '_' + c.id, c.rotulo, c.opcoes || 'n', val, 'x_' + k + '_' + c.id, () => { pintarResExtras(); if (metodos) pintarMetodos(); agendarSalvar(); }, c.ajuda);
+    const mudou = () => { pintarResExtras(); if (metodos) pintarMetodos(); agendarSalvar(); };
+    for (const c of x.campos) if (c.marca) {
+      const ch = no('input', { type: 'checkbox', checked: val['x_' + k + '_' + c.id] === 'sim', onchange: () => { val['x_' + k + '_' + c.id] = ch.checked ? 'sim' : ''; mudou(); } });
+      ch.id = 'x_' + k + '_' + c.id; d.append(no('label', { className: 'ck' }, ch, c.rotulo));
+    } else {
+      if (c.secao) d.append(no('p', { className: 'niv' }, c.secao));
+      campo(d, 'x_' + k + '_' + c.id, c.rotulo, c.opcoes || 'n', val, 'x_' + k + '_' + c.id, mudou, c.ajuda); }
     d.append(no('div', { id: 'xr_' + k, role: 'status' })); return d;
   }));
   pintarResExtras();
@@ -897,7 +903,7 @@ function listaFatores() {
     const acao = j.length ? j.map(x => x.acao).join(' ') : area().semCarga ? 'Ajustar a altura da cadeira, da mesa e da tela e prever pausas para mudar de posição.' : Math.abs(a.tronco ?? 0) >= 20 ? 'Elevar ou aproximar o ponto de trabalho para reduzir a inclinação do tronco.' : (a.braco ?? 0) >= 45 ? 'Baixar ou aproximar o que é alcançado para reduzir a elevação do braço.' : (a.joelho ?? 0) >= 45 ? 'Elevar a área de trabalho para evitar agachar.' : 'Rever o posto com os trabalhadores para reduzir esforço e postura ruim.';
     l.push({ id: 'postura', fator: 'Postura e esforço na tarefa' + (mais ? pesaTxt() : ''), origem: ms.map(([n, m]) => n + ' ' + escore(m)).join(', '), prob: String(Math.max(...ms.map(([, m]) => m.probabilidade))), acao });
   }
-  for (const [k, x, r] of metodosExtras()) if (r.prob) l.push({ id: 'm_' + k, fator: { niosh: 'Levantamento de peso', strain: 'Esforço das mãos e punhos' }[k], origem: x.nome + ' ' + r.escore + ', ' + r.leitura, prob: String(r.prob), acao: r.acao });
+  for (const [k, x, r] of metodosExtras()) if (r.prob) l.push({ id: 'm_' + k, fator: { rosa: 'Posto com computador', niosh: 'Levantamento de peso', strain: 'Esforço das mãos e punhos' }[k], origem: x.nome + ' ' + r.escore + ', ' + r.leitura, prob: String(r.prob), acao: r.acao });
   for (const [k, g, , ac] of itensCheck()) if (val['c_' + k] === 'nao') l.push({ id: 'c_' + k, fator: 'Não atende: ' + itensCheck().find(x => x[0] === k)[2].replace('?', ''), origem: 'Verificação NR-17, ' + g, acao: ac });
   (val.e_psico || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 15).forEach(t => l.push({ id: 'p_' + t, fator: t.slice(0, 500), origem: 'Escuta dos trabalhadores', acao: '' }));
   for (let i = 0; i < extras; i++) l.push({ id: 'x_' + i, extra: true, fator: '', origem: 'Incluído por quem avalia', acao: '' });
@@ -1015,6 +1021,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 11.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 12.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

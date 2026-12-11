@@ -91,15 +91,70 @@ function tlx(v) {
   };
 }
 
+// ---------- ROSA (Sonne, Villalta e Andrews, 2012). Fonte lida: ergonautas.upv.es, secundária ----------
+const grade = t => t.trim().split('\n').map(l => [...l].map(Number));
+const R_A = grade('22345678\n22345678\n33345678\n44445678\n55556789\n66677889\n77788999'); // altura + profundidade (2 a 8) x braços + encosto (2 a 9)
+const R_B = grade('11123456\n11223456\n12233467\n22334568\n33445678\n44556789\n55678899'); // telefone (0 a 6) x tela (0 a 7)
+const R_C = grade('11123456\n11234567\n12234567\n23335678\n34455678\n45566789\n56677889\n67788999'); // mouse (0 a 7) x teclado (0 a 7)
+const pont = (id, rotulo, l) => ({ id, rotulo, pontos: Object.fromEntries(l.map(([, p], i) => [String(i), p])), opcoes: [...VAZIO, ...l.map(([t], i) => [String(i), t])] });
+const marca = (id, rotulo, p = 1) => ({ id, rotulo, marca: true, p });
+const tempo = (id, oque) => ({ ...pont(id, 'Tempo de uso ' + oque + ' por dia', [['Menos de 1 hora', -1], ['De 1 a 4 horas, ou até 1 hora sem parar', 0], ['Mais de 4 horas, ou mais de 1 hora sem parar', 1]]) });
+const ROSA = [
+  { secao: 'Cadeira', ...pont('alt', 'Altura do assento', [['Joelho dobrado perto de 90 graus', 1], ['Baixa demais', 2], ['Alta demais', 2], ['Os pés não alcançam o chão', 3]]) },
+  marca('alt_esp', 'Falta espaço para as pernas'), marca('alt_reg', 'A altura não tem regulagem'),
+  pont('prof', 'Fundo do assento', [['Sobram uns 8 cm atrás do joelho', 1], ['Comprido demais', 2], ['Curto demais', 2]]), marca('prof_reg', 'O fundo não tem regulagem'),
+  pont('bra', 'Apoio dos braços', [['Cotovelo apoiado e ombro relaxado', 1], ['Alto demais', 2], ['Baixo demais, ou sem apoio', 2]]),
+  marca('bra_sep', 'Apoios muito separados'), marca('bra_dur', 'Apoio duro ou estragado'), marca('bra_reg', 'Apoio sem regulagem'),
+  pont('enc', 'Encosto', [['Apoia a lombar, um pouco reclinado', 1], ['Não apoia a lombar', 2], ['Muito reto ou muito reclinado', 2], ['Sem encosto, ou não usa', 2]]),
+  marca('enc_mesa', 'Mesa alta, levanta os ombros'), marca('enc_reg', 'Encosto sem regulagem'), tempo('cad_t', 'da cadeira'),
+  { secao: 'Tela', ...pont('tela', 'Posição da tela', [['De 45 a 75 cm dos olhos, com o alto na altura dos olhos', 1], ['Baixa demais', 2], ['Baixa demais e também longe, a mais de 75 cm', 3], ['Alta demais', 3]]) },
+  marca('tela_lado', 'A tela fica para o lado'), marca('tela_doc', 'Usa papéis sem suporte'), marca('tela_ref', 'Tem reflexo na tela'), tempo('tela_t', 'da tela'),
+  { secao: 'Telefone', ...pont('fone', 'Como usa o telefone', [['Não usa telefone', 0], ['Com fone de ouvido, ou na mão e perto', 1], ['Longe, a mais de 30 cm', 2]]) },
+  marca('fone_omb', 'Segura entre o ombro e o pescoço', 2), marca('fone_viva', 'Não tem viva-voz nem fone'), { ...tempo('fone_t', 'do telefone'), se: v => v.fone !== '0' },
+  { secao: 'Mouse', ...pont('mou', 'Posição do mouse', [['Na linha do ombro', 1], ['Longe, ou fora da linha do ombro', 2]]) },
+  marca('mou_peq', 'Mouse muito pequeno'), marca('mou_alt', 'Mouse e teclado em alturas diferentes', 2), marca('mou_dur', 'Apoio duro no punho ou na mão'), tempo('mou_t', 'do mouse'),
+  { secao: 'Teclado', ...pont('tec', 'Posição no teclado', [['Punho reto e ombro relaxado', 1], ['Punho dobrado para cima, mais de 15 graus', 2]]) },
+  marca('tec_lado', 'Punho virado para o lado'), marca('tec_alto', 'Teclado alto, levanta os ombros'), marca('tec_obj', 'Alcança objetos longe ou acima da cabeça'), marca('tec_reg', 'Teclado ou apoio sem regulagem'), tempo('tec_t', 'do teclado'),
+];
+const R_PARTES = [
+  ['cadeira', 'Cadeira', ['alt', 'prof', 'bra', 'enc'], 'Ajustar ou trocar a cadeira e o apoio dos pés e dos braços.'],
+  ['tela', 'Tela', ['tela'], 'Ajustar a altura, a distância e a posição da tela.'], ['fone', 'Telefone', ['fone'], 'Usar fone de ouvido e deixar o telefone perto.'],
+  ['mou', 'Mouse', ['mou'], 'Deixar o mouse na linha do ombro e na altura do teclado.'], ['tec', 'Teclado', ['tec'], 'Ajustar o teclado para manter o punho reto e o ombro relaxado.'],
+];
+function rosa(v) {
+  const faltam = faltando(ROSA.filter(c => !c.marca && (!c.se || c.se(v))), v); if (faltam.length) return { faltam };
+  const semFone = v.fone === '0', item = id => ROSA.find(c => c.id === id).pontos[v[id]] + ROSA.filter(c => c.marca && c.id.startsWith(id + '_') && v[c.id] === 'sim').reduce((t, c) => t + c.p, 0);
+  const t = id => ROSA.find(c => c.id === id).pontos[v[id]];
+  const conta = ideal => {
+    const i = id => (ideal && R_PARTES.find(p => p[0] === ideal)[2].includes(id) ? 1 : item(id));
+    const p = { cadeira: R_A[i('alt') + i('prof') - 2][i('bra') + i('enc') - 2] + t('cad_t'), tela: i('tela') + t('tela_t'), fone: semFone ? 0 : i('fone') + t('fone_t'), mou: i('mou') + t('mou_t'), tec: i('tec') + t('tec_t') };
+    const b = R_B[p.fone][p.tela], c = R_C[p.mou][p.tec]; return { p, b, c, total: Math.max(p.cadeira, b, c) };
+  };
+  const r = conta(), n = r.total, g = n <= 4 ? 1 : n === 5 ? 2 : 3;
+  const l = R_PARTES.filter(([id]) => id !== 'fone' || !semFone), muda = l.map(([id, , , acao]) => ({ id, acao, para: conta(id).total })).filter(x => x.para < n).sort((a, b) => a.para - b.para);
+  // O resultado é o maior entre cadeira, tela com telefone, e mouse com teclado: quem está no topo é o que precisa mudar.
+  const topo = [...(r.p.cadeira === n ? ['cadeira'] : []), ...(r.b === n ? ['tela', ...(semFone ? [] : ['fone'])] : []), ...(r.c === n ? ['mou', 'tec'] : [])];
+  const visto = ids => ids.flatMap(id => [ROSA.find(c => c.id === id).rotulo + ': ' + ROSA.find(c => c.id === id).opcoes.find(o => o[0] === v[id])[1], ...ROSA.filter(c => c.marca && c.id.startsWith(id + '_') && v[c.id] === 'sim').map(c => c.rotulo)]).join('; ').toLowerCase();
+  return {
+    valor: n, escore: n + ' de 10', prob: g, acao: n === 1 ? '' : l.filter(([id]) => topo.includes(id)).slice(0, 3).map(x => x[3]).join(' '),
+    leitura: n === 1 ? 'risco muito pequeno' : n <= 4 ? 'risco baixo; dá para melhorar' : n === 5 ? 'risco alto; é preciso agir' : n <= 8 ? 'risco muito alto; agir o quanto antes' : 'risco extremo; agir já',
+    porque: `Vale o maior entre três notas: cadeira (${r.p.cadeira}), tela e telefone (${r.b}) e mouse e teclado (${r.c}).`,
+    passos: l.map(([id, nome, ids]) => ({ nome, visto: visto(ids), efeito: r.p[id] + (r.p[id] === 1 ? ' ponto' : ' pontos') })),
+    seMudar: muda.slice(0, 3).map(x => ({ acao: x.acao, de: String(n), para: String(x.para) })),
+    avisos: ['Item não marcado conta como sem problema.', 'No teleatendimento, o ROSA não substitui as exigências do Anexo II da NR-17.'],
+  };
+}
+
 export const EXTRAS = {
+  rosa: { nome: 'ROSA', titulo: 'ROSA: posto com computador', serve: 'Avalia a cadeira, a tela, o telefone, o mouse e o teclado.', campos: ROSA, calcular: rosa },
   niosh: { nome: 'NIOSH', titulo: 'NIOSH: levantar peso', serve: 'Diz qual peso é recomendado nas condições da tarefa.', campos: NIOSH_CAMPOS, calcular: niosh },
   strain: { nome: 'Strain Index', titulo: 'Strain Index: mãos e punhos', serve: 'Mede o risco de lesão por força e repetição das mãos.', campos: JSI, calcular: strain },
   tlx: { nome: 'NASA-TLX', titulo: 'NASA-TLX: carga mental', serve: 'Quem responde é a pessoa que faz o trabalho, sem dizer o nome.', campos: TLX, calcular: tlx },
 };
 // Métodos indicados por tipo de trabalho, do mais para o menos importante. Proposta a conferir pelo ergonomista.
 export const INDICADOS = {
-  escritorio: { metodos: ['tlx', 'RULA', 'strain'], porque: 'Sentado no computador, pesam a carga mental, o pescoço e os braços, e o uso das mãos.' },
-  tele: { metodos: ['tlx', 'RULA', 'strain'], porque: 'No atendimento, pesam a pressão e a atenção, além de pescoço, braços e mãos.' },
+  escritorio: { metodos: ['rosa', 'tlx', 'strain'], porque: 'No computador, importam o posto inteiro, a carga mental e o uso das mãos.' },
+  tele: { metodos: ['rosa', 'tlx', 'strain'], porque: 'No atendimento, importam o posto, a pressão e a atenção, e o uso das mãos.' },
   caixa: { metodos: ['strain', 'RULA', 'niosh'], porque: 'No caixa, pesam a repetição das mãos, os braços e os produtos pesados.' },
   montagem: { metodos: ['strain', 'RULA'], porque: 'No trabalho repetitivo, pesam as mãos, os braços e o pescoço.' },
   cargas: { metodos: ['niosh', 'REBA', 'OWAS'], porque: 'Com peso, importam o limite da carga e a postura do corpo inteiro.' },
