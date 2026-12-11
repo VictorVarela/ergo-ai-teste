@@ -37,7 +37,7 @@ const CALC = {
   reba_carga: f => (f.carga < 5 ? 0 : f.carga < 10 ? 1 : 2) + s(f, 'choque'),
   reba_b: f => REBA_B[braco(f) - 1][(antebraco(f) - 1) * 3 + (f.punho === 'mais15' ? 2 : 1) + s(f, 'punho_desviado', 'punho_torcido') - 1],
   reba_pega: f => POR_ID.pega.dominio.indexOf(f.pega),
-  reba_atividade: f => s(f, 'estatico') + s(f, 'repeticao') + s(f, 'mudanca'),
+  reba_atividade: f => s(f, 'estatico') + s(f, 'repeticao_curta') + s(f, 'mudanca'),
   owas(f) {
     const costas = 1 + +(Math.abs(f.tronco) >= 20) + 2 * s(f, 'tronco_torcido', 'tronco_inclinado');
     const bracos = { abaixo: 1, um: 2, dois: 3 }[f.bracos_altura], fl = f.joelho >= 30;

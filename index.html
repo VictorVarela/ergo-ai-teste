@@ -101,8 +101,9 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <p class="sec" id="falaTxt2" role="status"></p>
  <h2>Métodos</h2>
  <div class="bloco" id="metodos" aria-live="polite"></div>
- <div id="sugBox" hidden><h2>Da sua descrição</h2><div class="bloco" id="sug"></div></div>
+ <div id="sugBox" hidden><h2>Da sua descrição</h2><p class="ajuda">Aceite só o que vale para a tarefa da imagem. O peso ou o ritmo de outra tarefa deixa o escore errado.</p><div class="bloco" id="sug"></div></div>
  <h2>Perguntas</h2>
+ <p class="sec">Responda sobre a tarefa que aparece na imagem. Para outra tarefa, faça outra avaliação.</p>
  <div class="bloco" id="perg" tabindex="-1" aria-live="polite"></div>
  <details class="bloco"><summary>Ver ou mudar todas as respostas</summary><div id="fatos"></div></details>
  <h2>Verificação NR-17</h2>
@@ -539,7 +540,8 @@ async function prepararAgentes() {
     if (fotos.some(f => f.estado !== 'pronta')) throw new Error('há foto do posto que não terminou. Espere ou remova, na Captura.');
     await calcularJa(); if (!metodos) throw new Error('não foi possível calcular os métodos.');
     const q = quadros[momento ?? atual], imgs = [];
-    if (ident && quadros.length) for (const n of new Set([momento ?? atual, Math.floor(quadros.length / 4), Math.floor(quadros.length * 3 / 4)]))
+    // Quadro de vídeo sem corpo achado fica fora: o borrão pode não ter pegado o rosto.
+    if (ident && quadros.length) for (const n of new Set([momento ?? atual, Math.floor(quadros.length / 4), Math.floor(quadros.length * 3 / 4)].filter(n => quadros[n].p)))
       imgs.push({ legenda: (n === (momento ?? atual) ? 'Momento avaliado' : 'Outro momento') + (quadros.length > 1 ? ', ' + tempoTxt(quadros[n].t) : ''), blob: await (await pedir('/analises/' + ident + '/quadros/' + n)).blob() });
     for (const f of fotos) imgs.push({ legenda: f.legenda || 'Foto do posto', blob: await (await pedir('/analises/' + f.id + '/quadros/0')).blob() });
     const grau = v => ({ 1: 'Baixa', 2: 'Média', 3: 'Alta' })[v] || '';
@@ -616,6 +618,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 4.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 5.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
