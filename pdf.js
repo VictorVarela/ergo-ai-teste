@@ -52,6 +52,18 @@ export function gerar(p, principal, fotos) {
   par(`Gerada em ${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()} às ${z(d.getHours())}:${z(d.getMinutes())}. As tabelas dos métodos não foram conferidas por ergonomista, e os ângulos por vídeo não foram validados.`);
   pares('Identificação', p.identificacao);
   if (principal) { const f = Math.min(255 / principal.w, 270 / principal.h), w = principal.w * f, h = principal.h * f; titulo('Momento avaliado', h + 45); imagem(principal, (W - w) / 2, y, w, h); y -= h + 6; }
+  const av = p.avaliacao;
+  if (av) {
+    titulo('Avaliação do posto'); for (const t of av.conclusao) { par(t, 10); y -= 3; } par(av.aviso, 8, false, SEC);
+    if (av.fazer.length) { titulo('O que fazer'); tabela(['Quando', 'Ação', 'Por quê'], av.fazer.map(x => [x.quando, x.oque, x.porque]), [80, 250, L - 330]); }
+    titulo('NR-17, item por item'); tabela(['Item', 'Situação', 'O que foi encontrado', 'O que fazer'], av.nr17.map(l => [l.item + ' ' + l.titulo, l.situacao, l.achados.join('\n'), l.acao || 'Nada por enquanto']), [85, 80, 190, L - 355]);
+  }
+  titulo('Riscos e plano de ação');
+  if (p.fatores?.length) tabela(['Fator', 'Severidade x probabilidade', 'Nível', 'Ação', 'Responsável e prazo'], p.fatores.map(x => [`${x.fator}\nOrigem: ${x.origem}`, `${x.severidade || 'a definir'} x ${x.probabilidade || 'a definir'}`, x.nivel || 'A definir', x.acao || 'A definir', `${x.responsavel || 'A definir'}\n${x.prazo || 'Sem prazo'}`]), [136, 85, 57, 125, L - 403]);
+  else par('Nenhum fator registrado neste teste. Isso não significa ausência de risco.', 10);
+  if (p.limitacoes?.length) { titulo('Limitações'); for (const x of p.limitacoes) par('• ' + x); }
+
+  nova(); par('Anexo: dados usados', 16, true, ROXO, 22);
   if (fotos?.length) {
     titulo('Fotos do posto de trabalho', 240); const meia = L / 2;
     for (let i = 0; i < fotos.length; i += 2) {
@@ -66,11 +78,6 @@ export function gerar(p, principal, fotos) {
   if (ex?.resumo?.length) { titulo('Por que deu esse resultado'); for (const t of ex.resumo) par('• ' + t); }
   for (const t of ex?.tabelas || []) { titulo(t.titulo, 90); if (t.nota) { par(t.nota, 8, false, SEC); y -= 4; } tabela(t.cab, t.linhas, [105, 190, 110, L - 405]); }
   pares('Respostas usadas nos métodos', p.respostas); pares('Verificação NR-17', p.checklist); pares('Escuta dos trabalhadores e fatores psicossociais', p.escuta);
-  titulo('Riscos e plano de ação');
-  if (p.fatores?.length) tabela(['Fator', 'Severidade x probabilidade', 'Nível', 'Ação', 'Responsável e prazo'], p.fatores.map(x => [`${x.fator}\nOrigem: ${x.origem}`, `${x.severidade || 'a definir'} x ${x.probabilidade || 'a definir'}`, x.nivel || 'A definir', x.acao || 'A definir', `${x.responsavel || 'A definir'}\n${x.prazo || 'Sem prazo'}`]), [136, 85, 57, 125, L - 403]);
-  else par('Nenhum fator registrado neste teste. Isso não significa ausência de risco.', 10);
-  if (p.limitacoes?.length) { titulo('Limitações'); for (const x of p.limitacoes) par('• ' + x); }
-
   // ---------- Montagem do arquivo ----------
   const bin = s => Uint8Array.from(s, c => c.charCodeAt(0)), partes = [], pos = []; let tam = 0;
   const poe = x => { const b = typeof x === 'string' ? bin(x) : x; partes.push(b); tam += b.length; };

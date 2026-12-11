@@ -135,6 +135,8 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
 </section>
 <section id="fim" hidden>
  <h1>Resultados e plano de ação</h1>
+ <div id="parBox" hidden><h2>Avaliação do posto</h2><div id="par"></div></div>
+ <h2>Métodos</h2>
  <div class="bloco" id="metodos2"></div>
  <div id="pqBox" hidden><h2>Por que deu esse resultado</h2><div id="pq"></div></div>
  <h2>Riscos e ações</h2>
@@ -143,14 +145,14 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <button id="addFator">Adicionar risco</button>
  <div id="fichaFimBox" hidden><h2>Guardar para a próxima vez</h2><div class="bloco" id="fichaFim"></div></div>
  <h2>Relatório</h2>
- <p class="sec">O PDF junta tudo o que você preencheu e sai marcado como "Teste, sem validade".</p>
+ <p class="sec">O PDF traz a avaliação, a NR-17 e tudo o que você preencheu. Sai marcado como "Teste, sem validade".</p>
  <button id="pdf" class="prim">Gerar relatório em PDF</button>
  <p class="sec" id="pdfTxt" role="status"></p>
- <h2>Avaliação por agentes de IA</h2>
+ <div id="agArea" hidden><h2>Avaliação por agentes de IA</h2>
  <p class="sec">Gera um pacote com os dados do posto e as fotos borradas. Ele não leva empresa, avaliador, escuta nem responsáveis. O envio é seu: daqui nada sai sozinho.</p>
  <button id="agPrep">Preparar pacote para os agentes</button>
  <div class="bloco" id="agBox" hidden></div>
- <p class="sec" id="agTxt" role="status"></p>
+ <p class="sec" id="agTxt" role="status"></p></div>
  <button id="novo">Começar outra avaliação</button>
 </section>
 </main>
@@ -163,9 +165,10 @@ import { fetch } from './local.js';
 import { olharTudo, pareceFrente as ehFrente } from './olhar.js';
 import * as explicar from './explicar.js';
 import { EXTRAS, INDICADOS } from './extras.js';
+import { avaliar } from './parecer.js';
 const LIMIAR = 0.6;
 const $ = id => document.getElementById(id);
-let mais = { ...explicar, EXTRAS, INDICADOS }; // no app do celular: outros métodos e explicação do resultado
+let mais = { ...explicar, EXTRAS, INDICADOS, avaliar }; // no app do celular: outros métodos e explicação do resultado
 let olhar = olharTudo, pareceFrente = ehFrente; // o app do celular responde às perguntas de postura pela imagem
 const SEG = { tronco: 'Tronco', pescoco: 'Pescoço (bruto)', braco: 'Braço', antebraco: 'Antebraço (dobra)', joelho: 'Joelho (dobra)' };
 const OSSOS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
@@ -463,7 +466,7 @@ function pintarMetodos(msg) {
         no('p', { className: 'sec' }, !falta ? 'Todas as respostas preenchidas.' : m.leitura.includes(' até ') ? 'Ainda em faixa. Responda às perguntas para definir.' : 'Classificação definida.')));
     }));
   }
-  $('verPq').hidden = !mais || !metodos; if (telaAtual === 3) pintarPorque(); pintarResExtras();
+  $('verPq').hidden = !mais || !metodos; if (telaAtual === 3) { pintarParecer(); pintarPorque(); } pintarResExtras();
 }
 // ---------- Outros métodos, indicação pelo tipo de trabalho e explicação do resultado ----------
 const dadosExtra = k => Object.fromEntries(mais.EXTRAS[k].campos.map(c => [c.id, val['x_' + k + '_' + c.id]]));
@@ -546,6 +549,20 @@ function confianca() {
 const parteTxt = x => [...x.visto, ...(x.falta.length ? ['falta informar: ' + x.falta.map(i => campos.find(c => c.id === i).rotulo.replace('?', '').toLowerCase()).join(', ')] : [])].join('; ') || 'Sem problema';
 const pontosTxt = (n, x) => faixaTxt(x) + (n === 'OWAS' ? '' : ' de ' + x.ate);
 function exposicaoVideo() { return quadros.length < 5 ? [] : mais.exposicao(quadros.filter(q => q.p && q.m && !q.m.obliqua).map(q => q.m.angulos)); }
+function parecer() {
+  const c = mais.corpo(fatos), m = mais.melhorias(fatos), h = Number(String(val.x_niosh_h || '').replace(',', '.'));
+  return mais.avaliar({ area: { chave: val.id_area || '', nome: area().nome, semCarga: !!area().semCarga }, fatos, metodos, extras: Object.fromEntries(metodosExtras().map(([k, x, r]) => [k, { ...r, nome: x.nome }])), nioshH: metodosExtras().some(([k]) => k === 'niosh') ? h : null,
+    corpo: Object.fromEntries(Object.entries(c).map(([k, x]) => [k, x.nivel])), partes: PARTES_CORPO, checks: itensCheck().map(([k, g, p, ac]) => ({ id: k, cap: g, pergunta: p, resp: val['c_' + k] || '', acao: ac })),
+    ouvidos: parseInt(val.e_ouvidos, 10) || 0, psico: (val.e_psico || '').split('\n').map(t => t.trim()).filter(Boolean), aet: val.e_aet || '', melhorias: m.juntas, video: exposicaoVideo() });
+}
+const CORES_SIT = { nao: '#C62828', indicio: '#A84300', falta: '#5B5670', sim: '#2E7D32', na: '#5B5670' };
+function pintarParecer() {
+  if (!mais) return; $('parBox').hidden = !metodos; if (!metodos) return; const r = parecer();
+  const passo = q => { const l = r.fazer.filter(x => x.quando === q); return l.length ? [no('p', { className: 'niv' }, q), no('ul', {}, ...l.map(x => no('li', {}, x.oque, no('span', { className: 'ajuda' }, ' (' + x.porque + ')'))))] : []; };
+  $('par').replaceChildren(no('div', { className: 'bloco' }, ...r.conclusao.map((t, i) => no('p', i ? {} : { className: 'niv' }, t)), no('p', { className: 'ajuda' }, r.aviso)),
+    no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'O que fazer'), ...['Primeiro', 'Depois', 'Para concluir'].flatMap(passo)),
+    no('h2', {}, 'NR-17, item por item'), ...r.nr17.map(l => { const s = no('b', {}, l.situacao); s.style.color = CORES_SIT[l.sit]; return no('details', { className: 'bloco' }, no('summary', {}, l.item + ' ' + l.titulo + ': ', s), ...l.achados.map(t => no('p', {}, t)), ...(l.acao ? [no('p', {}, no('b', {}, 'O que fazer: '), l.acao)] : [])); }));
+}
 function pintarPorque() {
   if (!mais) return; $('pqBox').hidden = !metodos; if (!metodos) return;
   const l = [no('div', { className: 'bloco' }, ...resumoPorque().map(t => no('p', {}, t)))];
@@ -981,6 +998,7 @@ async function baixarPdf() {
       identificacao: [...IDENT.map(([k, r]) => ({ rotulo: r, valor: val['id_' + k] || '' })), { rotulo: 'Tipo de trabalho', valor: area().nome }],
       ...dadosPosto(q),
       explicacao: explicacaoPdf(),
+      avaliacao: mais ? parecer() : null,
       escuta: ESCUTA.map(([k, r]) => ({ rotulo: r, valor: val['e_' + k] || (k === 'aet' ? 'Ainda não decidido' : '') })),
       fatores: listaFatores().filter(g => g.fator?.trim()).slice(0, 60).map(g => ({ fator: g.fator, origem: g.origem.slice(0, 200), severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao, responsavel: g.resp, prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' })),
       limitacoes: [...(vistos().length ? [vistos().length + ' respostas de postura foram estimadas pela imagem, ' + (vistoOk ? 'e conferidas por quem avaliou: ' : 'SEM conferência: ') + vistos().map(c => c.rotulo.replace('?', '')).join(', ') + '.'] : []), ...(q ? [] : ['As imagens não estavam mais disponíveis quando este relatório foi gerado.']), ...[...$('alertas').children].map(x => x.textContent), 'O vídeo foi analisado por amostras, e só um momento alimenta os métodos.', 'O pescoço não desconta a postura neutra.', 'Escores em faixa indicam respostas faltando.'],
@@ -1021,6 +1039,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 12.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 13.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
