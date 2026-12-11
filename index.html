@@ -61,6 +61,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <p class="sec" id="semNet" role="status"></p>
  <div class="bloco" id="rascunho" hidden></div>
  <div class="bloco" id="ident"></div>
+ <div id="fichaBox" hidden><h2>Ficha do posto</h2><p class="sec">Guarda o que a imagem não mostra, como peso e ritmo. Você preenche uma vez e só confirma nas próximas.</p><div class="bloco" id="ficha"></div></div>
  <h2>Fotos do posto</h2>
  <p class="sec">Mostre a bancada, as ferramentas, o assento e os alcances. Até 12 fotos, com os rostos borrados.</p>
  <div id="fotos" class="fotos"></div>
@@ -118,7 +119,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <p class="sec" id="falaTxt2" role="status"></p>
  <h2>Métodos</h2>
  <div class="bloco" id="metodos" aria-live="polite"></div>
- <div id="sugBox" hidden><h2>Da sua descrição</h2><p class="ajuda">Aceite só o que vale para a tarefa da imagem. O peso ou o ritmo de outra tarefa deixa o escore errado.</p><div class="bloco" id="sug"></div></div>
+ <div id="sugBox" hidden><h2>Sugestões</h2><p class="ajuda">Vêm da ficha do posto e da sua descrição. Aceite só o que vale para a tarefa da imagem. O peso ou o ritmo de outra tarefa deixa o escore errado.</p><div class="bloco" id="sug"></div></div>
  <h2>Perguntas</h2>
  <p class="sec">Responda sobre a tarefa que aparece na imagem. Para outra tarefa, faça outra avaliação.</p>
  <div class="bloco" id="perg" tabindex="-1" aria-live="polite"></div>
@@ -137,6 +138,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <p class="sec">A severidade é sempre sua. A probabilidade da postura vem sugerida pelo pior caso dos métodos. A matriz é provisória.</p>
  <div id="fatores"></div>
  <button id="addFator">Adicionar risco</button>
+ <div id="fichaFimBox" hidden><h2>Guardar para a próxima vez</h2><div class="bloco" id="fichaFim"></div></div>
  <h2>Relatório</h2>
  <p class="sec">O PDF junta tudo o que você preencheu e sai marcado como "Teste, sem validade".</p>
  <button id="pdf" class="prim">Gerar relatório em PDF</button>
@@ -363,7 +365,7 @@ function tela(n) {
   telaAtual = n; $('imgs').hidden = !quadros.length; $('semImg').hidden = !!quadros.length; if (n === 2) sugerir();
   $('inicio').hidden = n !== 1; $('res').hidden = n !== 2; $('fim').hidden = n !== 3;
   document.querySelectorAll('nav button').forEach(b => +b.dataset.ir === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-  falha(''); scrollTo(0, 0); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 3) montarFatores();
+  falha(''); scrollTo(0, 0); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { montarFatores(); montarGuardar(); }
 }
 function falha(t) { $('falha').textContent = t; $('falha').hidden = !t; }
 function liberar(s) { document.querySelectorAll('nav button').forEach(b => { if (b.dataset.ir !== '1') b.disabled = !s; }); }
@@ -394,13 +396,14 @@ function montarIdent() {
   // A descrição do cadastro entra sozinha, mas nunca apaga o que a pessoa escreveu ou ditou.
   if (!val.id_mexeu) val.id_atividade = posto?.atividade || '';
   const c = $('ident'), foco = document.activeElement?.id; c.replaceChildren();
-  const muda = () => { montarIdent(); lembrar(); };
+  const muda = () => { editando = null; montarIdent(); lembrar(); };
   campo(c, 'id_empresa', 'Empresa', lista(cadastro.empresas), val, 'id_empresa', muda);
   campo(c, 'id_setor', 'Setor', lista(emp?.setores), val, 'id_setor', muda).disabled = !emp;
   campo(c, 'id_posto', 'Posto de trabalho', lista(set?.postos), val, 'id_posto', muda).disabled = !set;
   campo(c, 'id_atividade', 'O que a pessoa faz', 1, val, 'id_atividade', () => { val.id_mexeu = !!val.id_atividade.trim(); }, 'Vem do cadastro. Para falar em vez de digitar, toque no microfone do teclado.');
   campo(c, 'id_avaliador', 'Quem está avaliando', lista(cadastro.avaliadores), val, 'id_avaliador', lembrar);
   if (foco?.startsWith('id_')) $(foco)?.focus({ preventScroll: true });
+  montarFicha();
 }
 function lembrar() { try { localStorage.setItem('ergo-ident', JSON.stringify(['id_empresa', 'id_setor', 'id_posto', 'id_avaliador'].map(k => val[k] || ''))); } catch {} }
 const cadastroPronto = pedir('/cadastro').then(r => r.json()).then(d => {
@@ -462,11 +465,93 @@ async function sugerir() {
   try { const r = await (await pedir('/narracao', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify({ texto }) })).json(); if (meu === vezSug) { sugestoes = r; pintarSugestoes(); } } catch {}
 }
 function pintarSugestoes() {
-  const l = sugestoes.filter(s => fatos[s.id] == null && !ignorados.includes(s.id + s.valor)); $('sugBox').hidden = !l.length;
-  const usar = s => { responder(s.id, s.valor); pulos = pulos.filter(x => x !== s.id); };
-  $('sug').replaceChildren(...l.map(s => no('div', { className: 'sug' }, no('p', {}, no('b', {}, s.rotulo + ': '), s.legivel), no('p', { className: 'ajuda' }, '“' + s.trecho + '”'),
+  const l = [...sugestoesFicha(), ...sugestoes].filter(s => fatos[s.id] == null && !ignorados.includes(s.id + s.valor)); $('sugBox').hidden = !l.length;
+  const usar = s => { responder(s.id, s.valor);  pulos = pulos.filter(x => x !== s.id); };
+  $('sug').replaceChildren(...l.map(s => no('div', { className: 'sug' }, no('p', {}, no('b', {}, s.rotulo + ': '), s.legivel), no('p', { className: 'ajuda' }, s.ficha ? s.trecho : '“' + s.trecho + '”' + difere(s)),
     no('div', { className: 'duas' }, no('button', { 'aria-label': 'Usar ' + s.rotulo, onclick: () => { usar(s); pintarSugestoes(); calcularJa(); } }, 'Está certo'), no('button', { 'aria-label': 'Ignorar ' + s.rotulo, onclick: () => { ignorados.push(s.id + s.valor); pintarSugestoes(); } }, 'Ignorar')))),
     ...(l.length > 1 ? [no('button', { className: 'prim', onclick: () => { l.forEach(usar); pintarSugestoes(); calcularJa(); } }, 'Tudo certo, usar as ' + l.length)] : []));
+}
+// ---------- Ficha do posto: o que a imagem não mostra, guardado por tarefa neste aparelho ----------
+const CH_FICHAS = 'ergo-fichas', DA_FICHA = ['carga', 'pega', 'forca_repetida', 'choque', 'repeticao', 'repeticao_curta', 'estatico'];
+const lerFichas = () => { try { const f = JSON.parse(localStorage.getItem(CH_FICHAS)); return f && typeof f === 'object' && !Array.isArray(f) ? f : {}; } catch { return {}; } };
+const chaveFicha = () => val.id_empresa && val.id_setor && val.id_posto ? JSON.stringify([val.id_empresa, val.id_setor, val.id_posto]) : '';
+const tarefasFicha = () => { const t = lerFichas()[chaveFicha()]; return Array.isArray(t) ? t : []; };
+const tarefaFicha = () => tarefasFicha().find(t => t.nome === val.id_tarefa);
+const camposFicha = () => DA_FICHA.map(id => campos.find(c => c.id === id)).filter(Boolean);
+const legivelFicha = (c, v) => c.tipo === 'numero' ? String(v).replace('.', ',') + ' ' + c.unidade : c.opcoes.find(o => o[0] === v)?.[1];
+function gravarFicha(tarefas) { const f = lerFichas(); if (tarefas.length) f[chaveFicha()] = tarefas; else delete f[chaveFicha()]; try { localStorage.setItem(CH_FICHAS, JSON.stringify(f)); return true; } catch { return false; } }
+function guardarTarefa(nome, respostas, antigo) {
+  const l = tarefasFicha().filter(t => t.nome !== antigo && t.nome.toLowerCase() !== nome.toLowerCase());
+  return gravarFicha([...l, { nome, respostas, quando: Date.now() }]);
+}
+// Trocar de tarefa apaga as respostas próprias da anterior: peso e ritmo de uma não valem para outra.
+function escolherTarefa(nome) {
+  if (val.id_tarefa && val.id_tarefa !== nome) { for (const id of DA_FICHA) responder(id, null); pulos = pulos.filter(x => !DA_FICHA.includes(x)); historico = historico.filter(x => !DA_FICHA.includes(x)); }
+  val.id_tarefa = nome; pintarSugestoes(); if (metodos) calcularJa();
+}
+function sugestoesFicha() {
+  const t = tarefaFicha(); if (!t) return [];
+  const velha = Date.now() - t.quando > 365 * 864e5;
+  return camposFicha().filter(c => t.respostas[c.id] != null && legivelFicha(c, t.respostas[c.id]) && !sugestoes.some(s => s.id === c.id))
+    .map(c => ({ id: c.id, valor: t.respostas[c.id], rotulo: c.rotulo.replace('?', ''), legivel: legivelFicha(c, t.respostas[c.id]), ficha: true, trecho: 'Da ficha, atualizada em ' + new Date(t.quando).toLocaleDateString('pt-BR') + (velha ? '. Tem mais de 1 ano: confira' : '') }));
+}
+function difere(s) { const c = campos.find(x => x.id === s.id), v = tarefaFicha()?.respostas[s.id]; return c && v != null && v !== s.valor ? '. Atenção: a ficha diz ' + legivelFicha(c, v) + '.' : ''; }
+let editando = null; // { antigo, nome, resp }
+function montarFicha() {
+  const c = $('ficha'); $('fichaBox').hidden = !chaveFicha() || !campos.length; if ($('fichaBox').hidden) return;
+  if (val.id_tarefa && !tarefaFicha()) escolherTarefa('');
+  c.replaceChildren(); const l = tarefasFicha(), tarefaAntes = val.id_tarefa || '';
+  if (editando) return editarFicha(c);
+  const t = tarefaFicha();
+  if (l.length) campo(c, 'id_tarefa', 'Tarefa desta avaliação', [['', 'Escolha'], ...l.map(x => [x.nome, x.nome])], val, 'id_tarefa', el => { const novo = el.value; val.id_tarefa = tarefaAntes; escolherTarefa(novo); montarFicha(); $('id_tarefa').focus({ preventScroll: true }); });
+  else c.append(no('p', { className: 'ajuda' }, 'Este posto ainda não tem ficha.'));
+  if (t) c.append(no('p', { className: 'ajuda' }, camposFicha().filter(x => t.respostas[x.id] != null).map(x => x.rotulo.replace('?', '') + ': ' + legivelFicha(x, t.respostas[x.id])).join(' · ') || 'Sem respostas.'),
+    no('button', { onclick: () => { editando = { antigo: t.nome, nome: t.nome, resp: { ...t.respostas } }; montarFicha(); $('fi_nome').focus(); } }, 'Mudar esta tarefa'));
+  c.append(no('button', { onclick: () => { editando = { antigo: '', nome: '', resp: {} }; montarFicha(); $('fi_nome').focus(); } }, l.length ? 'Incluir outra tarefa' : 'Criar ficha'));
+  if (l.length) c.append(no('button', { onclick: levarFicha }, 'Exportar ficha'), no('div', { id: 'fichaArq' }));
+}
+function editarFicha(c) {
+  const r = editando.resp, txt = {}, msg = no('p', { className: 'ajuda', role: 'alert' });
+  campo(c, 'fi_nome', 'Nome da tarefa', 't', editando, 'nome', null, 'Exemplo: Pegar caixas do chão. Não escreva nome de pessoa.');
+  for (const x of camposFicha()) {
+    const num = x.tipo === 'numero'; txt[x.id] = r[x.id] == null ? '' : String(r[x.id]).replace('.', ',');
+    campo(c, 'fi_' + x.id, x.rotulo + (num ? ' (' + x.unidade + ')' : ''), num ? 'n' : [['', 'Não sei'], ...x.opcoes], txt, x.id, null, x.ajuda);
+  }
+  c.append(msg, no('button', { className: 'prim', onclick: () => {
+    const nome = editando.nome.trim().slice(0, 80), resp = {};
+    if (!nome) { msg.textContent = 'Escreva o nome da tarefa.'; $('fi_nome').focus(); return; }
+    if (tarefasFicha().some(t => t.nome !== editando.antigo && t.nome.toLowerCase() === nome.toLowerCase())) { msg.textContent = 'Já existe uma tarefa com este nome.'; return; }
+    for (const x of camposFicha()) {
+      const v = String(txt[x.id] ?? '').trim(); if (!v) continue;
+      if (x.tipo !== 'numero') { resp[x.id] = v; continue; }
+      const n = Number(v.replace(',', '.')); if (!isFinite(n) || n < 0 || n > 1000) { msg.textContent = x.rotulo + ': use um número de 0 a 1000.'; $('fi_' + x.id).focus(); return; }
+      resp[x.id] = n;
+    }
+    if (!guardarTarefa(nome, resp, editando.antigo)) { msg.textContent = 'Não foi possível guardar neste aparelho.'; return; }
+    editando = null; escolherTarefa(nome); montarFicha();
+  } }, 'Guardar ficha'), no('button', { onclick: () => { editando = null; montarFicha(); } }, 'Cancelar'));
+  if (editando.antigo) { let certo; c.append(no('button', { onclick: ev => { if (!certo) { certo = true; ev.target.textContent = 'Toque de novo para apagar'; return; } gravarFicha(tarefasFicha().filter(t => t.nome !== editando.antigo)); editando = null; escolherTarefa(''); montarFicha(); } }, 'Apagar esta tarefa')); }
+}
+let fichaUrl = null;
+function levarFicha() {
+  const arq = new File([JSON.stringify({ formato: 'ergo-ai-ficha', versao: 1, teste_sem_validade: true, setor: val.id_setor, posto: val.id_posto, tarefas: tarefasFicha() })], 'ficha-ergo-ai.txt', { type: 'text/plain' });
+  if (fichaUrl) URL.revokeObjectURL(fichaUrl); fichaUrl = URL.createObjectURL(arq);
+  $('fichaArq').replaceChildren(no('a', { href: fichaUrl, download: arq.name, target: '_blank', rel: 'noopener', className: 'arq prim', textContent: 'Baixar ficha' }));
+  if (navigator.canShare?.({ files: [arq] })) $('fichaArq').append(no('button', { onclick: () => navigator.share({ files: [arq] }).catch(() => {}) }, 'Salvar ou enviar'));
+}
+// Ao fim da avaliação, o que foi respondido vira a ficha da próxima vez.
+function montarGuardar() {
+  const b = $('fichaFim'), r = Object.fromEntries(DA_FICHA.filter(id => fatos[id] != null).map(id => [id, fatos[id]])); $('fichaFimBox').hidden = !chaveFicha() || !Object.keys(r).length; if ($('fichaFimBox').hidden) return;
+  let avisado = ''; const o = { nome: val.id_tarefa || '' }, msg = no('p', { className: 'ajuda', role: 'status' });
+  b.replaceChildren(); campo(b, 'ff_nome', 'Nome da tarefa', 't', o, 'nome');
+  b.append(no('p', { className: 'ajuda' }, 'Vai guardar: ' + camposFicha().filter(x => r[x.id] != null).map(x => x.rotulo.replace('?', '') + ': ' + legivelFicha(x, r[x.id])).join(' · ')), no('button', { onclick: () => {
+    const nome = o.nome.trim().slice(0, 80); if (!nome) { msg.textContent = 'Escreva o nome da tarefa.'; return; }
+    const antes = tarefasFicha().find(t => t.nome.toLowerCase() === nome.toLowerCase());
+    const troca = antes ? camposFicha().filter(x => r[x.id] != null && antes.respostas[x.id] != null && antes.respostas[x.id] !== r[x.id]).map(x => x.rotulo.replace('?', '') + ', de ' + legivelFicha(x, antes.respostas[x.id]) + ' para ' + legivelFicha(x, r[x.id])).join('; ') : '';
+    if (troca && avisado !== nome + troca) { avisado = nome + troca; msg.textContent = 'Isto muda a ficha: ' + troca + '. Toque de novo para confirmar.'; return; }
+    msg.textContent = guardarTarefa(nome, { ...antes?.respostas, ...r }, antes?.nome) ? (antes ? 'Ficha atualizada.' : 'Ficha guardada.') + ' Na próxima avaliação deste posto, estas respostas já aparecem.' : 'Não foi possível guardar neste aparelho.';
+    val.id_tarefa = nome; montarFicha();
+  } }, 'Guardar na ficha'), msg);
 }
 // ---------- Rascunho: salva sozinho neste aparelho ----------
 const CHAVE = 'ergo-rascunho-local', DIAS = 7; let podeSalvar = false, relSalvar;
@@ -613,11 +698,11 @@ async function baixarPdf() {
 document.querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => tela(+b.dataset.ir); });
 $('usar').onclick = usarMomento; $('pdf').onclick = baixarPdf; $('agPrep').onclick = prepararAgentes;
 $('addFator').onclick = () => { extras++; montarFatores(); $('fatores').lastElementChild.querySelector('textarea').focus(); };
-let certeza; $('novo').onclick = () => { const b = $('novo'); if (!certeza) { b.textContent = 'Toque de novo para apagar e recomeçar'; certeza = setTimeout(() => { certeza = null; b.textContent = 'Começar outra avaliação'; }, 4000); return; } clearTimeout(certeza); certeza = null; b.textContent = 'Começar outra avaliação'; fotos.forEach(apagarFoto); fotos = []; $('fotos').replaceChildren(); $('fotosTxt').textContent = ''; delete val.id_mexeu; delete val.id_atividade; zerar(); if (cadastro) montarIdent(); voltar(); salvar(); };
+let certeza; $('novo').onclick = () => { const b = $('novo'); if (!certeza) { b.textContent = 'Toque de novo para apagar e recomeçar'; certeza = setTimeout(() => { certeza = null; b.textContent = 'Começar outra avaliação'; }, 4000); return; } clearTimeout(certeza); certeza = null; b.textContent = 'Começar outra avaliação'; fotos.forEach(apagarFoto); fotos = []; $('fotos').replaceChildren(); $('fotosTxt').textContent = ''; delete val.id_mexeu; delete val.id_atividade; delete val.id_tarefa; editando = null; zerar(); if (cadastro) montarIdent(); voltar(); salvar(); };
 $('fala').onchange = e => soFala(e.target.files[0]);
 pedir('/recursos').then(r => r.json()).then(r => { temFala = r.transcricao; $('falaBox').hidden = !temFala; if (temFala) $('rotComo').textContent = 'Diga estas frases enquanto filma. O app transforma em sugestões para você conferir.'; }).catch(() => {});
 montarFormularios();
-Promise.all([cadastroPronto, pedir('/campos').then(r => r.json())]).then(([, c]) => { campos = c; montarFormularios(); oferecerRascunho(); }).catch(e => erro(e.message));
+Promise.all([cadastroPronto, pedir('/campos').then(r => r.json())]).then(([, c]) => { campos = c; montarFormularios(); montarFicha(); oferecerRascunho(); }).catch(e => erro(e.message));
 if (/Android/i.test(navigator.userAgent)) {
   // No Android, um botão que pede foto e vídeo juntos pode não abrir a câmera: um botão para cada.
   const cam = $('cam'); cam.accept = 'image/*'; cam.parentElement.firstChild.textContent = 'Fotografar agora';
@@ -635,6 +720,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 6.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 7.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
