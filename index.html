@@ -41,6 +41,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
 .met{display:grid;grid-template-columns:64px 1fr;gap:0 12px;padding:14px 0;border-bottom:1px solid var(--borda)}.met:last-child{border:0;padding-bottom:0}
 .met b{font-size:17px}.met .n{font-size:24px;font-weight:700;line-height:1.1;color:var(--roxo)}.met p{margin:2px 0 0;font-size:15px}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.niv{font-weight:700;margin:10px 0 0}
+.fotos .agImg{display:block;min-width:0;align-self:start}.fotos .agImg img{width:100%;height:auto;max-height:none;border-radius:12px;display:block}.agImg span,.agOk{display:flex;gap:10px;align-items:flex-start;padding:10px 0}.agImg input,.agOk input{width:24px;height:24px;flex:none;margin:0}
 .fotos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fotos figure{margin:0;min-width:0}.fotos .img{aspect-ratio:4/3;border-radius:12px;background:var(--borda);display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;overflow:hidden;padding:0}
 .fotos img{width:100%;height:100%;object-fit:contain}.fotos button{margin:6px 0 0;font-size:15px;min-height:44px;padding:4px}.fotos input{margin-top:6px}
 #perg button{margin:8px 0 0}#perg .p{font-size:20px;font-weight:700;margin:12px 0 4px;line-height:1.25}#perg .op{text-align:left;justify-content:flex-start}#perg:focus{outline:none}
@@ -122,6 +123,11 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <p class="sec">O PDF junta tudo o que você preencheu e sai marcado como "Teste, sem validade".</p>
  <button id="pdf" class="prim">Gerar relatório em PDF</button>
  <p class="sec" id="pdfTxt" role="status"></p>
+ <h2>Avaliação por agentes de IA</h2>
+ <p class="sec">Gera um pacote com os dados do posto e as fotos borradas. Ele não leva empresa, avaliador, escuta nem responsáveis. O envio é seu: daqui nada sai sozinho.</p>
+ <button id="agPrep">Preparar pacote para os agentes</button>
+ <div class="bloco" id="agBox" hidden></div>
+ <p class="sec" id="agTxt" role="status"></p>
  <button id="novo">Começar outra avaliação</button>
 </section>
 </main>
@@ -335,6 +341,7 @@ function campo(pai, id, rotulo, tipo, obj, chave, aoMudar, ajuda) {
 }
 let telaAtual = 1;
 function tela(n) {
+  if ($('agBox')) $('agBox').hidden = true;
   telaAtual = n; $('imgs').hidden = !quadros.length; $('semImg').hidden = !!quadros.length; if (n === 2) sugerir();
   $('inicio').hidden = n !== 1; $('res').hidden = n !== 2; $('fim').hidden = n !== 3;
   document.querySelectorAll('nav button').forEach(b => +b.dataset.ir === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
@@ -514,6 +521,50 @@ function montarFatores() {
     const e = no('div', { className: 'duas' }); campo(e, id + 'r', 'Responsável', 't', g, 'resp'); campo(e, id + 'd', 'Prazo', 'data', g, 'prazo'); b.append(e); return b;
   }));
 }
+function dadosPosto(q) {
+  const rotulo = (l, v) => l.find(o => o[0] === (v ?? ''))?.[1] || '';
+  return {
+      angulos: !q ? medidos : Object.entries(SEG).map(([k, r]) => ({ rotulo: r, valor: q.p ? fmt(q.m.angulos[k]) : 'não medido' })),
+      respostas: campos.map(c => ({ rotulo: c.rotulo, valor: fatos[c.id] == null ? '' : c.tipo === 'numero' && rots[c.id]?.v === fatos[c.id] ? rots[c.id].l : c.tipo === 'numero' ? String(fatos[c.id]).replace('.', ',') + ' ' + c.unidade : rotulo(c.opcoes, fatos[c.id]) })),
+      metodos: Object.entries(metodos).map(([n, m]) => ({ nome: n, escore: escore(m) + ' (máximo ' + m.maximo + ')', leitura: m.leitura, faltam: m.faltam })),
+      checklist: CHECK.map(([k, g, p]) => ({ rotulo: g + ': ' + p, valor: rotulo(RESP, val['c_' + k]) })),
+  };
+}
+// ---------- Pacote para os agentes ----------
+let agUrl = null;
+async function prepararAgentes() {
+  const b = $('agPrep'), caixa = $('agBox'); b.disabled = true; caixa.hidden = true; $('agTxt').textContent = 'Preparando…';
+  try {
+    if (!ident && !medidos.length && !fotos.length) throw new Error('comece pela foto ou pelo vídeo.');
+    if (fotos.some(f => f.estado !== 'pronta')) throw new Error('há foto do posto que não terminou. Espere ou remova, na Captura.');
+    await calcularJa(); if (!metodos) throw new Error('não foi possível calcular os métodos.');
+    const q = quadros[momento ?? atual], imgs = [];
+    if (ident && quadros.length) for (const n of new Set([momento ?? atual, Math.floor(quadros.length / 4), Math.floor(quadros.length * 3 / 4)]))
+      imgs.push({ legenda: (n === (momento ?? atual) ? 'Momento avaliado' : 'Outro momento') + (quadros.length > 1 ? ', ' + tempoTxt(quadros[n].t) : ''), blob: await (await pedir('/analises/' + ident + '/quadros/' + n)).blob() });
+    for (const f of fotos) imgs.push({ legenda: f.legenda || 'Foto do posto', blob: await (await pedir('/analises/' + f.id + '/quadros/0')).blob() });
+    const grau = v => ({ 1: 'Baixa', 2: 'Média', 3: 'Alta' })[v] || '';
+    const dados = { formato: 'ergo-ai-agentes', versao: 1, gerado: new Date().toISOString(), teste_sem_validade: true,
+      posto: { setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '' }, ...dadosPosto(q),
+      fatores: listaFatores().filter(g => g.fator?.trim() && g.origem !== 'Escuta dos trabalhadores').map(g => ({ fator: g.fator, origem: g.origem, severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao })),
+      escuta: 'Não incluída no pacote, por privacidade.', duracao_video_s: quadros.length > 1 ? Math.round(quadros.at(-1).t) : 0, limitacoes: [...$('alertas').children].map(x => x.textContent) };
+    const marcas = imgs.map((im, n) => { const u = URL.createObjectURL(im.blob); return no('label', { className: 'agImg' }, no('img', { src: u, alt: im.legenda }), no('span', {}, no('input', { type: 'checkbox', checked: true, 'data-n': n, onchange: () => { ok.checked = false; pronto.replaceChildren(); } }), ' ' + im.legenda)); });
+    const ok = no('input', { type: 'checkbox' }), pronto = no('div'), gerar = no('button', { className: 'prim', textContent: 'Gerar pacote' });
+    ok.onchange = () => pronto.replaceChildren();
+    gerar.onclick = async () => {
+      if (!ok.checked) { pronto.replaceChildren(no('p', { className: 'ajuda', role: 'alert' }, 'Confira as imagens e os textos e marque a caixa acima.')); return; }
+      const usar = imgs.filter((_, n) => caixa.querySelector('[data-n="' + n + '"]').checked);
+      dados.imagens = await Promise.all(usar.map(async im => ({ legenda: im.legenda, jpeg: (await new Promise((r, x) => { const l = new FileReader(); l.onload = () => r(l.result); l.onerror = x; l.readAsDataURL(im.blob); })).split(',')[1] })));
+      const arq = new File([JSON.stringify(dados)], 'posto-ergo-ai.txt', { type: 'text/plain' }); if (agUrl) URL.revokeObjectURL(agUrl); agUrl = URL.createObjectURL(arq);
+      pronto.replaceChildren(no('p', { className: 'ajuda', role: 'status' }, 'Pacote pronto, ' + (arq.size / 1e6).toFixed(1).replace('.', ',') + ' MB.'), no('a', { href: agUrl, download: arq.name, target: '_blank', rel: 'noopener', className: 'arq prim', textContent: 'Baixar pacote' }));
+      if (navigator.canShare?.({ files: [arq] })) pronto.append(no('button', { onclick: () => navigator.share({ files: [arq] }).catch(() => {}) }, 'Salvar ou enviar'));
+    };
+    caixa.replaceChildren(no('p', { className: 'ajuda' }, 'Desmarque a imagem que mostre rosto, crachá, nome, placa ou tela de computador.'), no('div', { className: 'fotos' }, ...marcas),
+      no('p', { className: 'ajuda' }, 'Textos que vão no pacote: ' + [dados.posto.atividade, ...dados.fatores.flatMap(g => [g.fator, g.acao])].filter(Boolean).join(' · ')),
+      no('label', { className: 'agOk' }, ok, ' Conferi: não há rosto nem nome nas imagens e nos textos, e posso usar estas fotos.'), gerar, pronto);
+    caixa.hidden = false; $('agTxt').textContent = '';
+  } catch (e) { $('agTxt').textContent = 'Não deu certo: ' + e.message; }
+  finally { b.disabled = false; }
+}
 let pdfUrl = null;
 async function baixarPdf() {
   const b = $('pdf'); b.disabled = true; $('pdfTxt').textContent = 'Gerando…';
@@ -521,13 +572,10 @@ async function baixarPdf() {
     if (!ident && !medidos.length) throw new Error('Comece pela foto ou pelo vídeo.');
     if (fotos.some(f => f.estado !== 'pronta')) throw new Error('há foto do posto que não terminou. Espere ou remova, na Captura.');
     await calcularJa(); if (!metodos) throw new Error('Não foi possível calcular os métodos.');
-    const q = quadros[momento ?? atual], rotulo = (l, v) => l.find(o => o[0] === (v ?? ''))?.[1] || '', grau = v => ({ 1: 'Baixa', 2: 'Média', 3: 'Alta' })[v] || '';
+    const q = quadros[momento ?? atual], grau = v => ({ 1: 'Baixa', 2: 'Média', 3: 'Alta' })[v] || '';
     const pedido = {
       identificacao: IDENT.map(([k, r]) => ({ rotulo: r, valor: val['id_' + k] || '' })),
-      angulos: !q ? medidos : Object.entries(SEG).map(([k, r]) => ({ rotulo: r, valor: q.p ? fmt(q.m.angulos[k]) : 'não medido' })),
-      respostas: campos.map(c => ({ rotulo: c.rotulo, valor: fatos[c.id] == null ? '' : c.tipo === 'numero' && rots[c.id]?.v === fatos[c.id] ? rots[c.id].l : c.tipo === 'numero' ? String(fatos[c.id]).replace('.', ',') + ' ' + c.unidade : rotulo(c.opcoes, fatos[c.id]) })),
-      metodos: Object.entries(metodos).map(([n, m]) => ({ nome: n, escore: escore(m) + ' (máximo ' + m.maximo + ')', leitura: m.leitura, faltam: m.faltam })),
-      checklist: CHECK.map(([k, g, p]) => ({ rotulo: g + ': ' + p, valor: rotulo(RESP, val['c_' + k]) })),
+      ...dadosPosto(q),
       escuta: ESCUTA.map(([k, r]) => ({ rotulo: r, valor: val['e_' + k] || (k === 'aet' ? 'Ainda não decidido' : '') })),
       fatores: listaFatores().filter(g => g.fator?.trim()).slice(0, 60).map(g => ({ fator: g.fator, origem: g.origem.slice(0, 200), severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao, responsavel: g.resp, prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' })),
       limitacoes: [...(q ? [] : ['As imagens não estavam mais disponíveis quando este relatório foi gerado.']), ...[...$('alertas').children].map(x => x.textContent), 'O vídeo foi analisado por amostras, e só um momento alimenta os métodos.', 'O pescoço não desconta a postura neutra.', 'Escores em faixa indicam respostas faltando.'],
@@ -544,7 +592,7 @@ async function baixarPdf() {
   finally { b.disabled = false; }
 }
 document.querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => tela(+b.dataset.ir); });
-$('usar').onclick = usarMomento; $('pdf').onclick = baixarPdf;
+$('usar').onclick = usarMomento; $('pdf').onclick = baixarPdf; $('agPrep').onclick = prepararAgentes;
 $('addFator').onclick = () => { extras++; montarFatores(); $('fatores').lastElementChild.querySelector('textarea').focus(); };
 let certeza; $('novo').onclick = () => { const b = $('novo'); if (!certeza) { b.textContent = 'Toque de novo para apagar e recomeçar'; certeza = setTimeout(() => { certeza = null; b.textContent = 'Começar outra avaliação'; }, 4000); return; } clearTimeout(certeza); certeza = null; b.textContent = 'Começar outra avaliação'; fotos.forEach(apagarFoto); fotos = []; $('fotos').replaceChildren(); $('fotosTxt').textContent = ''; delete val.id_mexeu; delete val.id_atividade; zerar(); if (cadastro) montarIdent(); voltar(); salvar(); };
 $('fala').onchange = e => soFala(e.target.files[0]);
@@ -568,6 +616,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 3.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 4.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
