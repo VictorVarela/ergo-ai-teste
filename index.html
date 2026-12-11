@@ -67,6 +67,23 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <div class="duas"><label class="arq">Tirar foto<input id="fotoCam" type="file" accept="image/*" capture="environment"></label><label class="arq">Escolher várias<input id="fotoGal" type="file" accept="image/*" multiple></label></div>
  <p class="sec" id="fotosTxt" role="status"></p>
  <h2>Postura da pessoa trabalhando</h2>
+ <details class="bloco" id="roteiro"><summary>Roteiro: o que falar</summary>
+  <p class="sec" id="rotComo">Toque em "O que a pessoa faz", acione o microfone do teclado e diga as frases. O app transforma em sugestões para você conferir.</p>
+  <p class="ajuda">Local barulhento? Não precisa falar: o app usa a imagem e pergunta o resto. Você também pode ditar depois, num lugar quieto.</p>
+  <p class="ajuda">Uma tarefa por vez. Troque o que for diferente e pule o que não souber.</p>
+  <ol>
+   <li><b>Tarefa:</b> "Pega caixas do chão."</li>
+   <li><b>Posição:</b> "Em pé, nas duas pernas." ou "Sentado."</li>
+   <li><b>Peso:</b> "A carga pesa 10 quilos."</li>
+   <li><b>Pega:</b> "Pega boa.", "Pega razoável." ou "Pega ruim."</li>
+   <li><b>Ritmo:</b> "Repete 6 vezes por minuto."</li>
+   <li><b>Parado:</b> "Fica na mesma posição por 10 minutos."</li>
+   <li><b>Tronco e pescoço:</b> "Tronco torcido." ou "Tronco e pescoço sem torcer."</li>
+   <li><b>Para o lado:</b> "Tronco inclinado para o lado." ou "Tronco e pescoço sem inclinar para o lado."</li>
+   <li><b>Ombros e braços:</b> "Ombro baixo." ou "Ombro elevado." Depois, "Braços abaixo do ombro." ou "Braços acima do ombro."</li>
+   <li><b>Punho:</b> "Punho reto." ou "Punho dobrado mais de 15 graus."</li>
+   <li><b>Tranco:</b> "Sem tranco." ou "Dá tranco."</li>
+  </ol></details>
  <div class="bloco" id="falaBox" hidden>
   <label class="ck"><input type="checkbox" id="narrar" checked>Transcrever o que eu falar no vídeo</label>
   <p class="ajuda">Narre a tarefa enquanto filma. Evite citar nomes. O texto entra em "O que a pessoa faz" para você revisar.</p>
@@ -598,7 +615,7 @@ $('usar').onclick = usarMomento; $('pdf').onclick = baixarPdf; $('agPrep').oncli
 $('addFator').onclick = () => { extras++; montarFatores(); $('fatores').lastElementChild.querySelector('textarea').focus(); };
 let certeza; $('novo').onclick = () => { const b = $('novo'); if (!certeza) { b.textContent = 'Toque de novo para apagar e recomeçar'; certeza = setTimeout(() => { certeza = null; b.textContent = 'Começar outra avaliação'; }, 4000); return; } clearTimeout(certeza); certeza = null; b.textContent = 'Começar outra avaliação'; fotos.forEach(apagarFoto); fotos = []; $('fotos').replaceChildren(); $('fotosTxt').textContent = ''; delete val.id_mexeu; delete val.id_atividade; zerar(); if (cadastro) montarIdent(); voltar(); salvar(); };
 $('fala').onchange = e => soFala(e.target.files[0]);
-pedir('/recursos').then(r => r.json()).then(r => { temFala = r.transcricao; $('falaBox').hidden = !temFala; }).catch(() => {});
+pedir('/recursos').then(r => r.json()).then(r => { temFala = r.transcricao; $('falaBox').hidden = !temFala; if (temFala) $('rotComo').textContent = 'Diga estas frases enquanto filma. O app transforma em sugestões para você conferir.'; }).catch(() => {});
 montarFormularios();
 Promise.all([cadastroPronto, pedir('/campos').then(r => r.json())]).then(([, c]) => { campos = c; montarFormularios(); oferecerRascunho(); }).catch(e => erro(e.message));
 if (/Android/i.test(navigator.userAgent)) {
@@ -618,6 +635,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 5.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 6.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

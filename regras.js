@@ -134,9 +134,15 @@ const POSICOES = [['sentado', /\bsentad[oa]/], ['ajoelhado', /\bajoelhad[oa]/], 
 export function extrair(texto) {
   const achados = new Map();
   const junta = (id, v, t) => { if (!achados.has(id)) achados.set(id, new Map()); if (!achados.get(id).has(v)) achados.get(id).set(v, t); };
+  for (const f of texto.split(/[.;!?\n]+(?=\s|$)/)) { const m = /\bpunhos? dobrados?,? (mais de|ate) 15 graus\b/.exec(normal(f)); if (m) junta('punho', m[1] === 'mais de' ? 'mais15' : 'ate15', f.trim()); }
   for (let t of texto.split(/[.;!?\n]+(?=\s|$)|,(?!\d)/)) {
     t = t.trim(); const c = normal(t); if (!c) continue;
     if (/\bsem alcas?\b/.test(c)) junta('pega', 'ruim', t);
+    for (const [p, re] of [['tronco', /\b(tronco|coluna|corpo)\b/], ['pescoco', /\b(pescoco|cabeca)\b/]]) if (re.test(c)) {
+      if (/\bsem torcer\b/.test(c)) junta(p + '_torcido', 'nao', t);
+      if (/\bsem (torcer (e|nem|ou) )?inclinar para o lado\b/.test(c)) junta(p + '_inclinado', 'nao', t);
+    }
+    if (/\bsem trancos?\b/.test(c)) junta('choque', 'nao', t);
     if (/\b(nao|sem|nunca|nem)\b/.test(c)) continue;
     for (const m of c.matchAll(new RegExp(`${N}\\s*(kg|quilos?|kilos?|quilogramas?|gramas?)\\b`, 'g'))) { const kg = num(m[1]) / (m[2].startsWith('grama') ? 1000 : 1); if (kg <= 1000) junta('carga', kg, t); }
     const taxa = porMinuto(c); if (taxa !== null) junta('repeticao', taxa >= 4 ? 'sim' : 'nao', t);
@@ -147,6 +153,11 @@ export function extrair(texto) {
       if (/\b(punhos?)\b/.test(c)) junta('punho_torcido', 'sim', t);
     }
     if (/\b(acima d[oa]s? (ombros?|cabeca)|ao alto|bracos levantados)\b/.test(c) && /\b(bracos?|maos?)\b/.test(c)) junta('bracos_altura', /\b(bracos|maos)\b/.test(c) ? 'dois' : 'um', t);
+    if (/\bbracos abaixo d[oa]s? ombros?\b/.test(c)) junta('bracos_altura', 'abaixo', t);
+    if (/\binclinad[oa]s? para o lado\b/.test(c)) { if (/\b(tronco|coluna|corpo)\b/.test(c)) junta('tronco_inclinado', 'sim', t); if (/\b(pescoco|cabeca)\b/.test(c)) junta('pescoco_inclinado', 'sim', t); }
+    if (/\bpunhos? retos?\b/.test(c)) junta('punho', 'neutro', t);
+    { const m = /\bombros? (baixos?|elevados?)\b/.exec(c); if (m) junta('ombro_elevado', m[1].startsWith('baixo') ? 'nao' : 'sim', t); }
+    { const m = /\bpega (boa|razoavel|ruim)$/.exec(c); if (m) junta('pega', m[1], t); }
     if (/\b(agachad[oa]|agacha|de cocoras)\b/.test(c)) junta('joelho', 70, t);
     if (/\b(impactos?|pancadas?|golpes?|martel\w+|trancos?)\b/.test(c)) junta('choque', 'sim', t);
     if (/\bcom alcas?\b/.test(c)) junta('pega', 'boa', t);
