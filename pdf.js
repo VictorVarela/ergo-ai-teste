@@ -58,6 +58,17 @@ export function gerar(p, principal, fotos) {
     if (av.fazer.length) { titulo('O que fazer'); tabela(['Quando', 'Ação', 'Por quê'], av.fazer.map(x => [x.quando, x.oque, x.porque]), [80, 250, L - 330]); }
     titulo('NR-17, item por item'); tabela(['Item', 'Situação', 'O que foi encontrado', 'O que fazer'], av.nr17.map(l => [l.item + ' ' + l.titulo, l.situacao, l.achados.join('\n'), l.acao || 'Nada por enquanto']), [85, 80, 190, L - 355]);
   }
+  const ia = p.ia;
+  if (ia) {
+    titulo('Parecer dos agentes de IA');
+    par('Escrito pela IA ' + ia.modelo + ' (Anthropic) a partir dos dados deste relatório, sem as fotos. Um segundo agente conferiu e corrigiu o primeiro. Ninguém revisou: precisa ser conferido por profissional.', 8, false, SEC);
+    if (ia.resumo) { y -= 3; par(ia.resumo, 10); }
+    if (ia.ergonomia.length) { titulo('Análise ergonômica, segundo a IA'); for (const x of ia.ergonomia) par('• ' + x); }
+    if (ia.nr17.length) { titulo('NR-17, segundo a IA'); tabela(['Item', 'Situação', 'Comentário'], ia.nr17.map(x => [x.item, x.situacao, x.comentario]), [80, 95, L - 175]); }
+    if (ia.recomendacoes.length) { titulo('Recomendações da IA'); tabela(['Prioridade', 'Ação', 'Por quê'], ia.recomendacoes.map(x => [x.prioridade, x.acao, x.motivo]), [75, 230, L - 305]); }
+    if (ia.correcoes.length) { titulo('O que o agente crítico corrigiu'); for (const x of ia.correcoes) par('• ' + x); }
+    if (ia.limites.length) { titulo('Limites apontados pela IA'); for (const x of ia.limites) par('• ' + x); }
+  } else if (p.iaErro) { titulo('Parecer dos agentes de IA'); par('Não foi possível obter o parecer: ' + p.iaErro + ' O restante do relatório não depende dele.', 10); }
   titulo('Riscos e plano de ação');
   if (p.fatores?.length) tabela(['Fator', 'Severidade x probabilidade', 'Nível', 'Ação', 'Responsável e prazo'], p.fatores.map(x => [`${x.fator}\nOrigem: ${x.origem}`, `${x.severidade || 'a definir'} x ${x.probabilidade || 'a definir'}`, x.nivel || 'A definir', x.acao || 'A definir', `${x.responsavel || 'A definir'}\n${x.prazo || 'Sem prazo'}`]), [136, 85, 57, 125, L - 403]);
   else par('Nenhum fator registrado neste teste. Isso não significa ausência de risco.', 10);

@@ -146,6 +146,13 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <div id="fichaFimBox" hidden><h2>Guardar para a próxima vez</h2><div class="bloco" id="fichaFim"></div></div>
  <h2>Relatório</h2>
  <p class="sec">O PDF traz a avaliação, a NR-17 e tudo o que você preencheu. Sai marcado como "Teste, sem validade".</p>
+ <div id="iaBox" hidden><h3>Parecer dos agentes de IA</h3>
+ <p class="sec">Com uma chave da Claude, o relatório ganha o parecer de dois agentes de IA: um analisa a ergonomia e a NR-17, o outro confere e corrige. Vão pela internet: tipo de trabalho, setor, descrição da tarefa, ângulos, métodos, respostas e a avaliação acima. Não vão: fotos, empresa, posto, quem avaliou, relatos dos trabalhadores e responsáveis. Cada relatório gasta créditos da sua conta.</p>
+ <label for="iaChave">Chave da IA (fica guardada só neste aparelho)</label>
+ <input id="iaChave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+ <div class="duas"><button id="iaGuardar">Guardar chave</button><button id="iaApagar">Apagar chave</button></div>
+ <label class="agOk" id="iaUsarRot"><input type="checkbox" id="iaUsar" checked> Incluir o parecer da IA no relatório</label>
+ <p class="sec" id="iaTxt" role="status"></p></div>
  <button id="pdf" class="prim">Gerar relatório em PDF</button>
  <p class="sec" id="pdfTxt" role="status"></p>
  <div id="agArea" hidden><h2>Avaliação por agentes de IA</h2>
@@ -166,9 +173,10 @@ import { olharTudo, pareceFrente as ehFrente } from './olhar.js';
 import * as explicar from './explicar.js';
 import { EXTRAS, INDICADOS } from './extras.js';
 import { avaliar } from './parecer.js';
+import { pedirParecer } from './ia.js';
 const LIMIAR = 0.6;
 const $ = id => document.getElementById(id);
-let mais = { ...explicar, EXTRAS, INDICADOS, avaliar }; // no app do celular: outros métodos e explicação do resultado
+let mais = { ...explicar, EXTRAS, INDICADOS, avaliar, pedirParecer }; // no app do celular: outros métodos e explicação do resultado
 let olhar = olharTudo, pareceFrente = ehFrente; // o app do celular responde às perguntas de postura pela imagem
 const SEG = { tronco: 'Tronco', pescoco: 'Pescoço (bruto)', braco: 'Braço', antebraco: 'Antebraço (dobra)', joelho: 'Joelho (dobra)' };
 const OSSOS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
@@ -986,6 +994,25 @@ async function prepararAgentes() {
   } catch (e) { $('agTxt').textContent = 'Não deu certo: ' + e.message; }
   finally { b.disabled = false; }
 }
+// ---------- Parecer dos agentes de IA (só no app do aparelho) ----------
+const IA_CHAVE = 'ergo-ia-chave';
+function iaPintar() {
+  if (!mais?.pedirParecer) return; const tem = !!localStorage.getItem(IA_CHAVE);
+  $('iaBox').hidden = false; $('iaChave').value = ''; $('iaChave').placeholder = tem ? 'Chave guardada neste aparelho' : 'Cole aqui a chave (sk-ant-…)';
+  $('iaApagar').hidden = !tem; $('iaUsarRot').hidden = !tem;
+}
+function dadosIA(q) {
+  return { aviso: 'Teste sem validade técnica ou legal.', tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q),
+    escuta: { pessoas_ouvidas: parseInt(val.e_ouvidos, 10) || 0, fatores_psicossociais: val.e_psico || '', decisao_aet: val.e_aet || 'Ainda não decidido' },
+    avaliacao_por_regras: parecer(), limitacoes: [...$('alertas').children].map(x => x.textContent) };
+}
+$('iaGuardar').onclick = () => {
+  const v = $('iaChave').value.trim();
+  if (!/^sk-ant-\S{20,}$/.test(v)) { $('iaTxt').textContent = 'Isso não parece uma chave da Claude. Ela começa com sk-ant-.'; return; }
+  localStorage.setItem(IA_CHAVE, v); $('iaTxt').textContent = 'Chave guardada neste aparelho.'; iaPintar();
+};
+$('iaApagar').onclick = () => { localStorage.removeItem(IA_CHAVE); $('iaTxt').textContent = 'Chave apagada deste aparelho.'; iaPintar(); };
+iaPintar();
 let pdfUrl = null;
 async function baixarPdf() {
   const b = $('pdf'); b.disabled = true; $('pdfTxt').textContent = 'Gerando…';
@@ -1005,10 +1032,16 @@ async function baixarPdf() {
       quadro: momento,
       fotos: fotos.map(f => ({ id: f.id, legenda: f.legenda })),
     };
+    const chaveIA = mais?.pedirParecer && $('iaUsar').checked && localStorage.getItem(IA_CHAVE);
+    if (chaveIA && mais) {
+      try { pedido.ia = await mais.pedirParecer({ chave: chaveIA, dados: dadosIA(q), aoAvancar: t => { $('pdfTxt').textContent = t + ' Leva de 1 a 3 minutos. Deixe a tela ligada.'; } }); }
+      catch (e) { pedido.iaErro = e.message; }
+      $('pdfTxt').textContent = 'Gerando o PDF…';
+    }
     const blob = await (await pedir(ident ? '/analises/' + ident + '/relatorio' : '/relatorio', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify(pedido) })).blob();
     // No iPhone, baixar direto troca a página e apaga o formulário: abre em outra aba, por toque.
     if (pdfUrl) URL.revokeObjectURL(pdfUrl); pdfUrl = URL.createObjectURL(blob);
-    $('pdfTxt').replaceChildren('Relatório pronto.', no('a', { href: pdfUrl, target: '_blank', rel: 'noopener', className: 'arq prim', textContent: 'Abrir relatório' }));
+    $('pdfTxt').replaceChildren(pedido.iaErro ? 'Relatório pronto, sem o parecer da IA: ' + pedido.iaErro + ' ' : 'Relatório pronto.', no('a', { href: pdfUrl, target: '_blank', rel: 'noopener', className: 'arq prim', textContent: 'Abrir relatório' }));
     const arq = new File([blob], 'ergo-ai-teste.pdf', { type: 'application/pdf' });
     if (navigator.canShare?.({ files: [arq] })) $('pdfTxt').append(no('button', { onclick: () => navigator.share({ files: [arq] }).catch(() => {}) }, 'Salvar ou enviar'));
   } catch (e) { $('pdfTxt').textContent = 'Não deu certo: ' + e.message; }
@@ -1039,6 +1072,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 13.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 14.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
