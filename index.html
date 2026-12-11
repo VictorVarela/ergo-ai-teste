@@ -556,9 +556,18 @@ if (/Android/i.test(navigator.userAgent)) {
   const cam = $('cam'); cam.accept = 'image/*'; cam.parentElement.firstChild.textContent = 'Fotografar agora';
   const filmar = cam.cloneNode(); filmar.id = 'camVideo'; filmar.accept = 'video/*'; filmar.onchange = async e => { await processar(e.target.files[0]); filmar.value = ''; };
   const rot = document.createElement('label'); rot.className = 'arq prim'; rot.append('Filmar agora', filmar); cam.parentElement.before(rot);
+  // Câmera dentro do app; se ela não abrir, o próximo toque usa a câmera do celular.
+  const { abrirCamera } = await import('./camera.js'); let interna = true, abrindoCam = false;
+  for (const [el, modo, usar] of [[filmar, 'video', a => processar(a)], [cam, 'foto', a => processar(a)], [$('fotoCam'), 'foto', a => adicionarFotos([a])]]) el.addEventListener('click', async e => {
+    if (!interna) return;
+    e.preventDefault(); if (abrindoCam) return; abrindoCam = true; erro('');
+    let a = null;
+    try { a = await abrirCamera(modo); } catch (x) { console.error(x); interna = false; erro('A câmera do app não abriu (' + (x.name || '') + ': ' + (x.message || x) + '). Permita o uso da câmera e recarregue, ou toque de novo para usar a câmera do celular.'); } finally { abrindoCam = false; }
+    if (a) usar(a);
+  });
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 2.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 3.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

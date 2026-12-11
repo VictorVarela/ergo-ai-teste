@@ -21,7 +21,7 @@ async function montar() {
 
 const evento = (el, nome, ms) => new Promise((ok, ruim) => {
   const fim = f => v => { clearTimeout(t); el.removeEventListener(nome, a); el.removeEventListener('error', b); f(v); };
-  const a = fim(ok), b = fim(() => ruim(new Aviso('Não foi possível abrir este arquivo.'))), t = setTimeout(fim(() => ruim(new Aviso('O arquivo demorou demais para abrir.'))), ms);
+  const a = fim(ok), b = fim(() => ruim(new Aviso('Este celular não conseguiu abrir o vídeo' + (el.error ? ' (erro ' + el.error.code + ': ' + (el.error.message || 'formato não aceito') + ')' : '') + '. Use Filmar agora ou grave em qualidade menor (Full HD, H.264).'))), t = setTimeout(fim(() => ruim(new Aviso('O arquivo demorou demais para abrir.'))), ms);
   el.addEventListener(nome, a); el.addEventListener('error', b);
 });
 // 'seeked' pode disparar antes de o quadro novo estar pronto para desenhar.
@@ -71,7 +71,7 @@ export async function analisar(blob, tipo, progresso, cancelada) {
       cortado = total > MAX_S; const dur = Math.min(total, MAX_S), n = Math.max(1, Math.min(MAX_Q, Math.ceil(dur / PASSO)));
       for (let i = 0; i < n; i++) {
         if (cancelada()) return null;
-        try { const s = evento(el, 'seeked', 4000), qn = quadroNovo(el); el.currentTime = (i + 0.5) * dur / n; await s; await qn(); } catch { continue; }
+        try { const s = evento(el, 'seeked', 4000), qn = quadroNovo(el); el.currentTime = (i + 0.5) * dur / n; await s; await qn(); } catch (e) { if (el.error) throw e; continue; }
         await respirar(); qs.push(await quadro(det, el, el.videoWidth, el.videoHeight, el.currentTime)); progresso(0.9 * (i + 1) / n);
       }
     } finally { URL.revokeObjectURL(url); el.remove(); trava?.release?.().catch?.(() => {}); }
