@@ -37,7 +37,7 @@ export async function abrirImagem(blob) {
 async function quadro(det, fonte, w0, h0, t) {
   const f = Math.min(1, LADO / Math.max(w0, h0)), c = document.createElement('canvas'); c.width = Math.round(w0 * f); c.height = Math.round(h0 * f);
   const x = c.getContext('2d'); x.drawImage(fonte, 0, 0, c.width, c.height);
-  const r = det.pose.detect(c), poses = r.landmarks.map(l => l.map(q => ({ x: q.x * c.width, y: q.y * c.height, v: q.visibility ?? 0 }))); r.close?.();
+  const r = det.pose.detect(c), poses = r.landmarks.map((l, n) => Object.assign(l.map(q => ({ x: q.x * c.width, y: q.y * c.height, v: q.visibility ?? 0 })), { m3: r.worldLandmarks?.[n]?.map(q => [q.x, q.y, q.z]) || null })); r.close?.();
   const area = p => { const xs = p.map(q => q.x), ys = p.map(q => q.y); return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)); };
   poses.sort((a, b) => area(b) - area(a));
   // Rostos na imagem grande: os do fundo somem quando ela é reduzida.
@@ -81,7 +81,7 @@ export async function analisar(blob, tipo, progresso, cancelada) {
   await borrarTodos(qs);
   return {
     jpegs: qs.map(q => q.jpeg),
-    resultado: { video: tipo === 'video', cortado, quadros: qs.map(q => ({ t: q.t, largura: q.largura, altura: q.altura, pessoas: q.pessoas, pontos: q.pontos?.map(p => [p.x, p.y, p.v]) || null, medidas: q.pontos ? { auto: medir(q.pontos), direito: medir(q.pontos, 'direito'), esquerdo: medir(q.pontos, 'esquerdo') } : null })) },
+    resultado: { video: tipo === 'video', cortado, quadros: qs.map(q => ({ t: q.t, largura: q.largura, altura: q.altura, pessoas: q.pessoas, pontos: q.pontos?.map(p => [p.x, p.y, p.v]) || null, m3: q.pontos?.m3?.map(p => p.map(v => Math.round(v * 1e4) / 1e4)) || null, medidas: q.pontos ? { auto: medir(q.pontos), direito: medir(q.pontos, 'direito'), esquerdo: medir(q.pontos, 'esquerdo') } : null })) },
   };
 }
 export async function comPontos(jpeg, q) {
