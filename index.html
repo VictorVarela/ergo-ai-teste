@@ -61,9 +61,9 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <p class="sec" id="semNet" role="status"></p>
  <div class="bloco" id="rascunho" hidden></div>
  <div class="bloco" id="ident"></div>
- <div id="fichaBox" hidden><h2>Ficha do posto</h2><p class="sec">Guarda o que a imagem não mostra, como peso e ritmo. Você preenche uma vez e só confirma nas próximas.</p><div class="bloco" id="ficha"></div></div>
+ <div id="fichaBox" hidden><h2>Ficha do posto</h2><p class="sec">Guarda o que a imagem não mostra, como ritmo, tempo parado e peso. Você preenche uma vez e só confirma nas próximas.</p><div class="bloco" id="ficha"></div></div>
  <h2>Fotos do posto</h2>
- <p class="sec">Mostre a bancada, as ferramentas, o assento e os alcances. Até 12 fotos, com os rostos borrados.</p>
+ <p class="sec" id="fotosDica"></p>
  <div id="fotos" class="fotos"></div>
  <div class="duas"><label class="arq">Tirar foto<input id="fotoCam" type="file" accept="image/*" capture="environment"></label><label class="arq">Escolher várias<input id="fotoGal" type="file" accept="image/*" multiple></label></div>
  <p class="sec" id="fotosTxt" role="status"></p>
@@ -72,19 +72,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
   <p class="sec" id="rotComo">Toque em "O que a pessoa faz", acione o microfone do teclado e diga as frases. O app transforma em sugestões para você conferir.</p>
   <p class="ajuda">Local barulhento? Não precisa falar: o app usa a imagem e pergunta o resto. Você também pode ditar depois, num lugar quieto.</p>
   <p class="ajuda">Uma tarefa por vez. Troque o que for diferente e pule o que não souber.</p>
-  <ol>
-   <li><b>Tarefa:</b> "Pega caixas do chão."</li>
-   <li><b>Posição:</b> "Em pé, nas duas pernas." ou "Sentado."</li>
-   <li><b>Peso:</b> "A carga pesa 10 quilos."</li>
-   <li><b>Pega:</b> "Pega boa.", "Pega razoável." ou "Pega ruim."</li>
-   <li><b>Ritmo:</b> "Repete 6 vezes por minuto."</li>
-   <li><b>Parado:</b> "Fica na mesma posição por 10 minutos."</li>
-   <li><b>Tronco e pescoço:</b> "Tronco torcido." ou "Tronco e pescoço sem torcer."</li>
-   <li><b>Para o lado:</b> "Tronco inclinado para o lado." ou "Tronco e pescoço sem inclinar para o lado."</li>
-   <li><b>Ombros e braços:</b> "Ombro baixo." ou "Ombro elevado." Depois, "Braços abaixo do ombro." ou "Braços acima do ombro."</li>
-   <li><b>Punho:</b> "Punho reto." ou "Punho dobrado mais de 15 graus."</li>
-   <li><b>Tranco:</b> "Sem tranco." ou "Dá tranco."</li>
-  </ol></details>
+  <ol id="rotLista"></ol></details>
  <div class="bloco" id="falaBox" hidden>
   <label class="ck"><input type="checkbox" id="narrar" checked>Transcrever o que eu falar no vídeo</label>
   <p class="ajuda">Narre a tarefa enquanto filma. Evite citar nomes. O texto entra em "O que a pessoa faz" para você revisar.</p>
@@ -114,6 +102,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <div id="linha" hidden><input id="pos" type="range" min="0" value="0" aria-label="Momento do vídeo"><p class="sec" id="tempo"></p></div>
  <label class="l" for="lado">Lado do corpo medido</label>
  <select id="lado"><option value="auto">Automático</option><option value="direito">Direito</option><option value="esquerdo">Esquerdo</option></select>
+ <div class="aviso" id="escDica" hidden>Neste tipo de trabalho, os escores dizem pouco: a mesa esconde o corpo e o esforço está em ficar parado. Dê mais peso à Verificação NR-17, abaixo.</div>
  <h2>Ângulos estimados</h2>
  <table><thead id="cab"></thead><tbody id="tab"></tbody></table>
  <div id="grafBox" hidden><label class="l" for="seg">Ao longo do vídeo</label><select id="seg"></select><svg id="graf" style="margin-top:8px" role="img" aria-label="Gráfico do ângulo ao longo do vídeo"></svg></div>
@@ -412,7 +401,7 @@ function montarFormularios() {
     const num = c.tipo === 'numero';
     campo(grupos[c.grupo], 'f_' + c.id, c.rotulo + (num ? ' (' + c.unidade + ')' : ''), num ? 'n' : [['', 'Não informado'], ...c.opcoes], val, 'f_' + c.id, el => lerFato(c, el), c.ajuda);
   }
-  for (const [k, g, p] of CHECK) campo($('check'), 'c_' + k, g + ': ' + p, RESP, val, 'c_' + k);
+  aplicarArea();
   for (const [k, r, t] of ESCUTA) campo($('escuta'), 'e_' + k, r, t, val, 'e_' + k);
 }
 function montarIdent() {
@@ -424,19 +413,21 @@ function montarIdent() {
   // A descrição do cadastro entra sozinha, mas nunca apaga o que a pessoa escreveu ou ditou.
   if (!val.id_mexeu) val.id_atividade = posto?.atividade || '';
   const c = $('ident'), foco = document.activeElement?.id; c.replaceChildren();
-  const muda = () => { editando = null; montarIdent(); lembrar(); };
+  const muda = () => { editando = null; montarIdent(); acharArea(); montarIdent(); lembrar(); };
   campo(c, 'id_empresa', 'Empresa', lista(cadastro.empresas), val, 'id_empresa', muda);
   campo(c, 'id_setor', 'Setor', lista(emp?.setores), val, 'id_setor', muda).disabled = !emp;
   campo(c, 'id_posto', 'Posto de trabalho', lista(set?.postos), val, 'id_posto', muda).disabled = !set;
+  campo(c, 'id_area', 'Tipo de trabalho', [['', 'Escolha'], ...Object.entries(AREAS).map(([k, a]) => [k, a.nome])], val, 'id_area', mudarArea);
+  c.append(no('p', { className: 'ajuda', id: 'areaDica' }));
   campo(c, 'id_atividade', 'O que a pessoa faz', 1, val, 'id_atividade', () => { val.id_mexeu = !!val.id_atividade.trim(); }, 'Vem do cadastro. Para falar em vez de digitar, toque no microfone do teclado.');
   campo(c, 'id_avaliador', 'Quem está avaliando', lista(cadastro.avaliadores), val, 'id_avaliador', lembrar);
   if (foco?.startsWith('id_')) $(foco)?.focus({ preventScroll: true });
-  montarFicha();
+  if (campos.length) aplicarArea();
 }
 function lembrar() { try { localStorage.setItem('ergo-ident', JSON.stringify(['id_empresa', 'id_setor', 'id_posto', 'id_avaliador'].map(k => val[k] || ''))); } catch {} }
 const cadastroPronto = pedir('/cadastro').then(r => r.json()).then(d => {
   cadastro = d; try { const s = JSON.parse(localStorage.getItem('ergo-ident')); if (Array.isArray(s)) ['id_empresa', 'id_setor', 'id_posto', 'id_avaliador'].forEach((k, i) => { val[k] = String(s[i] || ''); }); } catch {}
-  if (!d.avaliadores.includes(val.id_avaliador)) val.id_avaliador = ''; montarIdent();
+  if (!d.avaliadores.includes(val.id_avaliador)) val.id_avaliador = ''; montarIdent(); acharArea(); montarIdent();
 }).catch(e => { $('ident').textContent = 'O cadastro não carregou: ' + e.message; });
 function lerFato(c, el) {
   const t = el.value.trim(); let v = t === '' ? null : t, ruim = false;
@@ -468,9 +459,11 @@ function responder(id, v, rotulo) {
   fatos[id] = v; val['f_' + id] = v == null ? '' : String(v).replace('.', ','); if (rotulo) rots[id] = { v, l: rotulo };
   const el = $('f_' + id); if (el) { el.value = val['f_' + id]; el.removeAttribute('aria-invalid'); el.style.borderColor = ''; }
 }
+// O que já tem sugestão esperando confirmação não vira pergunta.
+const pendentes = () => sugestoesArea().map(s => s.id).filter(id => fatos[id] == null && !sugestoesArea().some(s => s.id === id && ignorados.includes(s.id + s.valor)));
 async function perguntar(meu) {
   try {
-    const r = await (await pedir('/proxima', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify({ fatos, pular: pulos }) })).json();
+    const r = await (await pedir('/proxima', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify({ fatos, pular: [...pulos, ...pendentes()] }) })).json();
     if (meu === vez) pintarPergunta(r);
   } catch (e) { if (meu === vez) $('perg').replaceChildren(no('p', { className: 'sec' }, e.message)); }
 }
@@ -482,7 +475,7 @@ function pintarPergunta(r) {
     const ops = c.tipo === 'numero' ? c.faixas : c.opcoes;
     el.push(...ops.map(([v, t]) => no('button', { className: 'op', onclick: ir2(() => { historico.push(c.id); responder(c.id, v, t); }) }, t)));
     el.push(no('button', { onclick: ir2(() => { historico.push(c.id); pulos.push(c.id); }) }, 'Não sei, pular'));
-  } else el.push(no('p', { className: 'p' }, r.definidos === r.total ? 'Pronto, é o suficiente.' : 'Não há mais perguntas.'), no('p', { className: 'ajuda' }, r.definidos === r.total ? 'O que falta responder não muda a classificação dos métodos.' : 'A classificação segue em faixa por causa das perguntas puladas.'));
+  } else el.push(no('p', { className: 'p' }, r.definidos === r.total ? 'Pronto, é o suficiente.' : 'Não há mais perguntas.'), no('p', { className: 'ajuda' }, r.definidos === r.total ? 'O que falta responder não muda a classificação dos métodos.' : pendentes().length ? 'Confirme as sugestões acima para definir melhor a classificação.' : 'A classificação segue em faixa por causa das perguntas puladas.'));
   if (historico.length) el.push(no('button', { onclick: ir2(() => { const id = historico.pop(); if (pulos.includes(id)) pulos = pulos.filter(x => x !== id); else responder(id, null); }) }, 'Voltar uma pergunta'));
   if (!c && pulos.length) el.push(no('button', { onclick: ir2(() => { historico = historico.filter(x => !pulos.includes(x)); pulos = []; }) }, 'Rever as puladas'));
   b.replaceChildren(...el);
@@ -494,12 +487,118 @@ async function sugerir() {
   try { const r = await (await pedir('/narracao', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify({ texto }) })).json(); if (meu === vezSug) { sugestoes = r; pintarSugestoes(); } } catch {}
 }
 function pintarSugestoes() {
-  const l = [...sugestoesFicha(), ...sugestoes].filter(s => (fatos[s.id] == null || (daImagem[s.id] && s.valor !== fatos[s.id])) && !ignorados.includes(s.id + s.valor)); $('sugBox').hidden = !l.length;
-  const usar = s => { responder(s.id, s.valor);  pulos = pulos.filter(x => x !== s.id); };
+  const l = [...sugestoesFicha(), ...sugestoesArea(), ...sugestoes].filter(s => (fatos[s.id] == null || (daImagem[s.id] && s.valor !== fatos[s.id])) && !ignorados.includes(s.id + s.valor)); $('sugBox').hidden = !l.length;
+  const usar = s => { responder(s.id, s.valor); if (s.presumido) (val.id_presumido ||= {})[s.id] = s.valor;  pulos = pulos.filter(x => x !== s.id); };
   $('sug').replaceChildren(...l.map(s => no('div', { className: 'sug' }, no('p', {}, no('b', {}, s.rotulo + ': '), s.legivel), no('p', { className: 'ajuda' }, s.ficha ? s.trecho : '“' + s.trecho + '”' + difere(s)),
-    no('div', { className: 'duas' }, no('button', { 'aria-label': 'Usar ' + s.rotulo, onclick: () => { usar(s); pintarSugestoes(); pintarVisto(); calcularJa(); } }, 'Está certo'), no('button', { 'aria-label': 'Ignorar ' + s.rotulo, onclick: () => { ignorados.push(s.id + s.valor); pintarSugestoes(); } }, 'Ignorar')))),
+    no('div', { className: 'duas' }, no('button', { 'aria-label': 'Usar ' + s.rotulo, onclick: () => { usar(s); pintarSugestoes(); pintarVisto(); calcularJa(); } }, 'Está certo'), no('button', { 'aria-label': 'Ignorar ' + s.rotulo, onclick: () => { ignorados.push(s.id + s.valor); pintarSugestoes(); calcularJa(); } }, 'Ignorar')))),
     ...(l.length > 1 ? [no('button', { className: 'prim', onclick: () => { l.forEach(usar); pintarSugestoes(); pintarVisto(); calcularJa(); } }, 'Tudo certo, usar as ' + l.length)] : []));
 }
+// ---------- Tipo de trabalho: cada um tem suas perguntas, ficha, roteiro e dicas ----------
+// Itens de NR-17 citados: os já conferidos em docs/ergonomia/revisao-sst.md. Sem número: boa prática, a confirmar.
+const SO_RITMO = ['estatico', 'repeticao', 'repeticao_curta'], AREAS = {
+  escritorio: { nome: 'Escritório e computador', semCarga: true, semBase: ['cargas', 'assento'], ficha: SO_RITMO, tarefa: 'Digita e usa o mouse.', posicao: 'Sentado.', parado: 'Fica na mesma posição por 2 horas.', dica: 'Filme de lado, com a cadeira, a mesa, a tela e os pés na imagem. A mesa pode esconder as pernas.', fotos: 'Mostre a tela, o teclado, o mouse, a cadeira e o apoio dos pés.', check: [
+    ['esc_tela', '17.6 Mobiliário', 'A tela fica de frente, com o alto na altura dos olhos ou um pouco abaixo?', 'Ajustar a altura e a posição da tela.'],
+    ['esc_cadeira', '17.6 Mobiliário', 'A cadeira regula a altura e apoia a lombar?', 'Fornecer cadeira com regulagem de altura e apoio lombar.'],
+    ['esc_pes', '17.6 Mobiliário', 'Os pés ficam apoiados no chão ou em um apoio?', 'Ajustar a cadeira ou fornecer apoio para os pés.'],
+    ['esc_mouse', '17.6 Mobiliário', 'Teclado e mouse ficam perto, com o ombro relaxado e o punho reto?', 'Aproximar teclado e mouse e ajustar a altura da mesa ou da cadeira.'],
+    ['esc_note', '17.7 Equipamentos', 'Quem usa notebook por muito tempo tem teclado e mouse à parte?', 'Fornecer teclado, mouse e suporte para o notebook.'],
+    ['esc_luz', '17.8 Conforto no ambiente', 'A tela fica sem reflexo e com luz suficiente?', 'Mudar a posição da tela ou corrigir a iluminação.'],
+    ['esc_pausa', '17.4 Organização do trabalho', 'Dá para levantar e mudar de posição ao longo do dia?', 'Prever pausas e alternância de tarefas.'],
+    ['esc_meta', '17.4 Organização do trabalho', 'Metas e prazos cabem na jornada, sem pressão constante?', 'Rever metas e prazos com os trabalhadores.']] },
+  tele: { nome: 'Teleatendimento', semCarga: true, semBase: ['cargas', 'assento'], ficha: SO_RITMO, tarefa: 'Atende ligações no computador.', posicao: 'Sentado.', parado: 'Fica na mesma posição por 1 hora.', dica: 'Filme de lado, sem mostrar a tela: ela pode ter dados de clientes.', fotos: 'Mostre a bancada, a cadeira, o fone e o apoio dos pés. Não fotografe a tela.', check: [
+    ['tel_mesa', 'Anexo II, 3.1', 'Bancada e cadeira regulam a altura e há espaço para as pernas?', 'Adequar o mobiliário às medidas do Anexo II.'],
+    ['tel_fone', 'Anexo II, 4', 'Cada pessoa tem seu próprio fone, sem custo e higienizado?', 'Fornecer fone individual.'],
+    ['tel_jornada', 'Anexo II, 6.3', 'O registro de ponto mostra jornada de até 6 horas por dia e 36 por semana?', 'Adequar a jornada. Confirmar no registro de ponto.'],
+    ['tel_pausa', 'Anexo II, 6.4', 'O registro mostra as pausas e o intervalo exigidos, fora do posto?', 'Garantir e registrar as pausas. Confirmar no registro.'],
+    ['tel_agressao', 'Anexo II, 6.4.5', 'Há pausa depois de atendimento com agressão ou ofensa?', 'Garantir pausa e apoio após atendimento difícil.'],
+    ['tel_controle', 'Anexo II, 6.9', 'O monitoramento não é usado para acelerar o atendimento?', 'Rever as regras de monitoramento e metas.'],
+    ['tel_fala', 'Anexo II, 6.11', 'A pessoa pode adaptar a fala, sem seguir um texto rígido?', 'Permitir adaptação do texto de atendimento.'],
+    ['tel_curso', 'Anexo II, 7', 'Houve capacitação inicial e ela se repete a cada 6 meses?', 'Realizar a capacitação prevista no Anexo II.']] },
+  caixa: { nome: 'Caixa de mercado (checkout)', tarefa: 'Passa os produtos no leitor.', posicao: 'Sentado.', parado: 'Fica na mesma posição por 1 hora.', dica: 'Filme de lado, mostrando o leitor, a esteira e a cadeira. Evite clientes na imagem.', fotos: 'Mostre o leitor, a esteira, a balança, a cadeira e o apoio dos pés.', check: [
+    ['chk_alterna', 'Anexo I, 3.1', 'A pessoa pode alternar entre sentar e ficar em pé?', 'Adequar o posto para alternar a posição.'],
+    ['chk_pes', 'Anexo I, 3.1', 'Há apoio para os pés separado da cadeira?', 'Instalar apoio para os pés.'],
+    ['chk_esteira', 'Anexo I, 3.1', 'Se o checkout tem 2,70 m ou mais, há esteira elétrica?', 'Instalar esteira eletromecânica.'],
+    ['chk_ensaca', 'Anexo I, 4.3', 'Há medida para o operador não ensacar sempre?', 'Prever ensacador ou outra medida.'],
+    ['chk_pesa', 'Anexo I, 4.4', 'Se o operador pesa produtos, a balança fica de frente e nivelada?', 'Adequar a balança ou tirar a pesagem do operador.'],
+    ['chk_saida', 'Anexo I, 5.2', 'A pessoa pode sair para ir ao banheiro quando precisa?', 'Garantir substituição para saídas.'],
+    ['chk_meta', 'Anexo I, 5.3', 'O desempenho não é medido por número de produtos ou compras?', 'Retirar essa forma de avaliação.'],
+    ['chk_curso', 'Anexo I, 7', 'Houve treinamento inicial e ele se repete todo ano?', 'Realizar o treinamento previsto no Anexo I.']] },
+  montagem: { nome: 'Montagem e trabalho repetitivo', tarefa: 'Encaixa e parafusa peças.', posicao: 'Em pé, nas duas pernas.', parado: 'Fica na mesma posição por 30 minutos.', dica: 'Filme vários ciclos seguidos, com as mãos visíveis.', fotos: 'Mostre a bancada, as ferramentas, as caixas de peças e os alcances.', check: [
+    ['mon_altura', '17.6 Mobiliário', 'A altura da bancada serve para pessoas altas e baixas?', 'Usar bancada ou plataforma com altura regulável.'],
+    ['mon_alcance', '17.6 Mobiliário', 'As peças usadas toda hora ficam perto das mãos?', 'Aproximar as peças de uso frequente.'],
+    ['mon_ritmo', '17.4 Organização do trabalho', 'A pessoa consegue controlar o ritmo, sem depender só da máquina ou esteira?', 'Ajustar a velocidade e prever folga no ciclo.'],
+    ['mon_rodizio', '17.4 Organização do trabalho', 'Há rodízio que mude os músculos usados?', 'Criar rodízio entre tarefas diferentes.'],
+    ['mon_ferramenta', '17.7 Máquinas e ferramentas', 'As ferramentas são leves, vibram pouco e deixam o punho reto?', 'Trocar a ferramenta ou usar balancim.'],
+    ['mon_luz', '17.8 Conforto no ambiente', 'A luz permite ver as peças sem se curvar?', 'Melhorar a luz no ponto de trabalho.']] },
+  cargas: { nome: 'Levantar, carregar ou empurrar', tarefa: 'Pega caixas do chão.', posicao: 'Em pé, nas duas pernas.', parado: '', dica: 'Filme desde a pegada até a entrega da carga.', fotos: 'Mostre a carga, de onde ela sai, para onde vai e os equipamentos.', check: [
+    ['car_altura', '17.5.2', 'Dá para pegar e soltar a carga sem dobrar ou torcer muito o tronco?', 'Elevar o ponto de pega e de entrega.'],
+    ['car_longe', '17.5.2.1', 'A carga fica a até 60 cm do corpo ao ser pega?', 'Aproximar a carga. Acima de 60 cm, de forma não eventual, é vedado.'],
+    ['car_meio', '17.5 Cargas', 'Há carrinho, mesa elevatória ou outro meio mecânico disponível?', 'Fornecer meio mecânico.'],
+    ['car_empurra', '17.5 Cargas', 'Empurrar ou puxar exige pouca força, com rodas e piso bons?', 'Fazer manutenção das rodas e do piso ou reduzir a carga.'],
+    ['car_caminho', '17.5 Cargas', 'O caminho é curto, livre e sem degraus?', 'Reduzir a distância e desobstruir o caminho.']] },
+  empe: { nome: 'Atendimento, cozinha e balcão', tarefa: 'Atende no balcão.', posicao: 'Em pé, nas duas pernas.', parado: 'Fica na mesma posição por 30 minutos.', dica: 'Filme de lado, com o balcão na imagem. Evite clientes.', fotos: 'Mostre o balcão, o piso, os utensílios e os alcances.', check: [
+    ['emp_altura', '17.6 Mobiliário', 'A altura do balcão evita trabalhar curvado ou com o ombro erguido?', 'Ajustar a altura do balcão ou usar plataforma.'],
+    ['emp_alterna', '17.6 Mobiliário', 'Dá para alternar entre ficar em pé, sentar e andar?', 'Prever alternância e apoio para um dos pés.'],
+    ['emp_piso', '17.8 Conforto no ambiente', 'O piso é firme, seco e confortável para ficar em pé?', 'Corrigir o piso ou usar tapete próprio.'],
+    ['emp_utensilio', '17.7 Máquinas e ferramentas', 'Facas e utensílios estão afiados e têm boa pega?', 'Afiar ou trocar os utensílios.'],
+    ['emp_calor', '17.8 Conforto no ambiente', 'O calor ou o frio do local está controlado?', 'Medir e corrigir a temperatura.'],
+    ['emp_publico', '17.4 Organização do trabalho', 'Há apoio quando o público é agressivo ou o movimento é muito alto?', 'Definir apoio e reforço nos horários de pico.']] },
+  dirigir: { nome: 'Dirigir ou operar máquina', tarefa: 'Opera a empilhadeira.', posicao: 'Sentado.', parado: 'Fica na mesma posição por 2 horas.', dica: 'Filme com o veículo parado e desligado, nunca em movimento.', fotos: 'Com o veículo parado, mostre o banco, os comandos e o acesso.', check: [
+    ['dir_banco', '17.6 Mobiliário', 'O banco regula e apoia bem as costas?', 'Trocar ou regular o banco.'],
+    ['dir_comando', '17.7 Máquinas e ferramentas', 'Pedais, volante e comandos ficam ao alcance, sem esticar?', 'Regular ou reposicionar os comandos.'],
+    ['dir_visao', '17.7 Máquinas e ferramentas', 'Dá para ver bem sem torcer o tronco ou o pescoço?', 'Instalar espelhos ou câmera.'],
+    ['dir_vibra', '17.4 Organização do trabalho', 'Trepidação e solavancos estão controlados?', 'Avaliar a vibração e fazer manutenção do banco e do piso.'],
+    ['dir_acesso', '17.7 Máquinas e ferramentas', 'Há degrau e alça para subir e descer sem pular?', 'Instalar degrau e alça.'],
+    ['dir_pausa', '17.4 Organização do trabalho', 'Há pausas para levantar e os prazos são possíveis de cumprir?', 'Rever pausas, rotas e prazos.']] },
+  limpeza: { nome: 'Limpeza e manutenção', tarefa: 'Limpa o piso com o rodo.', posicao: 'Em pé, nas duas pernas.', parado: '', dica: 'Filme a parte mais cansativa da tarefa.', fotos: 'Mostre os equipamentos, os locais altos e baixos e o carrinho.', check: [
+    ['lim_cabo', '17.7 Máquinas e ferramentas', 'O cabo das ferramentas evita trabalhar curvado?', 'Fornecer cabo longo ou regulável.'],
+    ['lim_alto', '17.6 Mobiliário', 'Dá para alcançar pontos altos e baixos sem esticar ou ficar agachado muito tempo?', 'Usar extensor, plataforma ou apoio.'],
+    ['lim_carro', '17.5 Cargas', 'Baldes, sacos e ferramentas são levados em carrinho?', 'Fornecer carrinho com rodas em bom estado.'],
+    ['lim_forca', '17.7 Máquinas e ferramentas', 'Torcer, esfregar ou apertar exige pouca força?', 'Usar equipamento que reduza a força das mãos.'],
+    ['lim_area', '17.4 Organização do trabalho', 'A área ou o número de serviços cabe na jornada, com pausas?', 'Redimensionar a equipe ou a área.']] },
+  cuidado: { nome: 'Saúde e cuidado de pessoas', tarefa: 'Ajuda o paciente a se levantar.', posicao: 'Em pé, nas duas pernas.', parado: '', dica: 'Não filme paciente. Simule a tarefa com um colega que concorde.', fotos: 'Sem pacientes: mostre a cama, os equipamentos e o espaço.', check: [
+    ['cui_equipa', '17.5 Cargas', 'Há equipamento para levantar e mover pessoas?', 'Fornecer guincho, lençol deslizante ou prancha.'],
+    ['cui_dupla', '17.5 Cargas', 'Há sempre ajuda de outra pessoa quando preciso?', 'Dimensionar a equipe para mover em dupla.'],
+    ['cui_cama', '17.6 Mobiliário', 'Camas e macas regulam a altura?', 'Fornecer cama ou maca regulável.'],
+    ['cui_espaco', '17.6 Mobiliário', 'Há espaço para trabalhar sem torcer o corpo?', 'Reorganizar o espaço em volta do leito.'],
+    ['cui_turno', '17.4 Organização do trabalho', 'Turnos e plantões permitem pausas e descanso?', 'Rever escalas e pausas.'],
+    ['cui_apoio', '17.4 Organização do trabalho', 'Há apoio em situações de agressão, sofrimento ou morte?', 'Oferecer apoio e acolhimento à equipe.']] },
+  outro: { nome: 'Outro', tarefa: 'Diga o que a pessoa faz.', posicao: 'Em pé, nas duas pernas.', parado: 'Fica na mesma posição por 10 minutos.', dica: '', fotos: '', check: [] },
+};
+const SEM_AREA = { ...AREAS.outro, nome: '' }, CH_AREAS = 'ergo-areas';
+const area = () => AREAS[val.id_area] || SEM_AREA;
+const itensCheck = () => [...CHECK.filter(x => !area().semBase?.includes(x[0])), ...area().check];
+const lerAreas = () => { try { const a = JSON.parse(localStorage.getItem(CH_AREAS)); return a && typeof a === 'object' ? a : {}; } catch { return {}; } };
+function sugerirArea() {
+  const t = (val.id_atividade || '').toLowerCase();
+  return [['tele', /ligaç|fone\b/], ['caixa', /leitor|caixa registradora/], ['escritorio', /computador|teclado/], ['dirigir', /dirige|empilhadeira|caminhonete|motorista/], ['cuidado', /paciente|idoso|enferm/], ['limpeza', /limpa|limpeza|varre|manutenção/], ['cargas', /descarrega|empilha|palete|carrega|garrafas|pega produtos|guarda e retira/], ['montagem', /monta|parafus|encaixa|solda|torno/], ['empe', /balcão|corta|cozinh|atende/]].find(([, re]) => re.test(t))?.[0] || '';
+}
+// Ao trocar de posto, vale o que foi escolhido antes nele; senão, um palpite pela descrição.
+function acharArea() { val.id_area = chaveFicha() ? lerAreas()[chaveFicha()] || sugerirArea() : ''; }
+function mudarArea() {
+  if (chaveFicha()) try { localStorage.setItem(CH_AREAS, JSON.stringify({ ...lerAreas(), [chaveFicha()]: val.id_area })); } catch {}
+  editando = null; aplicarArea();
+}
+function aplicarArea() {
+  const a = area(), c = $('check'); c.replaceChildren();
+  // Saindo de um trabalho sem carga, o que foi presumido deixa de valer.
+  if (!a.semCarga && val.id_presumido) { for (const [id, v] of Object.entries(val.id_presumido)) if (fatos[id] === v) responder(id, null); delete val.id_presumido; }
+  for (const [k, g, p] of itensCheck()) campo(c, 'c_' + k, g + ': ' + p, RESP, val, 'c_' + k);
+  $('fotosDica').textContent = (a.fotos || 'Mostre o lugar de trabalho, os equipamentos, o assento e os alcances.') + ' Até 12 fotos, com os rostos borrados.';
+  if ($('areaDica')) { $('areaDica').textContent = a.dica; $('areaDica').hidden = !a.dica; }
+  $('escDica').hidden = !a.semCarga;
+  const l = [['Tarefa', '"' + a.tarefa + '"'], ['Posição', a.posicao === 'Sentado.' ? '"Sentado." ou "Em pé, nas duas pernas."' : '"Em pé, nas duas pernas." ou "Sentado."']];
+  if (!a.semCarga) l.push(['Peso', '"A carga pesa 3 quilos."'], ['Pega', '"Pega boa.", "Pega razoável." ou "Pega ruim."']);
+  l.push(['Ritmo', '"Repete 6 vezes por minuto."']); if (a.parado) l.push(['Parado', '"' + a.parado + '"']);
+  l.push(['Tronco e pescoço', '"Tronco torcido." ou "Tronco e pescoço sem torcer."'], ['Para o lado', '"Tronco inclinado para o lado." ou "Tronco e pescoço sem inclinar para o lado."'], ['Ombros e braços', '"Ombro baixo." ou "Ombro elevado." Depois, "Braços abaixo do ombro." ou "Braços acima do ombro."'], ['Punho', '"Punho reto." ou "Punho dobrado mais de 15 graus."']);
+  if (!a.semCarga) l.push(['Tranco', '"Sem tranco." ou "Dá tranco."']);
+  $('rotLista').replaceChildren(...l.map(([n, t]) => no('li', {}, no('b', {}, n + ': '), t)));
+  montarFicha(); pintarSugestoes(); if (metodos) calcularJa();
+}
+// Em trabalho sem carga, peso e pega viram sugestão para confirmar, em vez de pergunta.
+const sugestoesArea = () => !area().semCarga ? [] : [['carga', 1], ['pega', 'boa'], ['choque', 'nao']].filter(([id]) => !sugestoes.some(s => s.id === id) && tarefaFicha()?.respostas[id] == null).map(([id, valor]) => {
+  const c = campos.find(x => x.id === id); return c && { id, valor, rotulo: c.rotulo.replace('?', ''), legivel: id === 'carga' ? 'Menos de 2 kg' : id === 'pega' ? 'Não pega carga (conta como boa)' : 'Não', ficha: true, presumido: true, trecho: 'Comum em ' + area().nome.toLowerCase() };
+}).filter(Boolean);
 // ---------- Respostas pela imagem ----------
 let daImagem = {}, vistoOk = false; // id -> { valor, porque }, só enquanto ninguém mudar
 function responderPelaImagem() {
@@ -528,7 +627,7 @@ const lerFichas = () => { try { const f = JSON.parse(localStorage.getItem(CH_FIC
 const chaveFicha = () => val.id_empresa && val.id_setor && val.id_posto ? JSON.stringify([val.id_empresa, val.id_setor, val.id_posto]) : '';
 const tarefasFicha = () => { const t = lerFichas()[chaveFicha()]; return Array.isArray(t) ? t : []; };
 const tarefaFicha = () => tarefasFicha().find(t => t.nome === val.id_tarefa);
-const camposFicha = () => DA_FICHA.map(id => campos.find(c => c.id === id)).filter(Boolean);
+const camposFicha = () => (area().ficha || DA_FICHA).map(id => campos.find(c => c.id === id)).filter(Boolean);
 const legivelFicha = (c, v) => c.tipo === 'numero' ? String(v).replace('.', ',') + ' ' + c.unidade : c.opcoes.find(o => o[0] === v)?.[1];
 function gravarFicha(tarefas) { const f = lerFichas(); if (tarefas.length) f[chaveFicha()] = tarefas; else delete f[chaveFicha()]; try { localStorage.setItem(CH_FICHAS, JSON.stringify(f)); return true; } catch { return false; } }
 function guardarTarefa(nome, respostas, antigo) {
@@ -563,7 +662,7 @@ function montarFicha() {
 }
 function editarFicha(c) {
   const r = editando.resp, txt = {}, msg = no('p', { className: 'ajuda', role: 'alert' });
-  campo(c, 'fi_nome', 'Nome da tarefa', 't', editando, 'nome', null, 'Exemplo: Pegar caixas do chão. Não escreva nome de pessoa.');
+  campo(c, 'fi_nome', 'Nome da tarefa', 't', editando, 'nome', null, 'Exemplo: ' + area().tarefa.replace('.', '') + '. Não escreva nome de pessoa.');
   for (const x of camposFicha()) {
     const num = x.tipo === 'numero'; txt[x.id] = r[x.id] == null ? '' : String(r[x.id]).replace('.', ',');
     campo(c, 'fi_' + x.id, x.rotulo + (num ? ' (' + x.unidade + ')' : ''), num ? 'n' : [['', 'Não sei'], ...x.opcoes], txt, x.id, null, x.ajuda);
@@ -656,10 +755,10 @@ function listaFatores() {
   const l = [];
   if (metodos) {
     const ms = Object.entries(metodos), a = fatos;
-    const acao = Math.abs(a.tronco ?? 0) >= 20 ? 'Elevar ou aproximar o ponto de trabalho para reduzir a inclinação do tronco.' : (a.braco ?? 0) >= 45 ? 'Baixar ou aproximar o que é alcançado para reduzir a elevação do braço.' : (a.joelho ?? 0) >= 45 ? 'Elevar a área de trabalho para evitar agachar.' : 'Rever o posto com os trabalhadores para reduzir esforço e postura ruim.';
+    const acao = area().semCarga ? 'Ajustar a altura da cadeira, da mesa e da tela e prever pausas para mudar de posição.' : Math.abs(a.tronco ?? 0) >= 20 ? 'Elevar ou aproximar o ponto de trabalho para reduzir a inclinação do tronco.' : (a.braco ?? 0) >= 45 ? 'Baixar ou aproximar o que é alcançado para reduzir a elevação do braço.' : (a.joelho ?? 0) >= 45 ? 'Elevar a área de trabalho para evitar agachar.' : 'Rever o posto com os trabalhadores para reduzir esforço e postura ruim.';
     l.push({ id: 'postura', fator: 'Postura e esforço na tarefa', origem: ms.map(([n, m]) => n + ' ' + escore(m)).join(', '), prob: String(Math.max(...ms.map(([, m]) => m.probabilidade))), acao });
   }
-  for (const [k, g, , ac] of CHECK) if (val['c_' + k] === 'nao') l.push({ id: 'c_' + k, fator: 'Não atende: ' + CHECK.find(x => x[0] === k)[2].replace('?', ''), origem: 'Verificação NR-17, ' + g, acao: ac });
+  for (const [k, g, , ac] of itensCheck()) if (val['c_' + k] === 'nao') l.push({ id: 'c_' + k, fator: 'Não atende: ' + itensCheck().find(x => x[0] === k)[2].replace('?', ''), origem: 'Verificação NR-17, ' + g, acao: ac });
   (val.e_psico || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 15).forEach(t => l.push({ id: 'p_' + t, fator: t.slice(0, 500), origem: 'Escuta dos trabalhadores', acao: '' }));
   for (let i = 0; i < extras; i++) l.push({ id: 'x_' + i, extra: true, fator: '', origem: 'Incluído por quem avalia', acao: '' });
   return l.map(f => { const g = fatores[f.id] ||= { sev: '', resp: '', prazo: '' }; g.origem = f.origem; g.extra = f.extra; if (!g.mexeuProb) g.prob = f.prob || ''; if (!g.mexeuAcao) g.acao = f.acao; if (!f.extra) g.fator = f.fator; return g; });
@@ -683,7 +782,7 @@ function dadosPosto(q) {
       angulos: !q ? medidos : Object.entries(SEG).map(([k, r]) => ({ rotulo: r, valor: q.p ? fmt(q.m.angulos[k]) : 'não medido' })),
       respostas: campos.map(c => ({ rotulo: c.rotulo, valor: fatos[c.id] == null ? '' : c.tipo === 'numero' && rots[c.id]?.v === fatos[c.id] ? rots[c.id].l : c.tipo === 'numero' ? String(fatos[c.id]).replace('.', ',') + ' ' + c.unidade : rotulo(c.opcoes, fatos[c.id]) })),
       metodos: Object.entries(metodos).map(([n, m]) => ({ nome: n, escore: escore(m) + ' (máximo ' + m.maximo + ')', leitura: m.leitura, faltam: m.faltam })),
-      checklist: CHECK.map(([k, g, p]) => ({ rotulo: g + ': ' + p, valor: rotulo(RESP, val['c_' + k]) })),
+      checklist: itensCheck().map(([k, g, p]) => ({ rotulo: g + ': ' + p, valor: rotulo(RESP, val['c_' + k]) })),
   };
 }
 // ---------- Pacote para os agentes ----------
@@ -701,7 +800,7 @@ async function prepararAgentes() {
     for (const f of fotos) imgs.push({ legenda: f.legenda || 'Foto do posto', blob: await (await pedir('/analises/' + f.id + '/quadros/0')).blob() });
     const grau = v => ({ 1: 'Baixa', 2: 'Média', 3: 'Alta' })[v] || '';
     const dados = { formato: 'ergo-ai-agentes', versao: 1, gerado: new Date().toISOString(), teste_sem_validade: true,
-      posto: { setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '' }, ...dadosPosto(q),
+      posto: { setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '', tipo_de_trabalho: area().nome }, ...dadosPosto(q),
       fatores: listaFatores().filter(g => g.fator?.trim() && g.origem !== 'Escuta dos trabalhadores').map(g => ({ fator: g.fator, origem: g.origem, severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao })),
       escuta: 'Não incluída no pacote, por privacidade.', duracao_video_s: quadros.length > 1 ? Math.round(quadros.at(-1).t) : 0, limitacoes: [...$('alertas').children].map(x => x.textContent), estimado_pela_imagem: vistos().map(c => c.rotulo), imagem_conferida: vistoOk };
     const marcas = imgs.map((im, n) => { const u = URL.createObjectURL(im.blob); return no('label', { className: 'agImg' }, no('img', { src: u, alt: im.legenda }), no('span', {}, no('input', { type: 'checkbox', checked: true, 'data-n': n, onchange: () => { ok.checked = false; pronto.replaceChildren(); } }), ' ' + im.legenda)); });
@@ -731,7 +830,7 @@ async function baixarPdf() {
     await calcularJa(); if (!metodos) throw new Error('Não foi possível calcular os métodos.');
     const q = quadros[momento ?? atual], grau = v => ({ 1: 'Baixa', 2: 'Média', 3: 'Alta' })[v] || '';
     const pedido = {
-      identificacao: IDENT.map(([k, r]) => ({ rotulo: r, valor: val['id_' + k] || '' })),
+      identificacao: [...IDENT.map(([k, r]) => ({ rotulo: r, valor: val['id_' + k] || '' })), { rotulo: 'Tipo de trabalho', valor: area().nome }],
       ...dadosPosto(q),
       escuta: ESCUTA.map(([k, r]) => ({ rotulo: r, valor: val['e_' + k] || (k === 'aet' ? 'Ainda não decidido' : '') })),
       fatores: listaFatores().filter(g => g.fator?.trim()).slice(0, 60).map(g => ({ fator: g.fator, origem: g.origem.slice(0, 200), severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao, responsavel: g.resp, prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' })),
@@ -755,7 +854,7 @@ let certeza; $('novo').onclick = () => { const b = $('novo'); if (!certeza) { b.
 $('fala').onchange = e => soFala(e.target.files[0]);
 pedir('/recursos').then(r => r.json()).then(r => { temFala = r.transcricao; $('falaBox').hidden = !temFala; if (temFala) $('rotComo').textContent = 'Diga estas frases enquanto filma. O app transforma em sugestões para você conferir.'; }).catch(() => {});
 montarFormularios();
-Promise.all([cadastroPronto, pedir('/campos').then(r => r.json())]).then(([, c]) => { campos = c; montarFormularios(); montarFicha(); oferecerRascunho(); }).catch(e => erro(e.message));
+Promise.all([cadastroPronto, pedir('/campos').then(r => r.json())]).then(([, c]) => { campos = c; montarFormularios(); montarIdent();  oferecerRascunho(); }).catch(e => erro(e.message));
 if (/Android/i.test(navigator.userAgent)) {
   // No Android, um botão que pede foto e vídeo juntos pode não abrir a câmera: um botão para cada.
   const cam = $('cam'); cam.accept = 'image/*'; cam.parentElement.firstChild.textContent = 'Fotografar agora';
@@ -773,6 +872,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 9.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 10.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
