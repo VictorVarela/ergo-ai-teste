@@ -62,6 +62,9 @@ export function gerar(p, principal, fotos) {
   }
   pares('Ângulos estimados', p.angulos);
   if (p.metodos?.length) { titulo('Métodos (não conferidos)'); tabela(['Método', 'Escore', 'Leitura', 'Faltou informar'], p.metodos.map(m => [m.nome, m.escore, m.leitura, m.faltam.join(', ') || 'Nada']), [57, 85, 158, L - 300]); }
+  const ex = p.explicacao;
+  if (ex?.resumo?.length) { titulo('Por que deu esse resultado'); for (const t of ex.resumo) par('• ' + t); }
+  for (const t of ex?.tabelas || []) { titulo(t.titulo, 90); if (t.nota) { par(t.nota, 8, false, SEC); y -= 4; } tabela(t.cab, t.linhas, [105, 190, 110, L - 405]); }
   pares('Respostas usadas nos métodos', p.respostas); pares('Verificação NR-17', p.checklist); pares('Escuta dos trabalhadores e fatores psicossociais', p.escuta);
   titulo('Riscos e plano de ação');
   if (p.fatores?.length) tabela(['Fator', 'Severidade x probabilidade', 'Nível', 'Ação', 'Responsável e prazo'], p.fatores.map(x => [`${x.fator}\nOrigem: ${x.origem}`, `${x.severidade || 'a definir'} x ${x.probabilidade || 'a definir'}`, x.nivel || 'A definir', x.acao || 'A definir', `${x.responsavel || 'A definir'}\n${x.prazo || 'Sem prazo'}`]), [136, 85, 57, 125, L - 403]);

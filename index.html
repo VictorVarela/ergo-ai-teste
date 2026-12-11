@@ -46,6 +46,10 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
 .fotos img{width:100%;height:100%;object-fit:contain}.fotos button{margin:6px 0 0;font-size:15px;min-height:44px;padding:4px}.fotos input{margin-top:6px}
 #perg button{margin:8px 0 0}#perg .p{font-size:20px;font-weight:700;margin:12px 0 4px;line-height:1.25}#perg .op{text-align:left;justify-content:flex-start}#perg:focus{outline:none}
 .sug{padding:12px 0;border-bottom:1px solid var(--borda)}.sug p{margin:0}.sug button{margin:8px 0 0}
+.mapa{display:block;width:100%;max-height:60vh;object-fit:contain;background:#1C1830;border-radius:12px;margin:8px 0}
+.partes{list-style:none;padding:0;margin:8px 0 0}.partes li{display:flex;gap:10px;align-items:flex-start}.partes .cor{flex:none;width:16px;height:16px;border-radius:50%;margin-top:4px}
+.conta td{vertical-align:top}.conta td:first-child{overflow-wrap:anywhere}.conta td:last-child{white-space:normal;min-width:76px}
+.barra{margin:10px 0}.barra p{margin:0 0 4px}.barra div{height:10px;border-radius:5px;background:var(--borda);overflow:hidden}.barra span{display:block;height:100%;background:var(--roxo)}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ergo AI"><meta name="theme-color" content="#321D70">
 <meta name="robots" content="noindex">
@@ -113,6 +117,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <p class="sec" id="falaTxt2" role="status"></p>
  <h2>Métodos</h2>
  <div class="bloco" id="metodos" aria-live="polite"></div>
+ <button id="verPq" hidden>Ver por que deu esse resultado</button>
  <div id="sugBox" hidden><h2>Sugestões</h2><p class="ajuda">Vêm da ficha do posto e da sua descrição. Aceite só o que vale para a tarefa da imagem. O peso ou o ritmo de outra tarefa deixa o escore errado.</p><div class="bloco" id="sug"></div></div>
  <div id="vistoBox" hidden><h2>Respondido pela imagem</h2><p class="ajuda">O app respondeu olhando a pose. É uma estimativa e pode errar: mude o que estiver errado.</p><div class="bloco" id="visto"></div></div>
  <div id="frLembra" hidden><button id="frIr">Adicionar foto de frente</button><p class="ajuda">O app consegue responder mais perguntas com ela.</p></div>
@@ -120,6 +125,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <p class="sec">Responda sobre a tarefa que aparece na imagem. Para outra tarefa, faça outra avaliação.</p>
  <div class="bloco" id="perg" tabindex="-1" aria-live="polite"></div>
  <details class="bloco"><summary>Ver ou mudar todas as respostas</summary><div id="fatos"></div></details>
+ <div id="maisBox" hidden><h2>Outros métodos</h2><p class="sec">Preencha os que combinam com o trabalho. Os indicados vêm primeiro.</p><div id="mais"></div></div>
  <h2>Verificação NR-17</h2>
  <p class="sec">Lista curta para o teste, não cobre a norma inteira.</p>
  <div class="bloco" id="check"></div>
@@ -130,6 +136,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
 <section id="fim" hidden>
  <h1>Resultados e plano de ação</h1>
  <div class="bloco" id="metodos2"></div>
+ <div id="pqBox" hidden><h2>Por que deu esse resultado</h2><div id="pq"></div></div>
  <h2>Riscos e ações</h2>
  <p class="sec">A severidade é sempre sua. A probabilidade da postura vem sugerida pelo pior caso dos métodos. A matriz é provisória.</p>
  <div id="fatores"></div>
@@ -154,8 +161,11 @@ addEventListener('unhandledrejection', e => { const p = document.getElementById(
 <script type="module">
 import { fetch } from './local.js';
 import { olharTudo, pareceFrente as ehFrente } from './olhar.js';
+import * as explicar from './explicar.js';
+import { EXTRAS, INDICADOS } from './extras.js';
 const LIMIAR = 0.6;
 const $ = id => document.getElementById(id);
+let mais = { ...explicar, EXTRAS, INDICADOS }; // no app do celular: outros métodos e explicação do resultado
 let olhar = olharTudo, pareceFrente = ehFrente; // o app do celular responde às perguntas de postura pela imagem
 const SEG = { tronco: 'Tronco', pescoco: 'Pescoço (bruto)', braco: 'Braço', antebraco: 'Antebraço (dobra)', joelho: 'Joelho (dobra)' };
 const OSSOS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
@@ -344,6 +354,7 @@ function grafico() {
   g.innerHTML = [mn, mx].map(v => `<line x1="${l}" x2="${W - 12}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E3E0EC"/><text x="${l - 6}" y="${Y(v) + 5}" text-anchor="end" font-size="13" fill="#5B5670">${v}°</text>`).join('') + `<text x="${W - 12}" y="${H - 5}" text-anchor="end" font-size="13" fill="#5B5670">${tempoTxt(t1)}</text><path d="${d}" fill="none" stroke="#321D70" stroke-width="2" stroke-linecap="round"/><line x1="${X(quadros[atual].t)}" x2="${X(quadros[atual].t)}" y1="${t}" y2="${H - b}" stroke="#605090" stroke-dasharray="4 3"/>`;
 }
 $('cam').onchange = $('gal').onchange = e => processar(e.target.files[0]);
+$('verPq').onclick = () => { tela(3); $('pqBox').scrollIntoView(); };
 $('frCam').onchange = $('frGal').onchange = e => { adicionarFrente(e.target.files); e.target.value = ''; };
 $('frBox').hidden = !olhar; $('frIr').onclick = () => { tela(1); $('frBox').scrollIntoView({ block: 'center' }); };
 $('fotoCam').onchange = $('fotoGal').onchange = e => { adicionarFotos(e.target.files); e.target.value = ''; };
@@ -382,7 +393,7 @@ function tela(n) {
   telaAtual = n; $('imgs').hidden = !quadros.length; $('semImg').hidden = !!quadros.length; if (n === 2) sugerir();
   $('inicio').hidden = n !== 1; $('res').hidden = n !== 2; $('fim').hidden = n !== 3;
   document.querySelectorAll('nav button').forEach(b => +b.dataset.ir === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { montarFatores(); montarGuardar(); }
+  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); }
 }
 function falha(t) { $('falha').textContent = t; $('falha').hidden = !t; }
 function liberar(s) { document.querySelectorAll('nav button').forEach(b => { if (b.dataset.ir !== '1') b.disabled = !s; }); }
@@ -446,13 +457,138 @@ const escore = m => m.min === m.max ? String(m.min) : m.min + ' a ' + m.max;
 function pintarMetodos(msg) {
   for (const id of ['metodos', 'metodos2']) {
     if (!metodos) { $(id).replaceChildren(no('p', { className: 'sec' }, msg || 'Calculando…')); continue; }
-    $(id).replaceChildren(...Object.entries(metodos).map(([n, m]) => {
+    $(id).replaceChildren(...cartoes((n, m) => {
       const falta = m.faltam.length;
       return no('div', { className: 'met' }, no('b', {}, n), no('div', {}, no('div', { className: 'n' }, escore(m)), no('p', {}, m.leitura[0].toUpperCase() + m.leitura.slice(1) + '.'),
         no('p', { className: 'sec' }, !falta ? 'Todas as respostas preenchidas.' : m.leitura.includes(' até ') ? 'Ainda em faixa. Responda às perguntas para definir.' : 'Classificação definida.')));
     }));
   }
+  $('verPq').hidden = !mais || !metodos; if (telaAtual === 3) pintarPorque(); pintarResExtras();
 }
+// ---------- Outros métodos, indicação pelo tipo de trabalho e explicação do resultado ----------
+const dadosExtra = k => Object.fromEntries(mais.EXTRAS[k].campos.map(c => [c.id, val['x_' + k + '_' + c.id]]));
+const resExtra = k => mais.EXTRAS[k].calcular(dadosExtra(k), fatos);
+const indicados = () => mais?.INDICADOS[val.id_area];
+// Cartões dos métodos: primeiro os indicados para o tipo de trabalho, o resto recolhido.
+function cartoes(cartaoBase) {
+  const prontos = Object.fromEntries(Object.entries(metodos).map(([n, m]) => [n, cartaoBase(n, m)]));
+  if (!mais) return Object.values(prontos);
+  for (const [k, x] of Object.entries(mais.EXTRAS)) {
+    const r = resExtra(k), ok = r.escore != null;
+    prontos[k] = no('div', { className: 'met' }, no('b', {}, x.nome), no('div', {}, ...(ok ? [no('div', { className: 'n' }, r.escore)] : []), no('p', {}, ok ? r.leitura[0].toUpperCase() + r.leitura.slice(1) + '.' : r.fora ? 'Não se aplica a esta tarefa.' : x.serve), no('p', { className: 'sec' }, ok ? 'Calculado.' : r.fora ? '' : 'Ainda não preenchido. Fica em "Outros métodos", na Avaliação.')));
+    prontos[k].dataset.vazio = ok ? '' : '1';
+  }
+  const ind = indicados(); if (!ind) return Object.values(prontos).filter(c => !c.dataset.vazio);
+  const resto = Object.keys(prontos).filter(k => !ind.metodos.includes(k) && !prontos[k].dataset.vazio);
+  return [no('p', { className: 'ajuda' }, 'Indicados para ' + area().nome.toLowerCase() + '. ' + ind.porque), ...ind.metodos.map(k => prontos[k]),
+    ...(resto.length ? [no('details', {}, no('summary', {}, 'Outros métodos calculados (' + resto.length + ')'), ...resto.map(k => prontos[k]))] : [])];
+}
+function pintarCamposExtras() {
+  if (!mais) return;
+  const ind = indicados()?.metodos || [], ks = Object.keys(mais.EXTRAS).sort((a, b) => (ind.indexOf(a) + 1 || 9) - (ind.indexOf(b) + 1 || 9));
+  $('maisBox').hidden = false;
+  $('mais').replaceChildren(...ks.map(k => {
+    const x = mais.EXTRAS[k], d = no('details', { className: 'bloco' }, no('summary', {}, x.titulo + (ind.includes(k) ? ' (indicado)' : '')), no('p', { className: 'ajuda' }, x.serve));
+    for (const c of x.campos) campo(d, 'x_' + k + '_' + c.id, c.rotulo, c.opcoes || 'n', val, 'x_' + k + '_' + c.id, () => { pintarResExtras(); if (metodos) pintarMetodos(); agendarSalvar(); }, c.ajuda);
+    d.append(no('div', { id: 'xr_' + k, role: 'status' })); return d;
+  }));
+  pintarResExtras();
+}
+function pintarResExtras() {
+  if (!mais) return;
+  for (const k of Object.keys(mais.EXTRAS)) {
+    const b = $('xr_' + k); if (!b) continue; const r = resExtra(k), comecou = Object.values(dadosExtra(k)).some(Boolean);
+    b.replaceChildren(...(r.fora ? [no('p', { className: 'niv' }, r.fora)] : r.faltam ? (comecou ? [no('p', { className: 'ajuda' }, 'Falta: ' + r.faltam.join(', ') + '.')] : []) : [no('p', { className: 'niv' }, 'Resultado: ' + r.escore + '. ' + r.leitura[0].toUpperCase() + r.leitura.slice(1) + '.')]));
+  }
+}
+// De onde veio cada resposta.
+function origem(id) {
+  const v = fatos[id], q = quadros[momento];
+  if (daImagem[id]?.valor === v) return vistoOk ? 'visto na imagem e conferido' : 'visto na imagem, sem conferir';
+  if (['tronco', 'braco', 'antebraco', 'joelho'].includes(id) && q?.p && q.m && !q.m.obliqua && q.m.angulos[id] != null && Math.round(q.m.angulos[id]) === v) return 'medido na imagem';
+  if (val.id_presumido?.[id] === v) return 'comum neste trabalho, confirmado';
+  if (tarefaFicha()?.respostas[id] === v) return 'ficha do posto';
+  return 'resposta sua';
+}
+const faixaTxt = m => (m.min === m.max ? String(m.min) : m.min + ' a ' + m.max);
+const trocasTxt = l => l.map(t => t.metodo + ' de ' + faixaTxt(t.de) + ' para ' + faixaTxt(t.para)).join('; ');
+const NIVEL_CORPO = ['Falta informação', 'Sem problema', 'Pesa um pouco', 'Pesa muito'], COR_CORPO = ['#8A8798', '#2E7D32', '#F9A825', '#C62828'];
+const PARTES_CORPO = { tronco: 'Tronco', pescoco: 'Pescoço', braco: 'Braço', antebraco: 'Cotovelo', punho: 'Punho', pernas: 'Pernas' };
+// Frases curtas: usadas na tela e no relatório.
+function resumoPorque() {
+  const l = [], c = mais.corpo(fatos), m = mais.melhorias(fatos);
+  const pesa = Object.keys(PARTES_CORPO).filter(k => c[k]?.nivel > 1).sort((a, b) => c[b].nivel - c[a].nivel);
+  l.push(pesa.length ? 'O que mais pesa na postura: ' + pesa.slice(0, 3).map(k => PARTES_CORPO[k].toLowerCase() + (c[k].visto.length ? ' (' + c[k].visto.join(', ').toLowerCase() + ')' : '')).join('; ') + '.' : 'Com o que foi respondido, nenhuma parte do corpo se destacou.');
+  if (fatos.carga >= 5) l.push('O peso de ' + String(fatos.carga).replace('.', ',') + ' kg também aumenta o resultado.');
+  if (Object.values(metodos).some(x => x.leitura.includes(' até '))) l.push('Ainda faltam respostas, então esta explicação pode mudar.');
+  if (m.juntas.length) l.push('O que mais ajudaria: ' + m.juntas.map(j => j.acao.replace(/\.$/, '').toLowerCase()).join('; ') + '. Resultado estimado: ' + (trocasTxt(m.trocasJuntas) || 'sem mudança de escore') + '.');
+  return l;
+}
+function confianca() {
+  const ids = Object.keys(fatos).filter(k => fatos[k] != null), por = {}; for (const i of ids) { const o = origem(i); por[o] = (por[o] || 0) + 1; }
+  const l = []; if (ids.length) l.push('De onde veio: ' + Object.entries(por).sort((a, b) => b[1] - a[1]).map(([o, n]) => o + ' (' + n + ')').join(', ') + '.');
+  const falta = Object.entries(metodos).filter(([, m]) => m.faltam.length && m.leitura.includes(' até ')).map(([n]) => n);
+  if (falta.length) l.push('Ainda sem classificação definida, por falta de resposta: ' + falta.join(', ') + '.');
+  const medidas = ids.filter(i => origem(i) === 'medido na imagem');
+  if (medidas.length) {
+    const s = mais.sensibilidade(fatos, medidas), muda = Object.entries(s.metodos).filter(([, x]) => x.muda), firme = Object.entries(s.metodos).filter(([, x]) => !x.muda).map(([n]) => n);
+    if (muda.length) l.push('Atenção: se a medida da imagem errar 10 graus, o resultado pode mudar: ' + muda.map(([n, x]) => n + ' entre ' + faixaTxt(x) + (x.por.length ? ' (confira: ' + x.por.map(i => campos.find(c => c.id === i).rotulo.toLowerCase()).join(', ') + ')' : '')).join('; ') + '.');
+    if (firme.length) l.push('Firme: mesmo com erro de 10 graus na medida, a classificação não muda em ' + firme.join(', ') + '.');
+  }
+  return l;
+}
+const parteTxt = x => [...x.visto, ...(x.falta.length ? ['falta informar: ' + x.falta.map(i => campos.find(c => c.id === i).rotulo.replace('?', '').toLowerCase()).join(', ')] : [])].join('; ') || 'Sem problema';
+const pontosTxt = (n, x) => faixaTxt(x) + (n === 'OWAS' ? '' : ' de ' + x.ate);
+function exposicaoVideo() { return quadros.length < 5 ? [] : mais.exposicao(quadros.filter(q => q.p && q.m && !q.m.obliqua).map(q => q.m.angulos)); }
+function pintarPorque() {
+  if (!mais) return; $('pqBox').hidden = !metodos; if (!metodos) return;
+  const l = [no('div', { className: 'bloco' }, ...resumoPorque().map(t => no('p', {}, t)))];
+  const c = mais.corpo(fatos), q = quadros[momento];
+  const caixa = no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'Onde está o problema'));
+  if (q?.p) { const tela2 = no('canvas', { className: 'mapa', role: 'img', 'aria-label': 'Imagem com as partes do corpo coloridas pelo quanto pesam no resultado' }); caixa.append(tela2); mapa(tela2, q, c); }
+  caixa.append(no('ul', { className: 'partes' }, ...Object.entries(PARTES_CORPO).filter(([k]) => c[k]).sort((a, b) => c[b[0]].nivel - c[a[0]].nivel).map(([k, nome]) => {
+    const cor = no('span', { className: 'cor', 'aria-hidden': 'true' }); cor.style.background = COR_CORPO[c[k].nivel];
+    return no('li', {}, cor, no('div', {}, no('b', {}, nome + ': '), NIVEL_CORPO[c[k].nivel].toLowerCase() + '.', ...(c[k].visto.length ? [no('p', { className: 'ajuda' }, c[k].visto.join('; '))] : [])));
+  })));
+  l.push(caixa);
+  const m = mais.melhorias(fatos);
+  if (m.lista.length) l.push(no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'E se mudasse?'), no('p', { className: 'ajuda' }, 'O app refez a conta com cada mudança, sozinha.'), ...m.lista.slice(0, 4).map(x => no('div', { className: 'sug' }, no('p', {}, no('b', {}, x.nome)), no('p', {}, trocasTxt(x.trocas)), no('p', { className: 'ajuda' }, x.acao)))));
+  l.push(no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'Dá para confiar?'), ...confianca().map(t => no('p', {}, t))));
+  const ex = exposicaoVideo().filter(x => x.pct > 0);
+  if (ex.length) l.push(no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'Ao longo do vídeo'), ...ex.map(x => { const i = no('span'); i.style.width = x.pct + '%'; return no('div', { className: 'barra' }, no('p', {}, x.nome + ': ' + x.pct + '% do tempo'), no('div', { 'aria-hidden': 'true' }, i)); }), no('p', { className: 'ajuda' }, 'Só desta filmagem. Pode não representar o dia inteiro.')));
+  const tab = (cab, ls) => no('table', { className: 'conta' }, no('thead', {}, no('tr', {}, ...cab.map(t => no('th', {}, t)))), no('tbody', {}, ...ls.map(r => no('tr', {}, ...r.map(t => no('td', {}, t))))));
+  const p = mais.parcelas(fatos), ind = indicados()?.metodos || [], det = {};
+  for (const [n, mm] of Object.entries(metodos)) det[n] = no('details', { className: 'bloco' }, no('summary', {}, 'Como o ' + n + ' chegou a ' + escore(mm)), no('p', { className: 'ajuda' }, mais.COMO[n]),
+    tab(['Parte', n === 'OWAS' ? 'Código' : 'Pontos'], p[n].map(x => [no('span', {}, no('b', {}, x.nome), no('br'), parteTxt(x), ...(x.ids.length ? [no('br'), no('span', { className: 'ajuda' }, [...new Set(x.ids.map(origem))].join(', '))] : [])), pontosTxt(n, x)])), no('p', { className: 'ajuda' }, 'Resultado ' + escore(mm) + ': ' + mm.leitura + '.'));
+  for (const [k, x] of Object.entries(mais.EXTRAS)) {
+    const r = resExtra(k); if (r.escore == null) continue;
+    det[k] = no('details', { className: 'bloco' }, no('summary', {}, 'Como o ' + x.nome + ' chegou a ' + r.escore), no('p', {}, r.porque), ...(r.passos.length ? [tab(['Fator', 'Efeito'], r.passos.map(s => [no('span', {}, no('b', {}, s.nome), no('br'), s.visto), s.efeito]))] : []),
+      ...r.seMudar.map(s => no('p', { className: 'ajuda' }, 'Se conseguir: ' + s.acao.replace(/\.$/, '').toLowerCase() + ', o índice pode cair de ' + s.de + ' para até ' + s.para + '.')), ...r.avisos.map(t => no('p', { className: 'ajuda' }, t)));
+  }
+  $('pq').replaceChildren(...l, ...Object.keys(det).sort((a, b) => (ind.indexOf(a) + 1 || 9) - (ind.indexOf(b) + 1 || 9)).map(k => det[k]));
+}
+async function mapa(c, q, partes) {
+  try {
+    if (!q.img) { const b = await (await pedir(`/analises/${ident}/quadros/${quadros.indexOf(q)}`)).blob(), img = new Image(); img.src = URL.createObjectURL(b); await img.decode(); q.img = img; }
+  } catch { c.remove(); return; }
+  c.width = q.w; c.height = q.h; const x = c.getContext('2d'), p = q.p, d = q.m.lado === 'direito' ? 1 : 0, e = Math.max(4, q.h / 90); x.drawImage(q.img, 0, 0); x.lineCap = x.lineJoin = 'round';
+  const meio = (a, b) => ({ x: (p[a].x + p[b].x) / 2, y: (p[a].y + p[b].y) / 2, v: Math.min(p[a].v, p[b].v) }), om = meio(11, 12), qu = meio(23, 24);
+  for (const [k, l] of [['pernas', [p[23 + d], p[25 + d], p[27 + d]]], ['tronco', [om, qu]], ['pescoco', [om, meio(7, 8)]], ['braco', [p[11 + d], p[13 + d]]], ['antebraco', [p[13 + d], p[15 + d]]], ['punho', [p[15 + d], p[19 + d]]]]) {
+    if (!partes[k] || l.some(a => a.v < LIMIAR)) continue;
+    for (const [cor, w] of [['#FFFFFF', e * 1.7], [COR_CORPO[partes[k].nivel], e]]) { x.strokeStyle = cor; x.lineWidth = w; x.beginPath(); l.forEach((a, i) => (i ? x.lineTo(a.x, a.y) : x.moveTo(a.x, a.y))); x.stroke(); }
+  }
+}
+// Para o relatório: a mesma explicação, em linhas.
+function explicacaoPdf() {
+  if (!mais || !metodos) return { resumo: [], tabelas: [] };
+  const p = mais.parcelas(fatos), tabelas = [];
+  for (const [n, m] of Object.entries(metodos)) tabelas.push({ titulo: 'Como o ' + n + ' chegou a ' + escore(m), cab: ['Parte', 'O que foi considerado', 'De onde veio', n === 'OWAS' ? 'Código' : 'Pontos'], linhas: p[n].map(x => [x.nome, parteTxt(x), [...new Set(x.ids.map(origem))].join(', ') || 'não informado', pontosTxt(n, x)]), nota: mais.COMO[n] });
+  for (const [k, x] of Object.entries(mais.EXTRAS)) { const r = resExtra(k); if (r.escore == null || k === 'tlx') continue; tabelas.push({ titulo: 'Como o ' + x.nome + ' chegou a ' + r.escore, cab: ['Fator', 'O que foi considerado', 'De onde veio', 'Efeito'], linhas: r.passos.map(s => [s.nome, s.visto, 'resposta sua', s.efeito]), nota: r.porque + ' ' + r.avisos.join(' ') }); }
+  const t = resExtra('tlx'); if (t.escore != null) tabelas.push({ titulo: 'Como o NASA-TLX chegou a ' + t.escore, tlx: true, cab: ['Fator', 'Resposta', 'De onde veio', ''], linhas: t.passos.map(s => [s.nome, s.visto, 'trabalhador', '']), nota: t.porque });
+  const ele = t => t.replace(/resposta sua/g, 'quem avaliou'); for (const t of tabelas) t.linhas = t.linhas.map(l => l.map(ele));
+  return { resumo: [...resumoPorque(), ...confianca().map(ele), ...exposicaoVideo().filter(x => x.pct > 0).map(x => x.nome + ': ' + x.pct + '% do tempo filmado.')], tabelas };
+}
+const metodosExtras = () => (!mais ? [] : Object.entries(mais.EXTRAS).map(([k, x]) => [k, x, resExtra(k)]).filter(([, , r]) => r.escore != null));
 // ---------- Perguntas: só as que mudam o resultado ----------
 function responder(id, v, rotulo) {
   delete daImagem[id];
@@ -570,8 +706,10 @@ const area = () => AREAS[val.id_area] || SEM_AREA;
 const itensCheck = () => [...CHECK.filter(x => !area().semBase?.includes(x[0])), ...area().check];
 const lerAreas = () => { try { const a = JSON.parse(localStorage.getItem(CH_AREAS)); return a && typeof a === 'object' ? a : {}; } catch { return {}; } };
 function sugerirArea() {
-  const t = (val.id_atividade || '').toLowerCase();
-  return [['tele', /ligaç|fone\b/], ['caixa', /leitor|caixa registradora/], ['escritorio', /computador|teclado/], ['dirigir', /dirige|empilhadeira|caminhonete|motorista/], ['cuidado', /paciente|idoso|enferm/], ['limpeza', /limpa|limpeza|varre|manutenção/], ['cargas', /descarrega|empilha|palete|carrega|garrafas|pega produtos|guarda e retira/], ['montagem', /monta|parafus|encaixa|solda|torno/], ['empe', /balcão|corta|cozinh|atende/]].find(([, re]) => re.test(t))?.[0] || '';
+  const acha = t => [['tele', /ligaç|fone\b/], ['caixa', /leitor|caixa registradora/], ['escritorio', /computador|teclado/], ['dirigir', /dirige|empilhadeira|caminhonete|motorista/], ['cuidado', /paciente|idoso|enferm/], ['limpeza', /limpa|limpeza|varre|manutenção/], ['cargas', /descarrega|empilha|palete|carrega|garrafas|pega produtos|guarda e retira/], ['montagem', /monta|parafus|encaixa|solda|torno/], ['empe', /balcão|corta|cozinh|atende/]].find(([, re]) => re.test(t))?.[0];
+  // Primeiro a descrição da atividade; se não disser nada, o nome do posto e do setor.
+  const nomes = ((val.id_posto || '') + ' ' + (val.id_setor || '')).toLowerCase(), setor = [['tele', /atendimento ao cliente|call center|telefon/], ['caixa', /caixa|checkout/], ['cuidado', /enferm|hospital|clínica|creche/], ['limpeza', /limpeza|zeladoria|manutenção|conserva/], ['cargas', /almoxarifado|expedição|recebimento|estoque|logística|doca|depósito/], ['empe', /cozinha|açougue|padaria|balcão|loja|vendas/], ['dirigir', /transporte|motorista|frota/], ['montagem', /montagem|solda|produção|usinagem|costura|embalagem|linha/], ['escritorio', /financeiro|administra|rh|recursos humanos|fiscal|contábil|contabil|jurídico|compras|tecnologia|\bti\b|escritório|supervisão/]].find(([, re]) => re.test(nomes))?.[0];
+  return acha((val.id_atividade || '').toLowerCase()) || setor || '';
 }
 // Ao trocar de posto, vale o que foi escolhido antes nele; senão, um palpite pela descrição.
 function acharArea() { val.id_area = chaveFicha() ? lerAreas()[chaveFicha()] || sugerirArea() : ''; }
@@ -593,7 +731,7 @@ function aplicarArea() {
   l.push(['Tronco e pescoço', '"Tronco torcido." ou "Tronco e pescoço sem torcer."'], ['Para o lado', '"Tronco inclinado para o lado." ou "Tronco e pescoço sem inclinar para o lado."'], ['Ombros e braços', '"Ombro baixo." ou "Ombro elevado." Depois, "Braços abaixo do ombro." ou "Braços acima do ombro."'], ['Punho', '"Punho reto." ou "Punho dobrado mais de 15 graus."']);
   if (!a.semCarga) l.push(['Tranco', '"Sem tranco." ou "Dá tranco."']);
   $('rotLista').replaceChildren(...l.map(([n, t]) => no('li', {}, no('b', {}, n + ': '), t)));
-  montarFicha(); pintarSugestoes(); if (metodos) calcularJa();
+  pintarCamposExtras(); montarFicha(); pintarSugestoes(); if (metodos) calcularJa();
 }
 // Em trabalho sem carga, peso e pega viram sugestão para confirmar, em vez de pergunta.
 const sugestoesArea = () => !area().semCarga ? [] : [['carga', 1], ['pega', 'boa'], ['choque', 'nao']].filter(([id]) => !sugestoes.some(s => s.id === id) && tarefaFicha()?.respostas[id] == null).map(([id, valor]) => {
@@ -755,14 +893,17 @@ function listaFatores() {
   const l = [];
   if (metodos) {
     const ms = Object.entries(metodos), a = fatos;
-    const acao = area().semCarga ? 'Ajustar a altura da cadeira, da mesa e da tela e prever pausas para mudar de posição.' : Math.abs(a.tronco ?? 0) >= 20 ? 'Elevar ou aproximar o ponto de trabalho para reduzir a inclinação do tronco.' : (a.braco ?? 0) >= 45 ? 'Baixar ou aproximar o que é alcançado para reduzir a elevação do braço.' : (a.joelho ?? 0) >= 45 ? 'Elevar a área de trabalho para evitar agachar.' : 'Rever o posto com os trabalhadores para reduzir esforço e postura ruim.';
-    l.push({ id: 'postura', fator: 'Postura e esforço na tarefa', origem: ms.map(([n, m]) => n + ' ' + escore(m)).join(', '), prob: String(Math.max(...ms.map(([, m]) => m.probabilidade))), acao });
+    const j = mais ? mais.melhorias(fatos).juntas.slice(0, 2) : [];
+    const acao = j.length ? j.map(x => x.acao).join(' ') : area().semCarga ? 'Ajustar a altura da cadeira, da mesa e da tela e prever pausas para mudar de posição.' : Math.abs(a.tronco ?? 0) >= 20 ? 'Elevar ou aproximar o ponto de trabalho para reduzir a inclinação do tronco.' : (a.braco ?? 0) >= 45 ? 'Baixar ou aproximar o que é alcançado para reduzir a elevação do braço.' : (a.joelho ?? 0) >= 45 ? 'Elevar a área de trabalho para evitar agachar.' : 'Rever o posto com os trabalhadores para reduzir esforço e postura ruim.';
+    l.push({ id: 'postura', fator: 'Postura e esforço na tarefa' + (mais ? pesaTxt() : ''), origem: ms.map(([n, m]) => n + ' ' + escore(m)).join(', '), prob: String(Math.max(...ms.map(([, m]) => m.probabilidade))), acao });
   }
+  for (const [k, x, r] of metodosExtras()) if (r.prob) l.push({ id: 'm_' + k, fator: { niosh: 'Levantamento de peso', strain: 'Esforço das mãos e punhos' }[k], origem: x.nome + ' ' + r.escore + ', ' + r.leitura, prob: String(r.prob), acao: r.acao });
   for (const [k, g, , ac] of itensCheck()) if (val['c_' + k] === 'nao') l.push({ id: 'c_' + k, fator: 'Não atende: ' + itensCheck().find(x => x[0] === k)[2].replace('?', ''), origem: 'Verificação NR-17, ' + g, acao: ac });
   (val.e_psico || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 15).forEach(t => l.push({ id: 'p_' + t, fator: t.slice(0, 500), origem: 'Escuta dos trabalhadores', acao: '' }));
   for (let i = 0; i < extras; i++) l.push({ id: 'x_' + i, extra: true, fator: '', origem: 'Incluído por quem avalia', acao: '' });
   return l.map(f => { const g = fatores[f.id] ||= { sev: '', resp: '', prazo: '' }; g.origem = f.origem; g.extra = f.extra; if (!g.mexeuProb) g.prob = f.prob || ''; if (!g.mexeuAcao) g.acao = f.acao; if (!f.extra) g.fator = f.fator; return g; });
 }
+function pesaTxt() { const c = mais.corpo(fatos), k = Object.keys(PARTES_CORPO).filter(i => c[i]?.nivel === 3); return k.length ? ': ' + k.map(i => PARTES_CORPO[i].toLowerCase()).join(', ') : ''; }
 function nivel(g) { const n = g.sev * g.prob; return !n ? '' : n <= 2 ? 'Baixo' : n <= 4 ? 'Moderado' : n <= 6 ? 'Alto' : 'Crítico'; }
 function montarFatores() {
   $('fatores').replaceChildren(...listaFatores().map((g, i) => {
@@ -781,7 +922,8 @@ function dadosPosto(q) {
   return {
       angulos: !q ? medidos : Object.entries(SEG).map(([k, r]) => ({ rotulo: r, valor: q.p ? fmt(q.m.angulos[k]) : 'não medido' })),
       respostas: campos.map(c => ({ rotulo: c.rotulo, valor: fatos[c.id] == null ? '' : c.tipo === 'numero' && rots[c.id]?.v === fatos[c.id] ? rots[c.id].l : c.tipo === 'numero' ? String(fatos[c.id]).replace('.', ',') + ' ' + c.unidade : rotulo(c.opcoes, fatos[c.id]) })),
-      metodos: Object.entries(metodos).map(([n, m]) => ({ nome: n, escore: escore(m) + ' (máximo ' + m.maximo + ')', leitura: m.leitura, faltam: m.faltam })),
+      metodos: Object.entries(metodos).map(([n, m]) => ({ nome: n, escore: escore(m) + ' (máximo ' + m.maximo + ')', leitura: m.leitura, faltam: m.faltam })).concat(metodosExtras().filter(([k]) => k !== 'tlx').map(([, x, r]) => ({ nome: x.nome, escore: r.escore, leitura: r.leitura, faltam: [] }))),
+      explicacao: { ...explicacaoPdf(), tabelas: explicacaoPdf().tabelas.filter(t => !t.tlx) },
       checklist: itensCheck().map(([k, g, p]) => ({ rotulo: g + ': ' + p, valor: rotulo(RESP, val['c_' + k]) })),
   };
 }
@@ -832,6 +974,7 @@ async function baixarPdf() {
     const pedido = {
       identificacao: [...IDENT.map(([k, r]) => ({ rotulo: r, valor: val['id_' + k] || '' })), { rotulo: 'Tipo de trabalho', valor: area().nome }],
       ...dadosPosto(q),
+      explicacao: explicacaoPdf(),
       escuta: ESCUTA.map(([k, r]) => ({ rotulo: r, valor: val['e_' + k] || (k === 'aet' ? 'Ainda não decidido' : '') })),
       fatores: listaFatores().filter(g => g.fator?.trim()).slice(0, 60).map(g => ({ fator: g.fator, origem: g.origem.slice(0, 200), severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao, responsavel: g.resp, prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' })),
       limitacoes: [...(vistos().length ? [vistos().length + ' respostas de postura foram estimadas pela imagem, ' + (vistoOk ? 'e conferidas por quem avaliou: ' : 'SEM conferência: ') + vistos().map(c => c.rotulo.replace('?', '')).join(', ') + '.'] : []), ...(q ? [] : ['As imagens não estavam mais disponíveis quando este relatório foi gerado.']), ...[...$('alertas').children].map(x => x.textContent), 'O vídeo foi analisado por amostras, e só um momento alimenta os métodos.', 'O pescoço não desconta a postura neutra.', 'Escores em faixa indicam respostas faltando.'],
@@ -872,6 +1015,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 10.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 11.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

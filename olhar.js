@@ -49,7 +49,8 @@ export function olhar(quadros, i, lado) {
       const qua = sub(m3[23], m3[24]);
       poe('tronco_torcido', faixa(entre(semEixo(larg, eixo), semEixo(qua, eixo)), 12, 22), 'Pelo giro dos ombros em relação ao quadril');
       // De perfil, a inclinação para o lado fica na profundidade, que a imagem não mostra bem: fica como pergunta.
-      if (q.obliqua) poe('tronco_inclinado', faixa(inclinacao(p), 8, 15), 'Pela linha do tronco');
+      if (q.obliqua) poe('tronco_inclinado', // Contra a vertical só se a pessoa está mesmo de frente: meio de lado, curvar para a frente pareceria inclinar para o lado.
+      faixa(pareceFrente(p) ? inclinacao(p) : Math.abs(asen(dot(eixo, uni(qua)))), 8, 15), 'Pela linha do tronco');
     }
     if (ve(7, 8, 11, 12)) {
       const or = sub(m3[7], m3[8]);
