@@ -8,6 +8,8 @@ const entre = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(uni(a), uni(b))))
 const semEixo = (a, e) => { const k = dot(a, e); return a.map((v, i) => v - k * e[i]); };
 const faixa = (g, nao, sim) => (g <= nao ? 'nao' : g >= sim ? 'sim' : null);
 
+// Na imagem de frente, contra a vertical: o quadril inclina junto com o corpo e não serve de referência.
+const inclinacao = p => Math.abs(Math.atan2(p[11].x + p[12].x - p[23].x - p[24].x, p[23].y + p[24].y - p[11].y - p[12].y)) * G;
 function pernas(p) {
   const l = [];
   for (const [q, j, t] of [[23, 25, 27], [24, 26, 28]]) {
@@ -47,7 +49,7 @@ export function olhar(quadros, i, lado) {
       const qua = sub(m3[23], m3[24]);
       poe('tronco_torcido', faixa(entre(semEixo(larg, eixo), semEixo(qua, eixo)), 12, 22), 'Pelo giro dos ombros em relação ao quadril');
       // De perfil, a inclinação para o lado fica na profundidade, que a imagem não mostra bem: fica como pergunta.
-      if (q.obliqua) poe('tronco_inclinado', faixa(Math.abs(asen(dot(eixo, uni(qua)))), 8, 15), 'Pela linha do tronco');
+      if (q.obliqua) poe('tronco_inclinado', faixa(inclinacao(p), 8, 15), 'Pela linha do tronco');
     }
     if (ve(7, 8, 11, 12)) {
       const or = sub(m3[7], m3[8]);
@@ -81,4 +83,25 @@ export function ritmo(quadros) {
     if (vaos.length >= 2 && Math.max(...vaos) <= 1.5 * Math.min(...vaos) && (!melhor || f > melhor[0])) melhor = [f, Math.round(60 * vaos.length / vaos.reduce((a, b) => a + b, 0))];
   }
   return melhor && melhor[1];
+}
+
+// A foto de frente mostra o que o perfil esconde. Nas torções, se as duas discordam, ninguém responde: vira pergunta.
+const SO_FRENTE = ['tronco_inclinado', 'pescoco_inclinado', 'braco_abduzido', 'antebraco_cruza'], AMBAS = ['tronco_torcido', 'pescoco_torcido'];
+export const pareceFrente = p => {
+  const tronco = Math.hypot((p[11].x + p[12].x - p[23].x - p[24].x) / 2, (p[11].y + p[12].y - p[23].y - p[24].y) / 2) || 1;
+  return Math.min(p[11].v, p[12].v, p[23].v, p[24].v) >= VE && Math.abs(p[11].x - p[12].x) / tronco >= 0.5;
+};
+export function juntar(perfil, frente) {
+  const f = new Map(frente.filter(x => [...SO_FRENTE, ...AMBAS].includes(x.id)).map(x => [x.id, x])), r = [];
+  for (const x of perfil) {
+    const y = f.get(x.id); if (!y) { r.push(x); continue; }
+    f.delete(x.id);
+    if (SO_FRENTE.includes(x.id) || x.valor === y.valor) r.push({ ...y, porque: y.porque + ', na foto de frente' });
+  }
+  return [...r, ...[...f.values()].map(y => ({ ...y, porque: y.porque + ', na foto de frente' }))];
+}
+// Entrada da tela: quadros do perfil, momento, lado e, se houver, a pose da foto de frente {p, m3}.
+export function olharTudo(quadros, i, lado, frente) {
+  const r = olhar(quadros, i, lado);
+  return frente && quadros[i]?.p ? juntar(r, olhar([{ t: 0, p: frente.p, m3: frente.m3, angulos: null, obliqua: true }], 0, lado)) : r;
 }

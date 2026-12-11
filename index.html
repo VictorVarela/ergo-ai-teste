@@ -96,6 +96,11 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
   <label class="arq prim">Filmar ou fotografar agora<input id="cam" type="file" accept="image/*,video/*" capture="environment"></label>
   <label class="arq">Escolher da galeria<input id="gal" type="file" accept="image/*,video/*"></label>
  </div>
+ <div id="frBox" hidden><h2>Foto de frente (opcional)</h2>
+  <p class="sec">A mesma pessoa, na mesma tarefa e postura, de frente ou de costas. Ajuda a ver inclinação para o lado, torção e braço aberto.</p>
+  <div id="frFoto" class="fotos"></div>
+  <div class="duas"><label class="arq">Tirar foto<input id="frCam" type="file" accept="image/*" capture="environment"></label><label class="arq">Escolher foto<input id="frGal" type="file" accept="image/*"></label></div>
+  <p class="sec" id="frTxt" role="status"></p></div>
  <div id="trab" hidden><p id="trabTxt" role="status"></p><progress id="trabBarra" max="1" value="0"></progress><button id="parar">Cancelar</button></div>
  <div id="erro" class="aviso erro" role="alert" hidden></div>
  <div id="dicas"><h2>Para dar certo</h2><ul><li>Filme de perfil, com o corpo inteiro na imagem.</li><li>Celular parado e reto, na altura do quadril.</li><li>Uma pessoa só, em lugar claro. Vídeo de até 1 minuto.</li><li>Filme você mesmo ou um colega que concorde.</li></ul></div>
@@ -121,6 +126,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <div class="bloco" id="metodos" aria-live="polite"></div>
  <div id="sugBox" hidden><h2>Sugestões</h2><p class="ajuda">Vêm da ficha do posto e da sua descrição. Aceite só o que vale para a tarefa da imagem. O peso ou o ritmo de outra tarefa deixa o escore errado.</p><div class="bloco" id="sug"></div></div>
  <div id="vistoBox" hidden><h2>Respondido pela imagem</h2><p class="ajuda">O app respondeu olhando a pose. É uma estimativa e pode errar: mude o que estiver errado.</p><div class="bloco" id="visto"></div></div>
+ <div id="frLembra" hidden><button id="frIr">Adicionar foto de frente</button><p class="ajuda">O app consegue responder mais perguntas com ela.</p></div>
  <h2>Perguntas</h2>
  <p class="sec">Responda sobre a tarefa que aparece na imagem. Para outra tarefa, faça outra avaliação.</p>
  <div class="bloco" id="perg" tabindex="-1" aria-live="polite"></div>
@@ -158,10 +164,10 @@ addEventListener('unhandledrejection', e => { const p = document.getElementById(
 </script>
 <script type="module">
 import { fetch } from './local.js';
-import { olhar as olharImagem } from './olhar.js';
+import { olharTudo, pareceFrente as ehFrente } from './olhar.js';
 const LIMIAR = 0.6;
 const $ = id => document.getElementById(id);
-let olhar = olharImagem; // o app do celular responde às perguntas de postura pela imagem
+let olhar = olharTudo, pareceFrente = ehFrente; // o app do celular responde às perguntas de postura pela imagem
 const SEG = { tronco: 'Tronco', pescoco: 'Pescoço (bruto)', braco: 'Braço', antebraco: 'Antebraço (dobra)', joelho: 'Joelho (dobra)' };
 const OSSOS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 const PONTOS = [0,7,8,11,12,13,14,15,16,23,24,25,26,27,28];
@@ -226,22 +232,39 @@ async function mandarFoto(f) {
     let s; for (let i = 0; i < 240; i++) { if (!fotos.includes(f)) return apagarFoto(f); s = await (await pedir('/analises/' + f.id)).json(); if (s.estado === 'erro') throw new Error(s.erro); if (s.estado === 'pronta') break; await esperar(500); }
     if (s.estado !== 'pronta') throw new Error('demorou');
     f.corpo = !!s.resultado.quadros[0].pontos;
-    f.url = URL.createObjectURL(await (await pedir('/analises/' + f.id + '/quadros/0')).blob()); f.estado = 'pronta';
+    if (f.frente) {
+      const x = s.resultado.quadros[0], p = x.pontos?.map(([a, b, v]) => ({ x: a, y: b, v }));
+      f.recusada = !p || !x.m3 || !pareceFrente(p); if (f.recusada) throw new Error(p ? 'a pessoa não parece estar de frente. Remova e tire outra.' : 'o corpo não foi encontrado. Remova e tire outra.');
+      f.pose = { p, m3: x.m3 };
+    }
+    f.url = URL.createObjectURL(await (await pedir('/analises/' + f.id + '/quadros/0')).blob()); f.estado = 'pronta'; if (f.frente) frenteMudou();
   } catch (e) { f.estado = 'Não deu certo: ' + e.message; }
   if (fotos.includes(f)) pintarFoto(f); else apagarFoto(f);
+}
+function adicionarFrente(arqs) {
+  const arq = [...arqs].find(a => !a.type.startsWith('video/')); if (!arq) return;
+  for (const f of fotos.filter(x => x.frente)) { $('foto' + f.n)?.remove(); apagarFoto(f); }
+  fotos = fotos.filter(x => !x.frente);
+  const f = { n: ++numFoto, arq, id: null, estado: 'espera', legenda: 'De frente', url: null, corpo: false, frente: true }; fotos.push(f); pintarFoto(f); frenteMudou();
+  filaFotos = filaFotos.then(() => mandarFoto(f));
+}
+const fotoFrente = () => fotos.find(f => f.frente && f.estado === 'pronta' && f.pose);
+function frenteMudou() {
+  $('frTxt').textContent = fotoFrente() ? 'Foto de frente em uso.' : '';
+  if (momento != null && quadros.length) { responderPelaImagem(); calcularJa(); } salvar();
 }
 function apagarFoto(f) { if (f.url) URL.revokeObjectURL(f.url); f.url = null; if (f.id) fetch('/analises/' + f.id, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); f.id = null; }
 function pintarFoto(f) {
   let fig = $('foto' + f.n), img, acoes;
   if (!fig) {
     fig = no('figure', { id: 'foto' + f.n }, no('div', { className: 'img' }), no('input', { className: 't', maxLength: 150, placeholder: 'Legenda', value: f.legenda, 'aria-label': 'Legenda da foto', oninput: e => { f.legenda = e.target.value; } }), no('div'));
-    $('fotos').append(fig);
+    $(f.frente ? 'frFoto' : 'fotos').append(fig);
   }
   [img, , acoes] = fig.children;
   img.replaceChildren(f.url ? no('img', { src: f.url, alt: 'Foto do posto' }) : f.estado === 'espera' ? 'Na fila…' : f.estado);
-  const bts = [no('button', { textContent: 'Remover', 'aria-label': 'Remover esta foto', onclick: () => { fotos = fotos.filter(x => x !== f); fig.remove(); apagarFoto(f); } })];
-  if (f.corpo) bts.unshift(no('button', { textContent: 'Medir postura', onclick: () => processar(f.arq) }));
-  if (f.estado.startsWith('Não deu')) bts.unshift(no('button', { textContent: 'Tentar de novo', onclick: () => { apagarFoto(f); f.estado = 'espera'; pintarFoto(f); filaFotos = filaFotos.then(() => mandarFoto(f)); } }));
+  const bts = [no('button', { textContent: 'Remover', 'aria-label': 'Remover esta foto', onclick: () => { fotos = fotos.filter(x => x !== f); fig.remove(); apagarFoto(f); if (f.frente) frenteMudou(); } })];
+  if (f.corpo && !f.frente) bts.unshift(no('button', { textContent: 'Medir postura', onclick: () => processar(f.arq) }));
+  if (f.estado.startsWith('Não deu') && !f.recusada) bts.unshift(no('button', { textContent: 'Tentar de novo', onclick: () => { apagarFoto(f); f.estado = 'espera'; pintarFoto(f); filaFotos = filaFotos.then(() => mandarFoto(f)); } }));
   acoes.replaceChildren(...bts);
 }
 // O servidor apaga o que fica 30 min sem uso: avisa que ainda está em uso.
@@ -332,6 +355,8 @@ function grafico() {
   g.innerHTML = [mn, mx].map(v => `<line x1="${l}" x2="${W - 12}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E3E0EC"/><text x="${l - 6}" y="${Y(v) + 5}" text-anchor="end" font-size="13" fill="#5B5670">${v}°</text>`).join('') + `<text x="${W - 12}" y="${H - 5}" text-anchor="end" font-size="13" fill="#5B5670">${tempoTxt(t1)}</text><path d="${d}" fill="none" stroke="#321D70" stroke-width="2" stroke-linecap="round"/><line x1="${X(quadros[atual].t)}" x2="${X(quadros[atual].t)}" y1="${t}" y2="${H - b}" stroke="#605090" stroke-dasharray="4 3"/>`;
 }
 $('cam').onchange = $('gal').onchange = e => processar(e.target.files[0]);
+$('frCam').onchange = $('frGal').onchange = e => { adicionarFrente(e.target.files); e.target.value = ''; };
+$('frBox').hidden = !olhar; $('frIr').onclick = () => { tela(1); $('frBox').scrollIntoView({ block: 'center' }); };
 $('fotoCam').onchange = $('fotoGal').onchange = e => { adicionarFotos(e.target.files); e.target.value = ''; };
 $('parar').onclick = () => { cancelar = true; envio?.abort(); $('trabTxt').textContent = 'Cancelando…'; };
 $('pos').oninput = e => ir(e.target.value); $('lado').onchange = mostrar; $('seg').onchange = grafico;
@@ -482,7 +507,7 @@ function responderPelaImagem() {
   daImagem = {}; vistoOk = false;
   if (olhar && momento != null && quadros[momento]?.p) {
     const naFicha = tarefaFicha()?.respostas || {}, lado = quadros[momento].m.lado;
-    for (const x of olhar(quadros.map(q => ({ t: q.t, p: q.p, m3: q.m3, angulos: q.p ? q.m.angulos : null, obliqua: q.p ? q.m.obliqua : false })), momento, lado)) {
+    for (const x of olhar(quadros.map(q => ({ t: q.t, p: q.p, m3: q.m3, angulos: q.p ? q.m.angulos : null, obliqua: q.p ? q.m.obliqua : false })), momento, lado, fotoFrente()?.pose)) {
       if (fatos[x.id] != null || naFicha[x.id] != null || sugestoes.some(s => s.id === x.id)) continue;
       responder(x.id, x.valor); daImagem[x.id] = { valor: x.valor, porque: x.porque };
     }
@@ -492,6 +517,7 @@ function responderPelaImagem() {
 }
 const vistos = () => campos.filter(c => daImagem[c.id] && fatos[c.id] === daImagem[c.id].valor);
 function pintarVisto() {
+  $('frLembra').hidden = !olhar || !quadros.length || fotos.some(f => f.frente);
   const l = vistos(), b = $('visto'); $('vistoBox').hidden = !l.length; b.replaceChildren();
   for (const c of l) campo(b, 'v_' + c.id, c.rotulo, [['', 'Não sei'], ...c.opcoes], val, 'f_' + c.id, el => { const v = el.value || null; responder(c.id, v); if (v == null) pulos.push(c.id); pintarVisto(); calcularJa(); }, daImagem[c.id].porque);
   if (l.length) b.append(vistoOk ? no('p', { className: 'niv', role: 'status' }, 'Conferido por você.') : no('button', { className: 'prim', onclick: () => { vistoOk = true; pintarVisto(); } }, 'Conferi as ' + l.length));
@@ -585,7 +611,7 @@ function salvar() {
   const temAlgo = ident || medidos.length || fotos.some(f => f.id) || val.id_mexeu || Object.entries(val).some(([k, v]) => !k.startsWith('id_') && v !== '');
   try {
     if (!temAlgo) return localStorage.removeItem(CHAVE);
-    localStorage.setItem(CHAVE, JSON.stringify({ quando: Date.now(), val, fatos, fatores, extras, momento, atual, lado: $('lado').value, ident: quadros.length ? ident : null, cortado, fotos: fotos.filter(f => f.estado === 'pronta').map(f => ({ id: f.id, legenda: f.legenda })), pulos, historico, rots, ignorados, medidos, daImagem, vistoOk, tela: telaAtual }));
+    localStorage.setItem(CHAVE, JSON.stringify({ quando: Date.now(), val, fatos, fatores, extras, momento, atual, lado: $('lado').value, ident: quadros.length ? ident : null, cortado, fotos: fotos.filter(f => f.estado === 'pronta').map(f => ({ id: f.id, legenda: f.legenda, ...(f.frente ? { frente: true, pose: f.pose } : {}) })), pulos, historico, rots, ignorados, medidos, daImagem, vistoOk, tela: telaAtual }));
   } catch {}
 }
 function agendarSalvar() { clearTimeout(relSalvar); relSalvar = setTimeout(salvar, 400); }
@@ -612,7 +638,7 @@ async function continuar(d) {
   } catch {}
   let perdidas = 0;
   for (const x of d.fotos || []) try {
-    const f = { n: ++numFoto, arq: null, id: x.id, estado: 'pronta', legenda: x.legenda, url: URL.createObjectURL(await (await pedir('/analises/' + x.id + '/quadros/0')).blob()), corpo: false }; fotos.push(f); pintarFoto(f);
+    const f = { n: ++numFoto, arq: null, id: x.id, estado: 'pronta', legenda: x.legenda, url: URL.createObjectURL(await (await pedir('/analises/' + x.id + '/quadros/0')).blob()), corpo: false, frente: !!x.frente, pose: x.pose }; fotos.push(f); pintarFoto(f); if (f.frente) $('frTxt').textContent = 'Foto de frente em uso.';
   } catch { perdidas++; }
   if (perdidas) $('fotosTxt').textContent = perdidas === 1 ? 'Uma foto não está mais neste aparelho. Adicione de novo.' : perdidas + ' fotos não estão mais neste aparelho. Adicione de novo.';
   const pode = quadros.length > 0 || medidos.length > 0; liberar(pode);
@@ -725,7 +751,7 @@ async function baixarPdf() {
 document.querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => tela(+b.dataset.ir); });
 $('usar').onclick = usarMomento; $('pdf').onclick = baixarPdf; $('agPrep').onclick = prepararAgentes;
 $('addFator').onclick = () => { extras++; montarFatores(); $('fatores').lastElementChild.querySelector('textarea').focus(); };
-let certeza; $('novo').onclick = () => { const b = $('novo'); if (!certeza) { b.textContent = 'Toque de novo para apagar e recomeçar'; certeza = setTimeout(() => { certeza = null; b.textContent = 'Começar outra avaliação'; }, 4000); return; } clearTimeout(certeza); certeza = null; b.textContent = 'Começar outra avaliação'; fotos.forEach(apagarFoto); fotos = []; $('fotos').replaceChildren(); $('fotosTxt').textContent = ''; delete val.id_mexeu; delete val.id_atividade; delete val.id_tarefa; editando = null; zerar(); if (cadastro) montarIdent(); voltar(); salvar(); };
+let certeza; $('novo').onclick = () => { const b = $('novo'); if (!certeza) { b.textContent = 'Toque de novo para apagar e recomeçar'; certeza = setTimeout(() => { certeza = null; b.textContent = 'Começar outra avaliação'; }, 4000); return; } clearTimeout(certeza); certeza = null; b.textContent = 'Começar outra avaliação'; fotos.forEach(apagarFoto); fotos = []; $('fotos').replaceChildren(); $('frFoto').replaceChildren(); $('frTxt').textContent = ''; $('fotosTxt').textContent = ''; delete val.id_mexeu; delete val.id_atividade; delete val.id_tarefa; editando = null; zerar(); if (cadastro) montarIdent(); voltar(); salvar(); };
 $('fala').onchange = e => soFala(e.target.files[0]);
 pedir('/recursos').then(r => r.json()).then(r => { temFala = r.transcricao; $('falaBox').hidden = !temFala; if (temFala) $('rotComo').textContent = 'Diga estas frases enquanto filma. O app transforma em sugestões para você conferir.'; }).catch(() => {});
 montarFormularios();
@@ -737,7 +763,7 @@ if (/Android/i.test(navigator.userAgent)) {
   const rot = document.createElement('label'); rot.className = 'arq prim'; rot.append('Filmar agora', filmar); cam.parentElement.before(rot);
   // Câmera dentro do app; se ela não abrir, o próximo toque usa a câmera do celular.
   const { abrirCamera } = await import('./camera.js'); let interna = true, abrindoCam = false;
-  for (const [el, modo, usar] of [[filmar, 'video', a => processar(a)], [cam, 'foto', a => processar(a)], [$('fotoCam'), 'foto', a => adicionarFotos([a])]]) el.addEventListener('click', async e => {
+  for (const [el, modo, usar] of [[filmar, 'video', a => processar(a)], [cam, 'foto', a => processar(a)], [$('fotoCam'), 'foto', a => adicionarFotos([a])], [$('frCam'), 'foto', a => adicionarFrente([a])]]) el.addEventListener('click', async e => {
     if (!interna) return;
     e.preventDefault(); if (abrindoCam) return; abrindoCam = true; erro('');
     let a = null;
@@ -747,6 +773,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 8.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 9.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
