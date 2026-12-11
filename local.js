@@ -3,7 +3,7 @@
 import { CADASTRO, CAMPOS } from './dados.js';
 import { gerar } from './pdf.js';
 import { calcular, extrair, proxima } from './regras.js';
-import { Aviso, analisar, carregar, comPontos } from './visao.js';
+import { Aviso, analisar, comPontos } from './visao.js';
 
 const VALIDADE = 7 * 864e5, mem = new Map(); let fila = Promise.resolve();
 // ---------- Guardado no aparelho (só imagens já borradas) ----------
@@ -56,4 +56,4 @@ export async function fetch(url, o = {}) {
   if (sub === 'quadros') return a.jpegs[+n] ? new Response(a.jpegs[+n]) : falha(404, 'Imagem não encontrada.');
   return json({ estado: a.estado, progresso: a.progresso, erro: a.erro, fala: '', fala_estado: '', ...(a.estado === 'pronta' ? { resultado: a.resultado } : {}) });
 }
-carregar().catch(e => console.error('detector', e)); // adianta o carregamento
+// O detector só carrega na primeira análise: com menos memória em uso, o Android não fecha o app ao abrir a câmera.

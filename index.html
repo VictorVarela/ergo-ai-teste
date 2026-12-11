@@ -125,6 +125,10 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <button id="novo">Começar outra avaliação</button>
 </section>
 </main>
+<script>
+addEventListener('error', e => { const p = document.getElementById('semNet'); if (p && e.message) p.textContent = 'Erro: ' + e.message + ' [' + (e.lineno || '') + '] ' + navigator.userAgent; });
+addEventListener('unhandledrejection', e => { const p = document.getElementById('semNet'); if (p) p.textContent = 'Erro: ' + (e.reason && e.reason.message || e.reason) + ' ' + navigator.userAgent; });
+</script>
 <script type="module">
 import { fetch } from './local.js';
 const LIMIAR = 0.6;
@@ -156,7 +160,7 @@ async function processar(arq) {
   if (!arq) return;
   erro(''); limpar(); momento = null; liberar(false); cancelar = false;
   $('escolha').hidden = $('dicas').hidden = true; $('trab').hidden = false; $('trabTxt').textContent = 'Preparando o envio…'; $('trabBarra').removeAttribute('value');
-  const video = arq.type.startsWith('video/') || /\.(mov|mp4|m4v|webm)$/i.test(arq.name);
+  const video = arq.type.startsWith('video/') || /\.(mov|mp4|m4v|webm|3gp|mkv)$/i.test(arq.name) || (!arq.type && !/\.(jpe?g|png|webp|gif|hei[cf]|avif)$/i.test(arq.name));
   try {
     const corpo = video ? arq : await fotoJpeg(arq); if (cancelar) return voltar();
     const ext = video ? (/\.([a-z0-9]{1,5})$/i.exec(arq.name)?.[1] || 'mp4').toLowerCase() : 'jpg';
@@ -547,8 +551,14 @@ $('fala').onchange = e => soFala(e.target.files[0]);
 pedir('/recursos').then(r => r.json()).then(r => { temFala = r.transcricao; $('falaBox').hidden = !temFala; }).catch(() => {});
 montarFormularios();
 Promise.all([cadastroPronto, pedir('/campos').then(r => r.json())]).then(([, c]) => { campos = c; montarFormularios(); oferecerRascunho(); }).catch(e => erro(e.message));
+if (/Android/i.test(navigator.userAgent)) {
+  // No Android, um botão que pede foto e vídeo juntos pode não abrir a câmera: um botão para cada.
+  const cam = $('cam'); cam.accept = 'image/*'; cam.parentElement.firstChild.textContent = 'Fotografar agora';
+  const filmar = cam.cloneNode(); filmar.id = 'camVideo'; filmar.accept = 'video/*'; filmar.onchange = async e => { await processar(e.target.files[0]); filmar.value = ''; };
+  const rot = document.createElement('label'); rot.className = 'arq prim'; rot.append('Filmar agora', filmar); cam.parentElement.before(rot);
+}
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 2.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
