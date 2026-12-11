@@ -1,0 +1,87 @@
+// PDF do teste, escrito à mão para não depender de biblioteca. Toda página sai marcada como sem validade.
+const W = 595.28, H = 841.89, M = 51, BASE = 51, TOPO = H - 62, L = W - 2 * M;
+const ROXO = '0.196 0.114 0.439', TEXTO = '0.11 0.094 0.188', SEC = '0.357 0.337 0.439';
+const CP = { '€': 128, '‚': 130, '„': 132, '…': 133, '‘': 145, '’': 146, '“': 147, '”': 148, '•': 149, '–': 45, '—': 45, '™': 153 };
+const limpar = s => String(s ?? '').replace(/≈ ?/g, 'cerca de ').replace(/\r/g, '');
+const bytes1252 = s => [...s].map(c => { const n = CP[c] ?? c.codePointAt(0); return String.fromCharCode(n < 256 ? n : 63); }).join('');
+const texto = s => '(' + bytes1252(s).replace(/[\\()]/g, '\\$&') + ')';
+const regua = document.createElement('canvas').getContext('2d');
+const largura = (s, tam, neg) => { regua.font = (neg ? 'bold ' : '') + '100px Helvetica, Arial, sans-serif'; return regua.measureText(s).width * tam / 100; };
+function quebrar(s, larg, tam, neg) {
+  const linhas = [];
+  for (const par of limpar(s).split('\n')) {
+    let atual = '';
+    for (let p of par.split(/\s+/)) {
+      while (largura(p, tam, neg) > larg && p.length > 1) { let n = p.length - 1; while (n > 1 && largura(p.slice(0, n), tam, neg) > larg) n--; if (atual) { linhas.push(atual); atual = ''; } linhas.push(p.slice(0, n)); p = p.slice(n); }
+      const junto = atual ? atual + ' ' + p : p;
+      if (largura(junto, tam, neg) <= larg) atual = junto; else { linhas.push(atual); atual = p; }
+    }
+    linhas.push(atual);
+  }
+  return linhas;
+}
+// p: pedido da tela; principal: {jpeg, w, h} ou null; fotos: [{jpeg, w, h, legenda}], jpeg em Uint8Array
+export function gerar(p, principal, fotos) {
+  const paginas = [], imagens = []; let y;
+  const op = s => { paginas.at(-1).ops.push(s); };
+  const escreve = (s, x, yy, tam = 9, neg = false, cor = TEXTO) => op(`BT /F${neg ? 2 : 1} ${tam} Tf ${cor} rg ${x.toFixed(2)} ${yy.toFixed(2)} Td ${texto(s)} Tj ET`);
+  const nova = () => {
+    paginas.push({ ops: [], imgs: new Set() }); const n = paginas.length, a = 55 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), m = 'TESTE - SEM VALIDADE', l = largura(m, 46, true);
+    op(`q 0.914 0.898 0.949 rg BT /F2 46 Tf ${c.toFixed(4)} ${s.toFixed(4)} ${(-s).toFixed(4)} ${c.toFixed(4)} ${(W / 2 - c * l / 2).toFixed(2)} ${(H / 2 - s * l / 2).toFixed(2)} Tm ${texto(m)} Tj ET Q`);
+    op(`${ROXO} rg 0 ${H - 40} ${W} 40 re f`); escreve('Ergo AI - versão de teste', M, H - 25, 11, true, '1 1 1');
+    escreve('Teste sem validade técnica ou legal. Não usar como AEP, AET ou laudo.', M, 25, 8, false, SEC); const pg = 'Página ' + n; escreve(pg, W - M - largura(pg, 8), 25, 8, false, SEC); y = TOPO;
+  };
+  const cabe = alt => { if (y - alt < BASE) nova(); };
+  const par = (s, tam = 9, neg = false, cor = TEXTO, entre = tam * 1.35) => { for (const l of quebrar(s, L, tam, neg)) { cabe(entre); y -= entre; escreve(l, M, y + 3, tam, neg, cor); } };
+  const titulo = (s, reserva = 70) => { cabe(reserva); y -= 14; par(s, 13, true, ROXO, 17); y -= 5; };
+  const linhaTabela = (cels, ls, fundo, repetir) => {
+    const qs = cels.map((c, i) => quebrar(c, ls[i] - 8, 9, false)), n = Math.max(...qs.map(q => q.length));
+    for (let k = 0; k < n;) {
+      let cab = Math.floor((y - BASE - 8) / 12); if (cab < Math.min(n - k, 4)) { nova(); repetir?.(); cab = Math.floor((y - BASE - 8) / 12); }
+      const q = Math.min(cab, n - k), alt = q * 12 + 8; if (fundo) op(`0.945 0.933 0.973 rg ${M} ${(y - alt).toFixed(2)} ${L.toFixed(2)} ${alt} re f`);
+      let x = M; qs.forEach((l, i) => { l.slice(k, k + q).forEach((t, j) => t && escreve(t, x + 4, y - 13 - j * 12)); x += ls[i]; });
+      y -= alt; op(`0.89 0.88 0.925 RG 0.5 w ${M} ${y.toFixed(2)} m ${(M + L).toFixed(2)} ${y.toFixed(2)} l S`); k += q;
+    }
+  };
+  const pares = (t, linhas) => { if (!linhas?.length) return; titulo(t); for (const x of linhas) linhaTabela([x.rotulo, x.valor || 'Não informado'], [170, L - 170]); };
+  const tabela = (cab, linhas, ls) => { const faz = () => linhaTabela(cab, ls, true); faz(); for (const l of linhas) linhaTabela(l, ls, false, faz); };
+  const imagem = (im, x, alto, w, h) => { let n = imagens.indexOf(im); if (n < 0) n = imagens.push(im) - 1; paginas.at(-1).imgs.add(n); op(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(alto - h).toFixed(2)} cm /I${n} Do Q`); };
+
+  nova(); par('Minuta de Avaliação Ergonômica Preliminar', 20, true, ROXO, 26); y -= 4;
+  const d = new Date(), z = n => String(n).padStart(2, '0');
+  par(`Gerada em ${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()} às ${z(d.getHours())}:${z(d.getMinutes())}. As tabelas dos métodos não foram conferidas por ergonomista, e os ângulos por vídeo não foram validados.`);
+  pares('Identificação', p.identificacao);
+  if (principal) { const f = Math.min(255 / principal.w, 270 / principal.h), w = principal.w * f, h = principal.h * f; titulo('Momento avaliado', h + 45); imagem(principal, (W - w) / 2, y, w, h); y -= h + 6; }
+  if (fotos?.length) {
+    titulo('Fotos do posto de trabalho', 240); const meia = L / 2;
+    for (let i = 0; i < fotos.length; i += 2) {
+      const dupla = fotos.slice(i, i + 2).map((im, j) => { const f = Math.min((meia - 14) / im.w, 176 / im.h); return { im, w: im.w * f, h: im.h * f, l: quebrar(`Foto ${i + j + 1}. ${im.legenda || ''}`.trim(), meia - 14, 9) }; });
+      const alt = Math.max(...dupla.map(q => q.h + 6 + q.l.length * 12)) + 10; cabe(alt);
+      dupla.forEach((q, j) => { imagem(q.im, M + j * meia + 4, y, q.w, q.h); q.l.forEach((t, k) => escreve(t, M + j * meia + 4, y - q.h - 12 - k * 12)); }); y -= alt;
+    }
+  }
+  pares('Ângulos estimados', p.angulos);
+  if (p.metodos?.length) { titulo('Métodos (não conferidos)'); tabela(['Método', 'Escore', 'Leitura', 'Faltou informar'], p.metodos.map(m => [m.nome, m.escore, m.leitura, m.faltam.join(', ') || 'Nada']), [57, 85, 158, L - 300]); }
+  pares('Respostas usadas nos métodos', p.respostas); pares('Verificação NR-17', p.checklist); pares('Escuta dos trabalhadores e fatores psicossociais', p.escuta);
+  titulo('Riscos e plano de ação');
+  if (p.fatores?.length) tabela(['Fator', 'Severidade x probabilidade', 'Nível', 'Ação', 'Responsável e prazo'], p.fatores.map(x => [`${x.fator}\nOrigem: ${x.origem}`, `${x.severidade || 'a definir'} x ${x.probabilidade || 'a definir'}`, x.nivel || 'A definir', x.acao || 'A definir', `${x.responsavel || 'A definir'}\n${x.prazo || 'Sem prazo'}`]), [136, 85, 57, 125, L - 403]);
+  else par('Nenhum fator registrado neste teste. Isso não significa ausência de risco.', 10);
+  if (p.limitacoes?.length) { titulo('Limitações'); for (const x of p.limitacoes) par('• ' + x); }
+
+  // ---------- Montagem do arquivo ----------
+  const bin = s => Uint8Array.from(s, c => c.charCodeAt(0)), partes = [], pos = []; let tam = 0;
+  const poe = x => { const b = typeof x === 'string' ? bin(x) : x; partes.push(b); tam += b.length; };
+  const objeto = (n, cab, fluxo) => { pos[n] = tam; poe(`${n} 0 obj\n${cab}\n`); if (fluxo) { poe('stream\n'); poe(fluxo); poe('\nendstream\n'); } poe('endobj\n'); };
+  const im0 = 5, pg0 = im0 + imagens.length, total = pg0 + paginas.length * 2;
+  poe('%PDF-1.4\n%\xe2\xe3\xcf\xd3\n');
+  objeto(1, '<< /Type /Catalog /Pages 2 0 R >>'); objeto(2, `<< /Type /Pages /Count ${paginas.length} /Kids [${paginas.map((_, i) => `${pg0 + i * 2} 0 R`).join(' ')}] >>`);
+  objeto(3, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica /Encoding /WinAnsiEncoding >>'); objeto(4, '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold /Encoding /WinAnsiEncoding >>');
+  imagens.forEach((im, i) => objeto(im0 + i, `<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.jpeg.length} >>`, im.jpeg));
+  paginas.forEach((pg, i) => {
+    const n = pg0 + i * 2, fluxo = bin(pg.ops.join('\n'));
+    objeto(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Contents ${n + 1} 0 R /Resources << /Font << /F1 3 0 R /F2 4 0 R >> /XObject << ${[...pg.imgs].map(k => `/I${k} ${im0 + k} 0 R`).join(' ')} >> >> >>`);
+    objeto(n + 1, `<< /Length ${fluxo.length} >>`, fluxo);
+  });
+  const xref = tam; poe(`xref\n0 ${total}\n0000000000 65535 f \n` + Array.from({ length: total - 1 }, (_, i) => String(pos[i + 1]).padStart(10, '0') + ' 00000 n \n').join('') + `trailer\n<< /Size ${total} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(partes, { type: 'application/pdf' });
+}

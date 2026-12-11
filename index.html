@@ -1,0 +1,554 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ergo AI · versão de teste</title>
+<style>
+:root{color-scheme:light;--roxo:#321D70;--medio:#605090;--lav:#F1EEF8;--texto:#1C1830;--sec:#5B5670;--borda:#E3E0EC}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;background:#FAFAFC;color:var(--texto);font:16px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif;overflow-x:clip}
+header{background:var(--roxo);color:#fff;display:flex;align-items:center;gap:12px;padding:10px 16px;font-weight:600;font-size:18px}
+header img{height:44px;display:block}
+main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
+h1{font-size:28px;line-height:1.1;margin:0 0 8px;text-wrap:balance}h2{font-size:20px;margin:28px 0 8px;color:var(--roxo)}
+p{margin:0 0 12px}.sec{color:var(--sec);font-size:15px}
+.aviso{background:#FFF4D6;color:#5C3D00;border-radius:12px;padding:12px 14px;font-size:15px;margin:12px 0}
+.erro{background:#FDECEC;color:#8A1B1B}
+button,select,.arq{font:inherit;min-height:48px;border-radius:12px}
+a.arq{text-decoration:none}a.arq.prim{color:#fff}
+button,.arq{display:flex;align-items:center;justify-content:center;width:100%;padding:12px 16px;font-weight:600;cursor:pointer;border:2px solid var(--roxo);background:#fff;color:var(--roxo);margin-top:10px;text-align:center}
+.prim{background:var(--roxo);color:#fff;min-height:64px;font-size:18px}
+.arq input{position:absolute;opacity:0;width:1px;height:1px}
+:focus-visible,.arq:focus-within{outline:3px solid var(--medio);outline-offset:2px}
+select{width:100%;padding:8px 12px;border:1px solid var(--medio);background:#fff;color:var(--texto);font-size:16px}
+label.l{display:block;font-size:15px;margin:12px 0 4px}
+.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.ck input{width:22px;height:22px;accent-color:var(--roxo)}
+progress{width:100%;height:12px;accent-color:var(--roxo)}
+#tela{display:block;width:100%;max-height:70vh;object-fit:contain;background:#1C1830;border-radius:12px}
+input[type=range]{width:100%;height:44px;accent-color:var(--roxo)}
+table{width:100%;border-collapse:collapse;font-size:15px;font-variant-numeric:tabular-nums}
+th,td{padding:10px 6px;border-bottom:1px solid var(--borda);text-align:right;white-space:nowrap}th:first-child,td:first-child{text-align:left;white-space:normal}
+th{color:var(--sec);font-weight:600;font-size:14px}
+td button{min-height:44px;width:auto;margin:0 0 0 auto;padding:4px 10px;border-width:1px}
+#graf{width:100%;height:150px;display:block;background:#fff;border:1px solid var(--borda);border-radius:12px}
+li{margin-bottom:6px}ul{padding-left:20px}
+nav{display:flex;max-width:720px;margin:0 auto;padding:8px 16px 0;gap:8px}
+nav button{flex:1;margin:0;min-height:44px;padding:4px;font-size:15px;border:0;border-bottom:3px solid var(--borda);border-radius:0;background:none;color:var(--sec)}
+nav button[aria-current=step]{border-color:var(--roxo);color:var(--roxo)}nav button:disabled{opacity:.5;cursor:default}
+input.t,textarea{width:100%;min-height:48px;font:inherit;font-size:16px;padding:8px 12px;border:1px solid var(--medio);border-radius:12px;background:#fff;color:var(--texto)}textarea{min-height:84px;resize:vertical}
+.bloco{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:4px 14px 14px;margin:10px 0}
+details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary{min-height:44px;display:list-item;padding:10px 0;font-weight:600;cursor:pointer}
+.ajuda{color:var(--sec);font-size:14px;margin:4px 0 0}
+.met{display:grid;grid-template-columns:64px 1fr;gap:0 12px;padding:14px 0;border-bottom:1px solid var(--borda)}.met:last-child{border:0;padding-bottom:0}
+.met b{font-size:17px}.met .n{font-size:24px;font-weight:700;line-height:1.1;color:var(--roxo)}.met p{margin:2px 0 0;font-size:15px}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.niv{font-weight:700;margin:10px 0 0}
+.fotos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fotos figure{margin:0;min-width:0}.fotos .img{aspect-ratio:4/3;border-radius:12px;background:var(--borda);display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;overflow:hidden;padding:0}
+.fotos img{width:100%;height:100%;object-fit:contain}.fotos button{margin:6px 0 0;font-size:15px;min-height:44px;padding:4px}.fotos input{margin-top:6px}
+#perg button{margin:8px 0 0}#perg .p{font-size:20px;font-weight:700;margin:12px 0 4px;line-height:1.25}#perg .op{text-align:left;justify-content:flex-start}#perg:focus{outline:none}
+.sug{padding:12px 0;border-bottom:1px solid var(--borda)}.sug p{margin:0}.sug button{margin:8px 0 0}
+</style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ergo AI"><meta name="theme-color" content="#321D70">
+<meta name="robots" content="noindex">
+</head><body>
+<header>Ergo AI</header>
+<nav aria-label="Etapas"><button data-ir="1" aria-current="step">1. Captura</button><button data-ir="2" disabled>2. Avaliação</button><button data-ir="3" disabled>3. Resultados</button></nav>
+<main>
+<div id="falha" class="aviso erro" role="alert" hidden></div>
+<section id="inicio">
+ <h1>Avaliar um posto de trabalho</h1>
+ <p class="sec">Tudo é processado neste aparelho: nenhuma imagem é enviada. As respostas e as imagens borradas ficam guardadas aqui por 7 dias.</p>
+ <div class="aviso">Versão de teste: os escores ainda não foram conferidos por ergonomista. Nada aqui vale como AEP ou laudo.</div>
+ <p class="sec" id="semNet" role="status"></p>
+ <div class="bloco" id="rascunho" hidden></div>
+ <div class="bloco" id="ident"></div>
+ <h2>Fotos do posto</h2>
+ <p class="sec">Mostre a bancada, as ferramentas, o assento e os alcances. Até 12 fotos, com os rostos borrados.</p>
+ <div id="fotos" class="fotos"></div>
+ <div class="duas"><label class="arq">Tirar foto<input id="fotoCam" type="file" accept="image/*" capture="environment"></label><label class="arq">Escolher várias<input id="fotoGal" type="file" accept="image/*" multiple></label></div>
+ <p class="sec" id="fotosTxt" role="status"></p>
+ <h2>Postura da pessoa trabalhando</h2>
+ <div class="bloco" id="falaBox" hidden>
+  <label class="ck"><input type="checkbox" id="narrar" checked>Transcrever o que eu falar no vídeo</label>
+  <p class="ajuda">Narre a tarefa enquanto filma. Evite citar nomes. O texto entra em "O que a pessoa faz" para você revisar.</p>
+  <label class="arq" id="falaBtn">Só gravar explicação<input id="fala" type="file" accept="video/*,audio/*" capture="user"></label>
+  <p class="ajuda">O iPhone grava um vídeo curto; só a fala é usada.</p>
+ </div>
+ <p class="sec" id="falaTxt" role="status"></p>
+ <div id="escolha">
+  <label class="arq prim">Filmar ou fotografar agora<input id="cam" type="file" accept="image/*,video/*" capture="environment"></label>
+  <label class="arq">Escolher da galeria<input id="gal" type="file" accept="image/*,video/*"></label>
+ </div>
+ <div id="trab" hidden><p id="trabTxt" role="status"></p><progress id="trabBarra" max="1" value="0"></progress><button id="parar">Cancelar</button></div>
+ <div id="erro" class="aviso erro" role="alert" hidden></div>
+ <div id="dicas"><h2>Para dar certo</h2><ul><li>Filme de perfil, com o corpo inteiro na imagem.</li><li>Celular parado e reto, na altura do quadril.</li><li>Uma pessoa só, em lugar claro. Vídeo de até 1 minuto.</li><li>Filme você mesmo ou um colega que concorde.</li></ul></div>
+</section>
+<section id="res" hidden>
+ <h1>Avaliação</h1>
+ <div id="semImg" class="aviso" hidden>As imagens desta avaliação não estão mais neste aparelho, mas suas respostas foram mantidas. Para incluir a imagem, envie o vídeo ou a foto de novo na Captura.</div>
+ <div id="imgs">
+ <div id="alertas"></div>
+ <canvas id="tela" role="img" aria-label="Imagem com os pontos do corpo"></canvas>
+ <div id="linha" hidden><input id="pos" type="range" min="0" value="0" aria-label="Momento do vídeo"><p class="sec" id="tempo"></p></div>
+ <label class="l" for="lado">Lado do corpo medido</label>
+ <select id="lado"><option value="auto">Automático</option><option value="direito">Direito</option><option value="esquerdo">Esquerdo</option></select>
+ <h2>Ângulos estimados</h2>
+ <table><thead id="cab"></thead><tbody id="tab"></tbody></table>
+ <div id="grafBox" hidden><label class="l" for="seg">Ao longo do vídeo</label><select id="seg"></select><svg id="graf" style="margin-top:8px" role="img" aria-label="Gráfico do ângulo ao longo do vídeo"></svg></div>
+ <p class="sec">Valores aproximados. O pescoço sai sem descontar a postura neutra, então confira antes de usar.</p>
+ <button id="usar">Usar este momento na avaliação</button>
+ <p class="sec" id="usado" role="status"></p>
+ </div>
+ <p class="sec" id="falaTxt2" role="status"></p>
+ <h2>Métodos</h2>
+ <div class="bloco" id="metodos" aria-live="polite"></div>
+ <div id="sugBox" hidden><h2>Da sua descrição</h2><div class="bloco" id="sug"></div></div>
+ <h2>Perguntas</h2>
+ <div class="bloco" id="perg" tabindex="-1" aria-live="polite"></div>
+ <details class="bloco"><summary>Ver ou mudar todas as respostas</summary><div id="fatos"></div></details>
+ <h2>Verificação NR-17</h2>
+ <p class="sec">Lista curta para o teste, não cobre a norma inteira.</p>
+ <div class="bloco" id="check"></div>
+ <h2>Escuta dos trabalhadores</h2>
+ <div class="bloco" id="escuta"></div>
+ <button class="prim" data-ir="3">Ver resultados</button>
+</section>
+<section id="fim" hidden>
+ <h1>Resultados e plano de ação</h1>
+ <div class="bloco" id="metodos2"></div>
+ <h2>Riscos e ações</h2>
+ <p class="sec">A severidade é sempre sua. A probabilidade da postura vem sugerida pelo pior caso dos métodos. A matriz é provisória.</p>
+ <div id="fatores"></div>
+ <button id="addFator">Adicionar risco</button>
+ <h2>Relatório</h2>
+ <p class="sec">O PDF junta tudo o que você preencheu e sai marcado como "Teste, sem validade".</p>
+ <button id="pdf" class="prim">Gerar relatório em PDF</button>
+ <p class="sec" id="pdfTxt" role="status"></p>
+ <button id="novo">Começar outra avaliação</button>
+</section>
+</main>
+<script type="module">
+import { fetch } from './local.js';
+const LIMIAR = 0.6;
+const $ = id => document.getElementById(id);
+const SEG = { tronco: 'Tronco', pescoco: 'Pescoço (bruto)', braco: 'Braço', antebraco: 'Antebraço (dobra)', joelho: 'Joelho (dobra)' };
+const OSSOS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
+const PONTOS = [0,7,8,11,12,13,14,15,16,23,24,25,26,27,28];
+let quadros = [], atual = 0, cancelar = false, cortado = false, envio = null, ident = null, pediu = 0;
+const codigo = location.hash.slice(1), cab = { 'x-codigo': codigo };
+const tempoTxt = t => t.toFixed(1).replace('.', ',') + ' s';
+const fmt = a => a == null ? 'não medido' : '≈ ' + (Math.round(a / 5) * 5 || 0) + '°';
+const esperar = ms => new Promise(r => setTimeout(r, ms));
+function erro(t) { $('erro').textContent = t; $('erro').hidden = !t; }
+
+// Fotos viram JPEG no próprio navegador: o Safari lê HEIC, o servidor não precisa.
+async function fotoJpeg(arq) {
+  const url = URL.createObjectURL(arq);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const f = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+    c.width = Math.round(img.naturalWidth * f); c.height = Math.round(img.naturalHeight * f); c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(r => c.toBlob(r, 'image/jpeg', 0.92)) || arq;
+  } catch { return arq; } finally { URL.revokeObjectURL(url); }
+}
+async function enviar(corpo, tipo, ext) { $('trabTxt').textContent = 'Preparando…'; return (await (await pedir('/analises?tipo=' + tipo + '&ext=' + ext, { method: 'POST', body: corpo })).json()).id; }
+async function pedir(u, o) { let r; try { r = await fetch(u, { headers: cab, ...o }); } catch { throw new Error('O aparelho não respondeu.'); } if (!r.ok) throw new Error((await r.json().catch(() => ({}))).detail || 'O servidor respondeu com erro.'); return r; }
+function carregarQuadros(r) { cortado = r.cortado; quadros = r.quadros.map(q => ({ t: q.t, w: q.largura, h: q.altura, n: q.pessoas, p: q.pontos?.map(([x, y, v]) => ({ x, y, v })) || null, medidas: q.medidas, img: null })); }
+async function processar(arq) {
+  if (!arq) return;
+  erro(''); limpar(); momento = null; liberar(false); cancelar = false;
+  $('escolha').hidden = $('dicas').hidden = true; $('trab').hidden = false; $('trabTxt').textContent = 'Preparando o envio…'; $('trabBarra').removeAttribute('value');
+  const video = arq.type.startsWith('video/') || /\.(mov|mp4|m4v|webm)$/i.test(arq.name);
+  try {
+    const corpo = video ? arq : await fotoJpeg(arq); if (cancelar) return voltar();
+    const ext = video ? (/\.([a-z0-9]{1,5})$/i.exec(arq.name)?.[1] || 'mp4').toLowerCase() : 'jpg';
+    ident = await enviar(corpo, video ? 'video' : 'foto', ext, video && temFala && $('narrar').checked); const deste = ident; $('trabBarra').removeAttribute('value');
+    for (let falhas = 0; ;) {
+      if (cancelar) return voltar();
+      let s; try { s = await (await pedir('/analises/' + ident)).json(); falhas = 0; } catch (e) { if (++falhas > 5) throw e; await esperar(1000); continue; }
+      if (s.estado === 'erro') throw new Error(s.erro);
+      if (s.estado === 'pronta') { carregarQuadros(s.resultado); break; }
+      $('trabTxt').textContent = s.estado === 'fila' ? 'Na fila…' : 'Analisando neste aparelho. Deixe a tela ligada.'; if (s.progresso) $('trabBarra').value = s.progresso;
+      await esperar(500);
+    }
+    if (cancelar) return voltar();
+    $('trab').hidden = true; $('escolha').hidden = $('dicas').hidden = false; $('lado').value = 'auto'; liberar(true); tela(2); mostrar(); const m = maior('tronco'); if (m >= 0) ir(m); usarMomento(); salvar(); if (video && temFala && $('narrar').checked) ouvir(deste);
+  } catch (e) { const c = cancelar; voltar(); if (!c) { console.error(e); erro(e.message || 'A análise falhou.'); } }
+  finally { envio = null; $('cam').value = $('gal').value = ''; }
+}
+// ---------- Fotos do posto ----------
+const MAX_FOTOS = 12; let fotos = [], numFoto = 0, filaFotos = Promise.resolve();
+function adicionarFotos(arqs) {
+  const lista = [...arqs].filter(a => !a.type.startsWith('video/')), vagas = MAX_FOTOS - fotos.length;
+  $('fotosTxt').textContent = lista.length > vagas ? 'O limite é de ' + MAX_FOTOS + ' fotos. ' + (lista.length - Math.max(0, vagas)) + ' ficaram de fora.' : '';
+  for (const arq of lista.slice(0, Math.max(0, vagas))) {
+    const f = { n: ++numFoto, arq, id: null, estado: 'espera', legenda: '', url: null, corpo: false }; fotos.push(f); pintarFoto(f);
+    filaFotos = filaFotos.then(() => mandarFoto(f));
+  }
+}
+async function mandarFoto(f) {
+  if (!fotos.includes(f)) return;
+  try {
+    f.estado = 'Enviando…'; pintarFoto(f);
+    f.id = (await (await pedir('/analises?tipo=posto&ext=jpg', { method: 'POST', headers: { ...cab, 'content-type': 'application/octet-stream' }, body: await fotoJpeg(f.arq) })).json()).id;
+    f.estado = 'Borrando rostos…'; pintarFoto(f);
+    let s; for (let i = 0; i < 240; i++) { if (!fotos.includes(f)) return apagarFoto(f); s = await (await pedir('/analises/' + f.id)).json(); if (s.estado === 'erro') throw new Error(s.erro); if (s.estado === 'pronta') break; await esperar(500); }
+    if (s.estado !== 'pronta') throw new Error('demorou');
+    f.corpo = !!s.resultado.quadros[0].pontos;
+    f.url = URL.createObjectURL(await (await pedir('/analises/' + f.id + '/quadros/0')).blob()); f.estado = 'pronta';
+  } catch (e) { f.estado = 'Não deu certo: ' + e.message; }
+  if (fotos.includes(f)) pintarFoto(f); else apagarFoto(f);
+}
+function apagarFoto(f) { if (f.url) URL.revokeObjectURL(f.url); f.url = null; if (f.id) fetch('/analises/' + f.id, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); f.id = null; }
+function pintarFoto(f) {
+  let fig = $('foto' + f.n), img, acoes;
+  if (!fig) {
+    fig = no('figure', { id: 'foto' + f.n }, no('div', { className: 'img' }), no('input', { className: 't', maxLength: 150, placeholder: 'Legenda', value: f.legenda, 'aria-label': 'Legenda da foto', oninput: e => { f.legenda = e.target.value; } }), no('div'));
+    $('fotos').append(fig);
+  }
+  [img, , acoes] = fig.children;
+  img.replaceChildren(f.url ? no('img', { src: f.url, alt: 'Foto do posto' }) : f.estado === 'espera' ? 'Na fila…' : f.estado);
+  const bts = [no('button', { textContent: 'Remover', 'aria-label': 'Remover esta foto', onclick: () => { fotos = fotos.filter(x => x !== f); fig.remove(); apagarFoto(f); } })];
+  if (f.corpo) bts.unshift(no('button', { textContent: 'Medir postura', onclick: () => processar(f.arq) }));
+  if (f.estado.startsWith('Não deu')) bts.unshift(no('button', { textContent: 'Tentar de novo', onclick: () => { apagarFoto(f); f.estado = 'espera'; pintarFoto(f); filaFotos = filaFotos.then(() => mandarFoto(f)); } }));
+  acoes.replaceChildren(...bts);
+}
+// O servidor apaga o que fica 30 min sem uso: avisa que ainda está em uso.
+setInterval(() => { for (const i of [ident, ...fotos.filter(f => f.estado === 'pronta').map(f => f.id)]) if (i) pedir('/analises/' + i).catch(() => {}); }, 300000);
+// ---------- Narração ----------
+let temFala = false;
+function receberFala(t) {
+  if (!t) return 'Nenhuma fala foi reconhecida.';
+  val.id_atividade = (val.id_mexeu && val.id_atividade.trim() ? val.id_atividade.trim() + '\n' + t : t).slice(0, 2000); val.id_mexeu = true;
+  if ($('id_atividade')) $('id_atividade').value = val.id_atividade;
+  sugerir();
+  return 'A fala foi transcrita em "O que a pessoa faz", na Captura. Confira o texto.';
+}
+async function ouvir(id, vale = () => ident === id) {
+  const diz = t => { $('falaTxt').textContent = $('falaTxt2').textContent = t; };
+  diz('Transcrevendo a fala…');
+  try {
+    for (let i = 0; i < 400 && vale(); i++) {
+      const s = await (await pedir('/analises/' + id)).json(); if (!vale()) return;
+      if (s.estado === 'erro' || s.fala_estado === 'erro') throw new Error('falha');
+      if (s.fala_estado === 'pronta') return diz(receberFala(s.fala));
+      if (!s.fala_estado) return diz('');
+      await esperar(700);
+    }
+  } catch { if (vale()) diz('Não foi possível transcrever a fala. Digite ou dite pelo teclado.'); }
+}
+async function soFala(arq) {
+  if (!arq) return; const b = $('fala'); erro(''); b.disabled = true; $('falaTxt').textContent = 'Enviando a fala…';
+  let id = null;
+  try {
+    id = await enviar(arq, 'fala', (/\.([a-z0-9]{1,5})$/i.exec(arq.name)?.[1] || 'mp4').toLowerCase()); await ouvir(id, () => true);
+  } catch (e) { $('falaTxt').textContent = e.message; }
+  finally { envio = null; b.value = ''; b.disabled = false; if (id) fetch('/analises/' + id, { method: 'DELETE', headers: cab }).catch(() => {}); }
+}
+function limpar() { for (const q of quadros) if (q.img) URL.revokeObjectURL(q.img.src); quadros = []; atual = 0; if (ident) fetch('/analises/' + ident, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); ident = null; }
+function voltar() { limpar(); momento = null; liberar(medidos.length > 0); $('trab').hidden = true; $('escolha').hidden = $('dicas').hidden = false; tela(1); }
+
+function mostrar() {
+  const com = quadros.filter(q => q.p), lado = $('lado').value;
+  for (const q of com) q.m = q.medidas[lado];
+  const av = [], pct = f => com.filter(f).length / com.length;
+  if (pct(q => q.m.obliqua) > 0.3) av.push('A imagem não parece estar de perfil em parte do tempo. Os ângulos podem estar errados.');
+  if (pct(q => q.n > 1) > 0.1) av.push('Há mais de uma pessoa na imagem. A medida usa a maior e pode trocar de pessoa.');
+  if (com.length < quadros.length) av.push(`O corpo não foi encontrado em ${quadros.length - com.length} de ${quadros.length} momentos.`);
+  if (cortado) av.push('Foi analisado só o primeiro minuto do vídeo.');
+  if (lado === 'auto' && new Set(com.map(q => q.m.lado)).size > 1) av.push('A pessoa vira durante o vídeo, então o lado medido muda. Para comparar, escolha um lado abaixo.');
+  $('alertas').replaceChildren(...av.map(t => { const d = document.createElement('div'); d.className = 'aviso'; d.textContent = t; return d; }));
+  const video = quadros.length > 1; $('linha').hidden = $('grafBox').hidden = !video;
+  $('cab').innerHTML = video ? '<tr><th>Parte</th><th>Neste momento</th><th>Maior</th></tr>' : '<tr><th>Parte</th><th>Ângulo</th></tr>';
+  $('pos').max = quadros.length - 1; if (!quadros[atual].p) atual = quadros.findIndex(q => q.p);
+  if (!$('seg').options.length) for (const k in SEG) $('seg').add(new Option(SEG[k], k));
+  ir(atual);
+}
+function maior(s) { let m = -1; quadros.forEach((q, i) => { const a = q.p && q.m.angulos[s]; if (a != null && (m < 0 || Math.abs(a) > Math.abs(quadros[m].m.angulos[s]))) m = i; }); return m; }
+function ir(i) {
+  atual = +i; const q = quadros[atual]; $('pos').value = atual;
+  $('tempo').textContent = `Momento ${tempoTxt(q.t)}` + (q.p ? ` · lado ${q.m.lado}` : ' · corpo não encontrado');
+  $('tab').replaceChildren(...Object.entries(SEG).map(([k, nome]) => {
+    const tr = document.createElement('tr'); const td = t => { const c = document.createElement('td'); c.textContent = t; tr.append(c); return c; };
+    td(nome); td(q.p ? fmt(q.m.angulos[k]) : 'não medido');
+    if (quadros.length > 1) { const j = maior(k), c = td(''); if (j < 0) c.textContent = '—'; else { const b = document.createElement('button'); b.textContent = `${fmt(quadros[j].m.angulos[k])}`; b.setAttribute('aria-label', `${nome}: maior ângulo, ver o momento`); b.onclick = () => { ir(j); $('tela').scrollIntoView({ block: 'center' }); }; c.append(b); } }
+    return tr;
+  }));
+  mostrarImagem(q); grafico();
+}
+async function mostrarImagem(q) {
+  const vez = ++pediu;
+  try {
+    if (!q.img) { const i = quadros.indexOf(q), b = await (await pedir(`/analises/${ident}/quadros/${i}`)).blob(), img = new Image(); img.src = URL.createObjectURL(b); await img.decode(); q.img = img; }
+    if (vez === pediu) desenhar(q);
+  } catch (e) { if (vez === pediu && quadros.includes(q)) falha(e.message); }
+}
+function desenhar(q) {
+  const c = $('tela'), x = c.getContext('2d'); c.width = q.w; c.height = q.h; x.drawImage(q.img, 0, 0);
+  if (!q.p) return; const p = q.p, e = Math.max(3, q.h / 160);
+  const forte = i => p[i].v >= LIMIAR; x.lineCap = 'round';
+  for (const [a, b] of OSSOS) { x.globalAlpha = forte(a) && forte(b) ? 1 : 0.3; for (const [cor, w] of [['#1C1830', e * 2], ['#FFFFFF', e]]) { x.strokeStyle = cor; x.lineWidth = w; x.beginPath(); x.moveTo(p[a].x, p[a].y); x.lineTo(p[b].x, p[b].y); x.stroke(); } }
+  for (const i of PONTOS) { x.globalAlpha = forte(i) ? 1 : 0.3; x.fillStyle = '#FFB000'; x.strokeStyle = '#1C1830'; x.lineWidth = e / 2; x.beginPath(); x.arc(p[i].x, p[i].y, e * 1.4, 0, 7); x.fill(); x.stroke(); }
+  x.globalAlpha = 1;
+}
+function grafico() {
+  if (quadros.length < 2) return; const s = $('seg').value, W = $('graf').clientWidth || 320, H = 150, l = 42, b = 24, t = 12;
+  const vs = quadros.map(q => q.p ? q.m.angulos[s] : null), ns = vs.filter(v => v != null), g = $('graf'); g.setAttribute('viewBox', `0 0 ${W} ${H}`);
+  if (!ns.length) { g.innerHTML = `<text x="${W / 2}" y="${H / 2}" text-anchor="middle" font-size="14" fill="#5B5670">Esta parte não foi medida no vídeo</text>`; return; }
+  const mn = Math.floor(Math.min(0, ...ns) / 10) * 10, mx = Math.max(mn + 20, Math.ceil(Math.max(0, ...ns) / 10) * 10), t1 = quadros.at(-1).t || 1;
+  const X = v => l + v / t1 * (W - l - 12), Y = v => H - b - (v - mn) / (mx - mn) * (H - b - t); let d = '', on = false;
+  quadros.forEach((q, i) => { if (vs[i] == null) { on = false; return; } d += `${on ? 'L' : 'M'}${X(q.t).toFixed(1)} ${Y(vs[i]).toFixed(1)}`; on = true; });
+  g.innerHTML = [mn, mx].map(v => `<line x1="${l}" x2="${W - 12}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E3E0EC"/><text x="${l - 6}" y="${Y(v) + 5}" text-anchor="end" font-size="13" fill="#5B5670">${v}°</text>`).join('') + `<text x="${W - 12}" y="${H - 5}" text-anchor="end" font-size="13" fill="#5B5670">${tempoTxt(t1)}</text><path d="${d}" fill="none" stroke="#321D70" stroke-width="2" stroke-linecap="round"/><line x1="${X(quadros[atual].t)}" x2="${X(quadros[atual].t)}" y1="${t}" y2="${H - b}" stroke="#605090" stroke-dasharray="4 3"/>`;
+}
+$('cam').onchange = $('gal').onchange = e => processar(e.target.files[0]);
+$('fotoCam').onchange = $('fotoGal').onchange = e => { adicionarFotos(e.target.files); e.target.value = ''; };
+$('parar').onclick = () => { cancelar = true; envio?.abort(); $('trabTxt').textContent = 'Cancelando…'; };
+$('pos').oninput = e => ir(e.target.value); $('lado').onchange = mostrar; $('seg').onchange = grafico;
+addEventListener('resize', grafico);
+// ---------- Formulários e resultados ----------
+const IDENT = [['empresa', 'Empresa'], ['setor', 'Setor'], ['posto', 'Posto de trabalho'], ['atividade', 'O que a pessoa faz', 1], ['avaliador', 'Quem está avaliando']];
+const CHECK = [
+  ['pausas', '17.4 Organização do trabalho', 'O ritmo e as pausas são compatíveis com a tarefa?', 'Rever ritmo e pausas com os trabalhadores.'],
+  ['cargas', '17.5 Cargas', 'O peso e a forma de carregar são compatíveis com quem faz a tarefa?', 'Reduzir o peso ou usar meio mecânico para mover a carga.'],
+  ['mobiliario', '17.6 Mobiliário', 'A altura e os alcances do posto permitem boa postura?', 'Ajustar a altura e aproximar o que é usado com frequência.'],
+  ['assento', '17.6 Mobiliário', 'Há assento para descanso quando o trabalho é em pé?', 'Colocar assento para uso durante as pausas.'],
+  ['ferramentas', '17.7 Máquinas e ferramentas', 'Máquinas e ferramentas evitam esforço e postura ruim?', 'Trocar ou adaptar a ferramenta para reduzir o esforço.'],
+  ['ambiente', '17.8 Conforto no ambiente', 'Iluminação, ruído e temperatura são adequados?', 'Medir e corrigir as condições do ambiente.'],
+];
+const RESP = [['', 'Não verificado'], ['sim', 'Atende'], ['nao', 'Não atende'], ['na', 'Não se aplica']];
+const ESCUTA = [['ouvidos', 'Quantas pessoas foram ouvidas', 'n'], ['relato', 'O que relataram (sem nomes)', 1], ['psico', 'Fatores psicossociais relatados (um por linha)', 1], ['aet', 'Aprofundar com uma AET? Decisão do profissional', [['', 'Ainda não decidido'], ['Realizar', 'Realizar'], ['Não realizar', 'Não realizar']]], ['aetpq', 'Justificativa da decisão', 1]];
+const GRAU = [['', 'Escolha'], ['1', 'Baixa'], ['2', 'Média'], ['3', 'Alta']];
+let campos = [], fatos = {}, metodos = null, momento = null, fatores = {}, extras = 0, vez = 0;
+const val = {}; let cadastro = null, pulos = [], historico = [], rots = {}, ignorados = [], medidos = [], sugestoes = [];
+function no(tag, props = {}, ...filhos) { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k.includes('-')) n.setAttribute(k, v); else n[k] = v; n.append(...filhos); return n; }
+function campo(pai, id, rotulo, tipo, obj, chave, aoMudar, ajuda) {
+  const l = no('label', { className: 'l', htmlFor: id }, rotulo); let el;
+  if (Array.isArray(tipo)) { el = no('select', { id }); for (const [v, t] of tipo) el.add(new Option(t, v)); }
+  else if (tipo === 1) el = no('textarea', { id, maxLength: 2000 });
+  else el = no('input', { id, className: 't', maxLength: 200, type: tipo === 'data' ? 'date' : 'text', inputMode: tipo === 'n' ? 'decimal' : 'text', autocomplete: 'off' });
+  el.value = obj[chave] ?? ''; el.oninput = () => { obj[chave] = el.value; aoMudar?.(el); };
+  const caixa = no('div', {}, l, el);
+  if (ajuda) { caixa.append(no('p', { className: 'ajuda', id: id + '-aj' }, ajuda)); el.setAttribute('aria-describedby', id + '-aj'); }
+  pai.append(caixa); return el;
+}
+let telaAtual = 1;
+function tela(n) {
+  telaAtual = n; $('imgs').hidden = !quadros.length; $('semImg').hidden = !!quadros.length; if (n === 2) sugerir();
+  $('inicio').hidden = n !== 1; $('res').hidden = n !== 2; $('fim').hidden = n !== 3;
+  document.querySelectorAll('nav button').forEach(b => +b.dataset.ir === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
+  falha(''); scrollTo(0, 0); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 3) montarFatores();
+}
+function falha(t) { $('falha').textContent = t; $('falha').hidden = !t; }
+function liberar(s) { document.querySelectorAll('nav button').forEach(b => { if (b.dataset.ir !== '1') b.disabled = !s; }); }
+function zerar() {
+  $('falaTxt').textContent = $('falaTxt2').textContent = '';
+  $('pdfTxt').textContent = '';
+  fatos = {}; metodos = null; momento = null; fatores = {}; extras = 0; pulos = []; historico = []; rots = {}; ignorados = []; medidos = []; sugestoes = [];
+  for (const k in val) if (!k.startsWith('id_')) delete val[k];
+  montarFormularios();
+}
+function montarFormularios() {
+  for (const id of ['fatos', 'check', 'escuta']) $(id).replaceChildren();
+  const grupos = {};
+  for (const c of campos) {
+    if (!grupos[c.grupo]) { grupos[c.grupo] = no('details', { className: 'bloco' }, no('summary', {}, c.grupo)); $('fatos').append(grupos[c.grupo]); }
+    const num = c.tipo === 'numero';
+    campo(grupos[c.grupo], 'f_' + c.id, c.rotulo + (num ? ' (' + c.unidade + ')' : ''), num ? 'n' : [['', 'Não informado'], ...c.opcoes], val, 'f_' + c.id, el => lerFato(c, el), c.ajuda);
+  }
+  for (const [k, g, p] of CHECK) campo($('check'), 'c_' + k, g + ': ' + p, RESP, val, 'c_' + k);
+  for (const [k, r, t] of ESCUTA) campo($('escuta'), 'e_' + k, r, t, val, 'e_' + k);
+}
+function montarIdent() {
+  const achar = (l, n) => l?.find(x => x.nome === n), lista = l => [['', 'Escolha'], ...(l || []).map(x => [x.nome ?? x, x.nome ?? x])];
+  const unico = (l, k) => { if (l?.length === 1) val[k] = l[0].nome; };
+  const emp = achar(cadastro.empresas, val.id_empresa); if (!emp) val.id_empresa = '';
+  unico(emp?.setores, 'id_setor'); const set = achar(emp?.setores, val.id_setor); if (!set) val.id_setor = '';
+  unico(set?.postos, 'id_posto'); const posto = achar(set?.postos, val.id_posto); if (!posto) val.id_posto = '';
+  // A descrição do cadastro entra sozinha, mas nunca apaga o que a pessoa escreveu ou ditou.
+  if (!val.id_mexeu) val.id_atividade = posto?.atividade || '';
+  const c = $('ident'), foco = document.activeElement?.id; c.replaceChildren();
+  const muda = () => { montarIdent(); lembrar(); };
+  campo(c, 'id_empresa', 'Empresa', lista(cadastro.empresas), val, 'id_empresa', muda);
+  campo(c, 'id_setor', 'Setor', lista(emp?.setores), val, 'id_setor', muda).disabled = !emp;
+  campo(c, 'id_posto', 'Posto de trabalho', lista(set?.postos), val, 'id_posto', muda).disabled = !set;
+  campo(c, 'id_atividade', 'O que a pessoa faz', 1, val, 'id_atividade', () => { val.id_mexeu = !!val.id_atividade.trim(); }, 'Vem do cadastro. Para falar em vez de digitar, toque no microfone do teclado.');
+  campo(c, 'id_avaliador', 'Quem está avaliando', lista(cadastro.avaliadores), val, 'id_avaliador', lembrar);
+  if (foco?.startsWith('id_')) $(foco)?.focus({ preventScroll: true });
+}
+function lembrar() { try { localStorage.setItem('ergo-ident', JSON.stringify(['id_empresa', 'id_setor', 'id_posto', 'id_avaliador'].map(k => val[k] || ''))); } catch {} }
+const cadastroPronto = pedir('/cadastro').then(r => r.json()).then(d => {
+  cadastro = d; try { const s = JSON.parse(localStorage.getItem('ergo-ident')); if (Array.isArray(s)) ['id_empresa', 'id_setor', 'id_posto', 'id_avaliador'].forEach((k, i) => { val[k] = String(s[i] || ''); }); } catch {}
+  if (!d.avaliadores.includes(val.id_avaliador)) val.id_avaliador = ''; montarIdent();
+}).catch(e => { $('ident').textContent = 'O cadastro não carregou: ' + e.message; });
+function lerFato(c, el) {
+  const t = el.value.trim(); let v = t === '' ? null : t, ruim = false;
+  if (c.tipo === 'numero' && v !== null) { v = Number(t.replace(',', '.')); const [a, b] = c.id === 'carga' ? [0, 1000] : [-180, 180]; ruim = !isFinite(v) || v < a || v > b; }
+  el.toggleAttribute('aria-invalid', ruim); el.style.borderColor = ruim ? '#C62828' : ''; fatos[c.id] = ruim ? null : v; calcular();
+}
+let relogio; function calcular() { clearTimeout(relogio); relogio = setTimeout(calcularJa, 250); }
+async function calcularJa() {
+  clearTimeout(relogio); const meu = ++vez;
+  try {
+    const r = await (await pedir('/calcular', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify(fatos) })).json();
+    if (meu === vez) { metodos = r; pintarMetodos(); perguntar(meu); pintarSugestoes(); }
+  } catch (e) { if (meu === vez) { metodos = null; pintarMetodos(e.message); } }
+}
+const escore = m => m.min === m.max ? String(m.min) : m.min + ' a ' + m.max;
+function pintarMetodos(msg) {
+  for (const id of ['metodos', 'metodos2']) {
+    if (!metodos) { $(id).replaceChildren(no('p', { className: 'sec' }, msg || 'Calculando…')); continue; }
+    $(id).replaceChildren(...Object.entries(metodos).map(([n, m]) => {
+      const falta = m.faltam.length;
+      return no('div', { className: 'met' }, no('b', {}, n), no('div', {}, no('div', { className: 'n' }, escore(m)), no('p', {}, m.leitura[0].toUpperCase() + m.leitura.slice(1) + '.'),
+        no('p', { className: 'sec' }, !falta ? 'Todas as respostas preenchidas.' : m.leitura.includes(' até ') ? 'Ainda em faixa. Responda às perguntas para definir.' : 'Classificação definida.')));
+    }));
+  }
+}
+// ---------- Perguntas: só as que mudam o resultado ----------
+function responder(id, v, rotulo) {
+  fatos[id] = v; val['f_' + id] = v == null ? '' : String(v).replace('.', ','); if (rotulo) rots[id] = { v, l: rotulo };
+  const el = $('f_' + id); if (el) { el.value = val['f_' + id]; el.removeAttribute('aria-invalid'); el.style.borderColor = ''; }
+}
+async function perguntar(meu) {
+  try {
+    const r = await (await pedir('/proxima', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify({ fatos, pular: pulos }) })).json();
+    if (meu === vez) pintarPergunta(r);
+  } catch (e) { if (meu === vez) $('perg').replaceChildren(no('p', { className: 'sec' }, e.message)); }
+}
+function pintarPergunta(r) {
+  const c = campos.find(x => x.id === r.pergunta), b = $('perg'), el = [no('p', { className: 'sec' }, 'Métodos definidos: ' + r.definidos + ' de ' + r.total)];
+  const ir2 = f => ev => { b.querySelectorAll('button').forEach(x => { x.disabled = true; }); f(); calcularJa().then(() => b.focus({ preventScroll: true })); };
+  if (c) {
+    el.push(no('p', { className: 'p' }, c.rotulo)); if (c.ajuda) el.push(no('p', { className: 'ajuda' }, c.ajuda));
+    const ops = c.tipo === 'numero' ? c.faixas : c.opcoes;
+    el.push(...ops.map(([v, t]) => no('button', { className: 'op', onclick: ir2(() => { historico.push(c.id); responder(c.id, v, t); }) }, t)));
+    el.push(no('button', { onclick: ir2(() => { historico.push(c.id); pulos.push(c.id); }) }, 'Não sei, pular'));
+  } else el.push(no('p', { className: 'p' }, r.definidos === r.total ? 'Pronto, é o suficiente.' : 'Não há mais perguntas.'), no('p', { className: 'ajuda' }, r.definidos === r.total ? 'O que falta responder não muda a classificação dos métodos.' : 'A classificação segue em faixa por causa das perguntas puladas.'));
+  if (historico.length) el.push(no('button', { onclick: ir2(() => { const id = historico.pop(); if (pulos.includes(id)) pulos = pulos.filter(x => x !== id); else responder(id, null); }) }, 'Voltar uma pergunta'));
+  if (!c && pulos.length) el.push(no('button', { onclick: ir2(() => { historico = historico.filter(x => !pulos.includes(x)); pulos = []; }) }, 'Rever as puladas'));
+  b.replaceChildren(...el);
+}
+// ---------- Sugestões tiradas da descrição ----------
+let vezSug = 0;
+async function sugerir() {
+  const meu = ++vezSug, texto = (val.id_atividade || '').slice(0, 2000); if (!texto.trim()) { sugestoes = []; return pintarSugestoes(); }
+  try { const r = await (await pedir('/narracao', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify({ texto }) })).json(); if (meu === vezSug) { sugestoes = r; pintarSugestoes(); } } catch {}
+}
+function pintarSugestoes() {
+  const l = sugestoes.filter(s => fatos[s.id] == null && !ignorados.includes(s.id + s.valor)); $('sugBox').hidden = !l.length;
+  const usar = s => { responder(s.id, s.valor); pulos = pulos.filter(x => x !== s.id); };
+  $('sug').replaceChildren(...l.map(s => no('div', { className: 'sug' }, no('p', {}, no('b', {}, s.rotulo + ': '), s.legivel), no('p', { className: 'ajuda' }, '“' + s.trecho + '”'),
+    no('div', { className: 'duas' }, no('button', { 'aria-label': 'Usar ' + s.rotulo, onclick: () => { usar(s); pintarSugestoes(); calcularJa(); } }, 'Está certo'), no('button', { 'aria-label': 'Ignorar ' + s.rotulo, onclick: () => { ignorados.push(s.id + s.valor); pintarSugestoes(); } }, 'Ignorar')))),
+    ...(l.length > 1 ? [no('button', { className: 'prim', onclick: () => { l.forEach(usar); pintarSugestoes(); calcularJa(); } }, 'Tudo certo, usar as ' + l.length)] : []));
+}
+// ---------- Rascunho: salva sozinho neste aparelho ----------
+const CHAVE = 'ergo-rascunho-local', DIAS = 7; let podeSalvar = false, relSalvar;
+function salvar() {
+  if (!podeSalvar) return;
+  const temAlgo = ident || medidos.length || fotos.some(f => f.id) || val.id_mexeu || Object.entries(val).some(([k, v]) => !k.startsWith('id_') && v !== '');
+  try {
+    if (!temAlgo) return localStorage.removeItem(CHAVE);
+    localStorage.setItem(CHAVE, JSON.stringify({ quando: Date.now(), val, fatos, fatores, extras, momento, atual, lado: $('lado').value, ident: quadros.length ? ident : null, cortado, fotos: fotos.filter(f => f.estado === 'pronta').map(f => ({ id: f.id, legenda: f.legenda })), pulos, historico, rots, ignorados, medidos, tela: telaAtual }));
+  } catch {}
+}
+function agendarSalvar() { clearTimeout(relSalvar); relSalvar = setTimeout(salvar, 400); }
+for (const ev of ['input', 'change', 'click']) document.addEventListener(ev, agendarSalvar);
+document.addEventListener('visibilitychange', () => { if (document.hidden) salvar(); }); addEventListener('pagehide', salvar); setInterval(salvar, 5000);
+function oferecerRascunho() {
+  let d = null; try { d = JSON.parse(localStorage.getItem(CHAVE)); } catch {}
+  if (!d?.val || Date.now() - d.quando > DIAS * 864e5) { try { localStorage.removeItem(CHAVE); } catch {} podeSalvar = true; return; }
+  const q = new Date(d.quando), nome = d.val.id_posto || 'posto não informado';
+  const fechar = () => { $('rascunho').hidden = true; podeSalvar = true; };
+  $('rascunho').replaceChildren(no('p', { className: 'niv' }, 'Você tem uma avaliação salva'), no('p', { className: 'ajuda' }, nome + ', ' + q.toLocaleDateString('pt-BR') + ' às ' + q.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })),
+    no('button', { className: 'prim', onclick: async () => { $('rascunho').hidden = true; await continuar(d); podeSalvar = true; } }, 'Continuar'),
+    no('button', { onclick: () => { for (const i of [d.ident, ...(d.fotos || []).map(f => f.id)]) if (i) fetch('/analises/' + i, { method: 'DELETE', headers: cab }).catch(() => {}); try { localStorage.removeItem(CHAVE); } catch {} fechar(); } }, 'Descartar'));
+  $('rascunho').hidden = false; $('rascunho').scrollIntoView({ block: 'nearest' });
+}
+async function continuar(d) {
+  limpar(); for (const k in val) delete val[k]; Object.assign(val, d.val);
+  fatos = d.fatos || {}; fatores = d.fatores || {}; extras = d.extras || 0; pulos = d.pulos || []; historico = d.historico || []; rots = d.rots || {}; ignorados = d.ignorados || []; medidos = d.medidos || [];
+  if (cadastro) montarIdent(); montarFormularios();
+  if (d.ident) try {
+    const s = await (await pedir('/analises/' + d.ident)).json();
+    if (s.resultado) { ident = d.ident; carregarQuadros(s.resultado); $('lado').value = d.lado || 'auto'; momento = d.momento; atual = Math.min(d.atual || 0, quadros.length - 1); }
+  } catch {}
+  let perdidas = 0;
+  for (const x of d.fotos || []) try {
+    const f = { n: ++numFoto, arq: null, id: x.id, estado: 'pronta', legenda: x.legenda, url: URL.createObjectURL(await (await pedir('/analises/' + x.id + '/quadros/0')).blob()), corpo: false }; fotos.push(f); pintarFoto(f);
+  } catch { perdidas++; }
+  if (perdidas) $('fotosTxt').textContent = perdidas === 1 ? 'Uma foto não está mais neste aparelho. Adicione de novo.' : perdidas + ' fotos não estão mais neste aparelho. Adicione de novo.';
+  const pode = quadros.length > 0 || medidos.length > 0; liberar(pode);
+  if (pode) { await calcularJa(); tela(d.tela || 1); if (quadros.length) mostrar(); }
+}
+function usarMomento() {
+  const q = quadros[atual]; if (!q?.p) return falha('Neste momento o corpo não foi encontrado. Escolha outro.'); falha(''); momento = atual; medidos = Object.entries(SEG).map(([k, r]) => ({ rotulo: r, valor: fmt(q.m.angulos[k]) }));
+  const rot = { tronco: 'Inclinação do tronco', braco: 'Elevação do braço', antebraco: 'Dobra do cotovelo', joelho: 'Dobra do joelho' };
+  for (const k of Object.keys(rot)) { const a = q.m.obliqua ? null : q.m.angulos[k]; fatos[k] = a == null ? null : Math.round(a); val['f_' + k] = fatos[k] ?? ''; const el = $('f_' + k); if (el) { el.value = val['f_' + k]; el.removeAttribute('aria-invalid'); el.style.borderColor = ''; } }
+  $('usado').textContent = (quadros.length > 1 ? 'Em uso: momento ' + tempoTxt(q.t) + '. ' : '') + (q.m.obliqua ? 'A imagem não está de perfil, então preencha os ângulos à mão.' : 'Tronco, braço, cotovelo e joelho medidos foram para os métodos. O pescoço você preenche.');
+  calcularJa();
+}
+function listaFatores() {
+  const l = [];
+  if (metodos) {
+    const ms = Object.entries(metodos), a = fatos;
+    const acao = Math.abs(a.tronco ?? 0) >= 20 ? 'Elevar ou aproximar o ponto de trabalho para reduzir a inclinação do tronco.' : (a.braco ?? 0) >= 45 ? 'Baixar ou aproximar o que é alcançado para reduzir a elevação do braço.' : (a.joelho ?? 0) >= 45 ? 'Elevar a área de trabalho para evitar agachar.' : 'Rever o posto com os trabalhadores para reduzir esforço e postura ruim.';
+    l.push({ id: 'postura', fator: 'Postura e esforço na tarefa', origem: ms.map(([n, m]) => n + ' ' + escore(m)).join(', '), prob: String(Math.max(...ms.map(([, m]) => m.probabilidade))), acao });
+  }
+  for (const [k, g, , ac] of CHECK) if (val['c_' + k] === 'nao') l.push({ id: 'c_' + k, fator: 'Não atende: ' + CHECK.find(x => x[0] === k)[2].replace('?', ''), origem: 'Verificação NR-17, ' + g, acao: ac });
+  (val.e_psico || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 15).forEach(t => l.push({ id: 'p_' + t, fator: t.slice(0, 500), origem: 'Escuta dos trabalhadores', acao: '' }));
+  for (let i = 0; i < extras; i++) l.push({ id: 'x_' + i, extra: true, fator: '', origem: 'Incluído por quem avalia', acao: '' });
+  return l.map(f => { const g = fatores[f.id] ||= { sev: '', resp: '', prazo: '' }; g.origem = f.origem; g.extra = f.extra; if (!g.mexeuProb) g.prob = f.prob || ''; if (!g.mexeuAcao) g.acao = f.acao; if (!f.extra) g.fator = f.fator; return g; });
+}
+function nivel(g) { const n = g.sev * g.prob; return !n ? '' : n <= 2 ? 'Baixo' : n <= 4 ? 'Moderado' : n <= 6 ? 'Alto' : 'Crítico'; }
+function montarFatores() {
+  $('fatores').replaceChildren(...listaFatores().map((g, i) => {
+    const b = no('div', { className: 'bloco' }), id = 'r' + i + '_';
+    if (g.extra) campo(b, id + 'f', 'Risco', 1, g, 'fator'); else b.append(no('p', { className: 'niv' }, g.fator));
+    b.append(no('p', { className: 'ajuda' }, g.origem));
+    const n = no('p', { className: 'niv', 'aria-live': 'polite' }), pinta = () => { n.textContent = 'Nível: ' + (nivel(g) || 'a definir'); }, d = no('div', { className: 'duas' });
+    campo(d, id + 's', 'Severidade', GRAU, g, 'sev', pinta); campo(d, id + 'p', 'Probabilidade', GRAU, g, 'prob', () => { g.mexeuProb = true; pinta(); });
+    b.append(d, n); pinta();
+    campo(b, id + 'a', 'Ação', 1, g, 'acao', () => { g.mexeuAcao = true; });
+    const e = no('div', { className: 'duas' }); campo(e, id + 'r', 'Responsável', 't', g, 'resp'); campo(e, id + 'd', 'Prazo', 'data', g, 'prazo'); b.append(e); return b;
+  }));
+}
+let pdfUrl = null;
+async function baixarPdf() {
+  const b = $('pdf'); b.disabled = true; $('pdfTxt').textContent = 'Gerando…';
+  try {
+    if (!ident && !medidos.length) throw new Error('Comece pela foto ou pelo vídeo.');
+    if (fotos.some(f => f.estado !== 'pronta')) throw new Error('há foto do posto que não terminou. Espere ou remova, na Captura.');
+    await calcularJa(); if (!metodos) throw new Error('Não foi possível calcular os métodos.');
+    const q = quadros[momento ?? atual], rotulo = (l, v) => l.find(o => o[0] === (v ?? ''))?.[1] || '', grau = v => ({ 1: 'Baixa', 2: 'Média', 3: 'Alta' })[v] || '';
+    const pedido = {
+      identificacao: IDENT.map(([k, r]) => ({ rotulo: r, valor: val['id_' + k] || '' })),
+      angulos: !q ? medidos : Object.entries(SEG).map(([k, r]) => ({ rotulo: r, valor: q.p ? fmt(q.m.angulos[k]) : 'não medido' })),
+      respostas: campos.map(c => ({ rotulo: c.rotulo, valor: fatos[c.id] == null ? '' : c.tipo === 'numero' && rots[c.id]?.v === fatos[c.id] ? rots[c.id].l : c.tipo === 'numero' ? String(fatos[c.id]).replace('.', ',') + ' ' + c.unidade : rotulo(c.opcoes, fatos[c.id]) })),
+      metodos: Object.entries(metodos).map(([n, m]) => ({ nome: n, escore: escore(m) + ' (máximo ' + m.maximo + ')', leitura: m.leitura, faltam: m.faltam })),
+      checklist: CHECK.map(([k, g, p]) => ({ rotulo: g + ': ' + p, valor: rotulo(RESP, val['c_' + k]) })),
+      escuta: ESCUTA.map(([k, r]) => ({ rotulo: r, valor: val['e_' + k] || (k === 'aet' ? 'Ainda não decidido' : '') })),
+      fatores: listaFatores().filter(g => g.fator?.trim()).slice(0, 60).map(g => ({ fator: g.fator, origem: g.origem.slice(0, 200), severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao, responsavel: g.resp, prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' })),
+      limitacoes: [...(q ? [] : ['As imagens não estavam mais disponíveis quando este relatório foi gerado.']), ...[...$('alertas').children].map(x => x.textContent), 'O vídeo foi analisado por amostras, e só um momento alimenta os métodos.', 'O pescoço não desconta a postura neutra.', 'Escores em faixa indicam respostas faltando.'],
+      quadro: momento,
+      fotos: fotos.map(f => ({ id: f.id, legenda: f.legenda })),
+    };
+    const blob = await (await pedir(ident ? '/analises/' + ident + '/relatorio' : '/relatorio', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify(pedido) })).blob();
+    // No iPhone, baixar direto troca a página e apaga o formulário: abre em outra aba, por toque.
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl); pdfUrl = URL.createObjectURL(blob);
+    $('pdfTxt').replaceChildren('Relatório pronto.', no('a', { href: pdfUrl, target: '_blank', rel: 'noopener', className: 'arq prim', textContent: 'Abrir relatório' }));
+    const arq = new File([blob], 'ergo-ai-teste.pdf', { type: 'application/pdf' });
+    if (navigator.canShare?.({ files: [arq] })) $('pdfTxt').append(no('button', { onclick: () => navigator.share({ files: [arq] }).catch(() => {}) }, 'Salvar ou enviar'));
+  } catch (e) { $('pdfTxt').textContent = 'Não deu certo: ' + e.message; }
+  finally { b.disabled = false; }
+}
+document.querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => tela(+b.dataset.ir); });
+$('usar').onclick = usarMomento; $('pdf').onclick = baixarPdf;
+$('addFator').onclick = () => { extras++; montarFatores(); $('fatores').lastElementChild.querySelector('textarea').focus(); };
+let certeza; $('novo').onclick = () => { const b = $('novo'); if (!certeza) { b.textContent = 'Toque de novo para apagar e recomeçar'; certeza = setTimeout(() => { certeza = null; b.textContent = 'Começar outra avaliação'; }, 4000); return; } clearTimeout(certeza); certeza = null; b.textContent = 'Começar outra avaliação'; fotos.forEach(apagarFoto); fotos = []; $('fotos').replaceChildren(); $('fotosTxt').textContent = ''; delete val.id_mexeu; delete val.id_atividade; zerar(); if (cadastro) montarIdent(); voltar(); salvar(); };
+$('fala').onchange = e => soFala(e.target.files[0]);
+pedir('/recursos').then(r => r.json()).then(r => { temFala = r.transcricao; $('falaBox').hidden = !temFala; }).catch(() => {});
+montarFormularios();
+Promise.all([cadastroPronto, pedir('/campos').then(r => r.json())]).then(([, c]) => { campos = c; montarFormularios(); oferecerRascunho(); }).catch(e => erro(e.message));
+if (navigator.serviceWorker && isSecureContext) {
+  $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+}
+</script></body></html>
