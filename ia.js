@@ -32,7 +32,7 @@ const REGRAS = `Regras que não podem ser quebradas:
 - Os escores (RULA, REBA, OWAS, NIOSH, Strain Index, ROSA) não foram conferidos por ergonomista. É um teste sem validade técnica ou legal.
 - Escreva em português do Brasil simples, frases curtas, sem jargão sem explicação.`;
 const EQUIPE = `Vocês são uma equipe de dois especialistas avaliando um posto de trabalho no Brasil: um ergonomista e um especialista em normas de segurança e saúde no trabalho. Recebem os dados que um aplicativo mediu (ângulos estimados por visão computacional, escores de métodos ergonômicos, respostas de quem avaliou e uma avaliação por regras).
-Escrevam o parecer: resumo de 3 a 5 frases; análise ergonômica (o que pesa, por quê, o que os métodos dizem e onde discordam); a NR-17 item por item; recomendações em ordem de prioridade, concretas e viáveis no posto; e os limites desta avaliação.
+Escrevam o parecer: resumo de 3 a 5 frases; análise ergonômica (quais posturas e fatores têm maior risco e por quê, o que os métodos dizem e onde discordam); a NR-17 item por item; recomendações em ordem de prioridade, concretas e viáveis no posto; e os limites desta avaliação.
 ${NORMAS}
 ${REGRAS}`;
 const CRITICO = `Você é um revisor crítico e rigoroso de pareceres ergonômicos no Brasil. Recebe os dados do posto e o rascunho de parecer de outra equipe.

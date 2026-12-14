@@ -533,13 +533,13 @@ function origem(id) {
 }
 const faixaTxt = m => (m.min === m.max ? String(m.min) : m.min + ' a ' + m.max);
 const trocasTxt = l => l.map(t => t.metodo + ' de ' + faixaTxt(t.de) + ' para ' + faixaTxt(t.para)).join('; ');
-const NIVEL_CORPO = ['Falta informação', 'Sem problema', 'Pesa um pouco', 'Pesa muito'], COR_CORPO = ['#8A8798', '#2E7D32', '#F9A825', '#C62828'];
+const NIVEL_CORPO = ['Sem informação', 'Postura adequada', 'Atenção', 'Alto risco'], COR_CORPO = ['#8A8798', '#2E7D32', '#F9A825', '#C62828'];
 const PARTES_CORPO = { tronco: 'Tronco', pescoco: 'Pescoço', braco: 'Braço', antebraco: 'Cotovelo', punho: 'Punho', pernas: 'Pernas' };
 // Frases curtas: usadas na tela e no relatório.
 function resumoPorque() {
   const l = [], c = mais.corpo(fatos), m = mais.melhorias(fatos);
   const pesa = Object.keys(PARTES_CORPO).filter(k => c[k]?.nivel > 1).sort((a, b) => c[b].nivel - c[a].nivel);
-  l.push(pesa.length ? 'O que mais pesa na postura: ' + pesa.slice(0, 3).map(k => PARTES_CORPO[k].toLowerCase() + (c[k].visto.length ? ' (' + c[k].visto.join(', ').toLowerCase() + ')' : '')).join('; ') + '.' : 'Com o que foi respondido, nenhuma parte do corpo se destacou.');
+  l.push(pesa.length ? 'Partes do corpo em maior risco: ' + pesa.slice(0, 3).map(k => PARTES_CORPO[k].toLowerCase() + (c[k].visto.length ? ' (' + c[k].visto.join(', ').toLowerCase() + ')' : '')).join('; ') + '.' : 'Com o que foi respondido, nenhuma parte do corpo ficou em atenção ou alto risco.');
   if (fatos.carga >= 5) l.push('O peso de ' + String(fatos.carga).replace('.', ',') + ' kg também aumenta o resultado.');
   if (Object.values(metodos).some(x => x.leitura.includes(' até '))) l.push('Ainda faltam respostas, então esta explicação pode mudar.');
   if (m.juntas.length) l.push('O que mais ajudaria: ' + m.juntas.map(j => j.acao.replace(/\.$/, '').toLowerCase()).join('; ') + '. Resultado estimado: ' + (trocasTxt(m.trocasJuntas) || 'sem mudança de escore') + '.');
@@ -558,7 +558,7 @@ function confianca() {
   }
   return l;
 }
-const parteTxt = x => [...x.visto, ...(x.falta.length ? ['falta informar: ' + x.falta.map(i => campos.find(c => c.id === i).rotulo.replace('?', '').toLowerCase()).join(', ')] : [])].join('; ') || 'Sem problema';
+const parteTxt = x => [...x.visto, ...(x.falta.length ? ['falta informar: ' + x.falta.map(i => campos.find(c => c.id === i).rotulo.replace('?', '').toLowerCase()).join(', ')] : [])].join('; ') || 'Postura adequada';
 const pontosTxt = (n, x) => faixaTxt(x) + (n === 'OWAS' ? '' : ' de ' + x.ate);
 function exposicaoVideo() { return quadros.length < 5 ? [] : mais.exposicao(quadros.filter(q => q.p && q.m && !q.m.obliqua).map(q => q.m.angulos)); }
 function parecer() {
@@ -580,7 +580,7 @@ function pintarPorque() {
   const l = [no('div', { className: 'bloco' }, ...resumoPorque().map(t => no('p', {}, t)))];
   const c = mais.corpo(fatos), q = quadros[momento];
   const caixa = no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'Onde está o problema'));
-  if (q?.p) { const tela2 = no('canvas', { className: 'mapa', role: 'img', 'aria-label': 'Imagem com as partes do corpo coloridas pelo quanto pesam no resultado' }); caixa.append(tela2); mapa(tela2, q, c); }
+  if (q?.p) { const tela2 = no('canvas', { className: 'mapa', role: 'img', 'aria-label': 'Imagem com as partes do corpo coloridas pelo nível de risco' }); caixa.append(tela2); mapa(tela2, q, c); }
   caixa.append(no('ul', { className: 'partes' }, ...Object.entries(PARTES_CORPO).filter(([k]) => c[k]).sort((a, b) => c[b[0]].nivel - c[a[0]].nivel).map(([k, nome]) => {
     const cor = no('span', { className: 'cor', 'aria-hidden': 'true' }); cor.style.background = COR_CORPO[c[k].nivel];
     return no('li', {}, cor, no('div', {}, no('b', {}, nome + ': '), NIVEL_CORPO[c[k].nivel].toLowerCase() + '.', ...(c[k].visto.length ? [no('p', { className: 'ajuda' }, c[k].visto.join('; '))] : [])));
@@ -1125,6 +1125,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 19.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 20.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

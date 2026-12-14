@@ -57,7 +57,7 @@ export function parcelas(fatos) {
       visto: ids.filter(i => f[i] != null && f[i] !== 'nao').map(i => (f[i] === 'sim' ? POR_ID[i].rotulo.replace('?', '') : POR_ID[i].rotulo.replace('?', '') + ': ' + texto(i, f[i]).toLowerCase())) };
   })]));
 }
-// Peso de cada parte do corpo (RULA e REBA): 3 pesa muito, 2 pesa um pouco, 1 neutra, 0 sem informação.
+// Peso de cada parte do corpo (RULA e REBA): 3 alto risco, 2 atenção, 1 adequada, 0 sem informação.
 export function corpo(fatos) {
   const p = parcelas(fatos), r = {};
   for (const m of ['RULA', 'REBA']) for (const x of p[m]) if (x.parte) {

@@ -85,7 +85,7 @@ function tlx(v) {
   const faltam = faltando(TLX, v); if (faltam.length) return { faltam };
   const n = TLX.map(c => ({ c, x: +v[c.id] * 10 })).sort((a, b) => b.x - a.x), t = n.reduce((s, k) => s + k.x, 0) / 6;
   return {
-    valor: t, escore: br(t, 0) + ' de 100', prob: null, acao: '', leitura: 'o que mais pesa: ' + n.slice(0, 2).map(k => k.c.rotulo.toLowerCase()).join(' e '),
+    valor: t, escore: br(t, 0) + ' de 100', prob: null, acao: '', leitura: 'maior carga em: ' + n.slice(0, 2).map(k => k.c.rotulo.toLowerCase()).join(' e '),
     porque: 'É a média das seis respostas, de 0 a 100. O método não tem um corte oficial entre baixo e alto, então o app não dá um nível de risco. Use para comparar tarefas e conversar com a equipe.',
     passos: n.map(k => ({ nome: k.c.rotulo, visto: k.x + ' de 100', efeito: '' })), seMudar: [], avisos: ['A resposta de uma pessoa não representa o grupo.'],
   };
@@ -155,11 +155,11 @@ export const EXTRAS = {
 export const INDICADOS = {
   escritorio: { metodos: ['rosa', 'tlx', 'strain'], porque: 'No computador, importam o posto inteiro, a carga mental e o uso das mãos.' },
   tele: { metodos: ['rosa', 'tlx', 'strain'], porque: 'No atendimento, importam o posto, a pressão e a atenção, e o uso das mãos.' },
-  caixa: { metodos: ['strain', 'RULA', 'niosh'], porque: 'No caixa, pesam a repetição das mãos, os braços e os produtos pesados.' },
-  montagem: { metodos: ['strain', 'RULA'], porque: 'No trabalho repetitivo, pesam as mãos, os braços e o pescoço.' },
+  caixa: { metodos: ['strain', 'RULA', 'niosh'], porque: 'No caixa, importam a repetição das mãos, os braços e os produtos pesados.' },
+  montagem: { metodos: ['strain', 'RULA'], porque: 'No trabalho repetitivo, importam as mãos, os braços e o pescoço.' },
   cargas: { metodos: ['niosh', 'REBA', 'OWAS'], porque: 'Com peso, importam o limite da carga e a postura do corpo inteiro.' },
   empe: { metodos: ['REBA', 'strain'], porque: 'Em pé, importam o corpo inteiro e o esforço das mãos.' },
-  dirigir: { metodos: ['RULA', 'tlx'], porque: 'Ao dirigir, pesam pescoço e braços, além da atenção constante.' },
+  dirigir: { metodos: ['RULA', 'tlx'], porque: 'Ao dirigir, importam o pescoço e os braços, além da atenção constante.' },
   limpeza: { metodos: ['REBA', 'OWAS', 'strain'], porque: 'A postura muda muito e há força das mãos.' },
   cuidado: { metodos: ['REBA', 'tlx'], porque: 'O REBA foi criado pensando em trabalhos como o cuidado de pessoas, e a carga mental é alta.' },
 };

@@ -75,7 +75,7 @@ export function avaliar(d) {
   const conta = s => linhas.filter(l => l.sit === s).length, c = [];
   c.push(aberto ? `Risco indicado: entre ${NIVEL[certo]} e ${NIVEL[pior]}, porque faltam respostas.` : `Risco indicado: ${NIVEL[certo]}.`);
   const todos = [...ms.map(([n, m]) => [n, faixa(m), prob[n](m.max)]), ...Object.entries(x).filter(([, r]) => r.prob).map(([k, r]) => [r.nome || k, r.escore, r.prob])], maior = todos.filter(t => t[2] === pior);
-  c.push((aberto ? 'O pior caso vem de: ' : 'Vem de: ') + maior.map(t => t[0] + ' ' + t[1]).join(', ') + '.' + (pesam.length ? ' O que mais pesa na postura: ' + pesam.slice(0, 3).map(k => d.partes[k].toLowerCase()).join(', ') + '.' : ''));
+  c.push((aberto ? 'O pior caso vem de: ' : 'Vem de: ') + maior.map(t => t[0] + ' ' + t[1]).join(', ') + '.' + (pesam.length ? ' Partes do corpo em maior risco: ' + pesam.slice(0, 3).map(k => d.partes[k].toLowerCase()).join(', ') + '.' : ''));
   if (todos.some(t => t[2] < pior)) c.push('Os métodos não concordam entre si, porque olham coisas diferentes. Vale o pior resultado.');
   c.push('NR-17: ' + [['nao', 'não atende em'], ['indicio', 'indício de não atender em'], ['falta', 'falta verificar em']].filter(([s]) => conta(s)).map(([s, t]) => t + ' ' + linhas.filter(l => l.sit === s).map(l => l.item).join(', ')).join('; ') + '.');
   c.push(d.aet ? 'Análise ergonômica do trabalho (AET): quem avaliou decidiu "' + d.aet.toLowerCase() + '".' : certo === 3 || conta('nao') + conta('indicio') >= 3
