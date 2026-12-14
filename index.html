@@ -145,7 +145,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <button id="addFator">Adicionar risco</button>
  <div id="fichaFimBox" hidden><h2>Guardar para a próxima vez</h2><div class="bloco" id="fichaFim"></div></div>
  <div id="aepBox" hidden><h2>AEP e AET no modelo da ergonomista</h2>
- <p class="sec">Gera a AEP ou a AET em Excel e em Word, no formato da ergonomista. A AET sai com a aba do plano de ação. O que o app mediu ou a IA escreveu sai em amarelo, para ela conferir e corrigir. Com a chave da IA guardada (em "Parecer dos agentes de IA", logo abaixo), a Claude escreve os textos; sem a chave, saem só as medidas. Para a IA vão os mesmos dados do parecer: sem fotos, empresa, posto, quem avaliou nem relatos.</p>
+ <p class="sec">Gera a AEP ou a AET em Excel e em Word, no formato da ergonomista. A AET sai com a aba do plano de ação. O que o app mediu ou a IA escreveu sai em amarelo, para ela conferir e corrigir. As fotos entram com o rosto borrado: o momento avaliado e as fotos do posto, na ordem, na coluna "Foto" da análise da atividade (as que sobrarem vão para o registro fotográfico). Com a chave da IA guardada (em "Parecer dos agentes de IA", logo abaixo), a Claude escreve os textos; sem a chave, saem só as medidas. Para a IA vão os mesmos dados do parecer: sem fotos, empresa, posto, quem avaliou nem relatos.</p>
  <p><button id="aepGerar" class="prim">Gerar AEP (Excel e Word)</button> <button id="aetGerar" class="prim">Gerar AET (Excel e Word)</button></p>
  <p class="sec" id="aepTxt" role="status"></p></div>
  <h2>Relatório</h2>
@@ -1037,11 +1037,13 @@ async function gerarAEP(doc = 'AEP') {
   const bs = [$('aepGerar'), $('aetGerar')]; bs.forEach(x => { x.disabled = true; });
   try {
     if (!ident && !medidos.length) throw new Error('comece pela foto ou pelo vídeo.');
+    if (fotos.some(f => f.estado !== 'pronta')) throw new Error('há foto do posto que não terminou. Espere ou remova, na Captura.');
     await calcularJa(); if (!metodos) throw new Error('não foi possível calcular os métodos.');
     const chave = localStorage.getItem(IA_CHAVE) || '', q = quadros[momento ?? atual];
     $('aepTxt').textContent = chave ? 'A IA está escrevendo a ' + doc + ' (um redator e um revisor). Leva de 1 a 3 minutos…' : 'Gerando a ' + doc + ' só com as medidas (não há chave da IA guardada)…';
     const niosh = mais ? metodosExtras().find(([k]) => k === 'niosh') : null;
-    const corpo = { fatos, documento: doc, escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: niosh ? parseFloat(String(niosh[2].escore).replace(',', '.')) || null : null,
+    // As fotos (já com o rosto borrado) vão só para o documento, nunca para a IA.
+    const corpo = { fatos, documento: doc, analise: q ? ident : null, quadro: q ? momento ?? atual : null, fotos: fotos.map(f => ({ id: f.id, legenda: f.legenda })), escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: niosh ? parseFloat(String(niosh[2].escore).replace(',', '.')) || null : null,
       identificacao: { empresa: val.id_empresa || '', setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '', avaliador: val.id_avaliador || '', tipo: area().nome },
       contexto: !chave ? {} : mais ? dadosIA(q) : { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q) } };
     const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json', ...(chave ? { 'x-ia-chave': chave } : {}) }, body: JSON.stringify(corpo) })).json();
@@ -1125,6 +1127,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 20.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 21.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

@@ -182,6 +182,9 @@ const lista = (itens, valores, num = r => r) => itens.map(([r, nome]) => [num(r)
 const pares = v => (v || []).map(([r, x]) => [r, c(x)]);
 const suj = (x, campo) => ({ ...c(x[campo]), sugerido: !!x.sugerido });
 const notas = a => (a.notas_ia?.length ? [['titulo', 'Notas da IA para a ergonomista (apagar antes de entregar)'], ['pares', a.notas_ia.map((t, i) => [String(i + 1), { texto: t, obs: '', sugerido: true }])]] : []);
+// Fotos: a foto i vai na linha i da análise (a ordem segue a das operações; ela confere). As que sobram vão para o registro.
+const foto = (a, i) => (i < (a.fotos || []).length ? { ...c(''), foto: i } : c(''));
+const registro = (a, de) => { const r = (a.fotos || []).map((t, i) => [i, `Foto ${i + 1} – ${t}`]).filter(([i]) => i >= de); return r.length ? [['titulo', 'Registro Fotográfico'], ['fotos', r]] : []; };
 const ferr = x => [c(x), c(x.ref), suj(x, 'estruturas'), suj(x, 'resultado'), suj(x, 'risco')];
 
 export function blocos(a) {
@@ -193,6 +196,7 @@ export function blocos(a) {
     ['titulo', '5-Dados Organizacionais'], ['tabela', ['Item', 'Sim/Não', 'Descrição'], (a.organizacao || []).map(l => l.map(c)), [null, 'L_SIMNAO', null]],
     ['titulo', '6-Aspectos Ambientais (Conforto)'], ['pares', pares(a.ambiente)],
     ['titulo', '7-Análise da Atividade'], ['tabela', ['Descrição da Atividade', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map(x => [c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
+    ...registro(a, 0),
     ['titulo', 'Dados Biomecânicos'], ['tabela', [...POSTURAS, 'Obs'], [[...POSTURAS.map(p => c(pos[p])), c(a.posturas_obs)]], null],
     ['titulo', '8-Amplitudes Articulares Importantes'], ['lista', 'Articulação / Movimento', lista(AMPLITUDES, a.amplitudes)],
     ['nota', 'Faixas conforme a referência técnica da ergonomista (Ideal/Aceitável/Atenção/Alto Risco por articulação). Extensão cervical e lombar não têm tolerância de ângulo.'],
@@ -220,7 +224,8 @@ export function blocosAet(a) {
     ['titulo', '10-Dados Ambientais - Conforto'], ['tabela', ['Agente', 'Conformidade / Resultado', 'Observação'], (a.ambientais || []).map(l => l.map(c)), null],
     ['nota', 'A imagem não mede ruído, luz, temperatura, umidade nem velocidade do ar: valores medidos em campo.'],
     ['titulo', '11-Processo de Trabalho, Produção e Metas'], ['pares', pares(a.processo)],
-    ['titulo', '12-Análise da Atividade'], ['tabela', ['Foto', 'Descrição da Operação', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map(x => [c(''), c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
+    ['titulo', '12-Análise da Atividade'], ['tabela', ['Foto', 'Descrição da Operação', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map((x, i) => [foto(a, i), c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
+    ...registro(a, (a.analise || []).length),
     ['titulo', '13-Dados Biomecânicos'], ['tabela', [...POSTURAS, 'Observação'], [[...POSTURAS.map(p => c(pos[p])), c(a.posturas_obs)]], null],
     ['titulo', '14-Amplitudes Articulares Importantes'], ['lista', 'Articulação / Movimento', lista(AMPLITUDES, a.amplitudes, numeroAet)],
     ['titulo', '15-Ferramentas Aplicadas'], ['tabela', ['Ferramenta', 'Referência', 'Estruturas Corporais', 'Resultados', 'Risco'], (a.ferramentas || []).map(ferr), null],

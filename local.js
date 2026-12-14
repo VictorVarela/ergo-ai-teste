@@ -39,13 +39,20 @@ async function relatorio(id, pedido) {
   return new Response(gerar(pedido, principal, fotos));
 }
 // AEP ou AET no modelo da ergonomista, em Excel e Word. A IA (se houver chave) é chamada daqui; a escuta fica só no documento.
+class FotoSumiu extends Error {}
 const b64 = b => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 export async function aep(p, chave = '', { fetch: f = globalThis.fetch, hoje = new Date().toLocaleDateString('pt-BR') } = {}) {
   const doc = p.documento === 'AET' ? 'AET' : 'AEP', ident = p.identificacao || {};
   let a = doc === 'AET' ? aetInicial(ident, p.fatos || {}, p.niosh_il ?? null, hoje, p.escuta || {}) : aepInicial(ident, p.fatos || {}, p.niosh_il ?? null, hoje), aviso = null;
+  // Fotos (já borradas): o momento avaliado, com os pontos do corpo, e as fotos do posto. Só vão para o documento, nunca para a IA.
+  const legendas = [], imagens = [], foto = async (blob, q, legenda) => { imagens.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), w: q.largura, h: q.altura }); legendas.push(legenda); };
+  const x = p.analise && await obter(p.analise), q = x?.resultado?.quadros[p.quadro];
+  if (q && x.jpegs[p.quadro]) await foto(await comPontos(x.jpegs[p.quadro], q), q, 'Momento avaliado pelo app (com os pontos do corpo)');
+  for (const f of p.fotos || []) { const y = f.id && await obter(f.id); if (!y?.resultado) throw new FotoSumiu(); await foto(y.jpegs[0], y.resultado.quadros[0], String(f.legenda || '').trim() || 'Foto do posto'); }
   if (chave.trim()) { try { a = await escrever(a, p.contexto || {}, chave, { doc, fetch: f }); } catch (e) { aviso = 'sem os textos da IA: ' + e.message; } }
   const nome = doc + ' ' + ([...(ident.posto || ident.setor || 'posto')].filter(ch => /[\p{L}\p{N} _-]/u.test(ch)).join('').slice(0, 60).trim());
-  return { nome, xlsx: b64(xlsx(a)), docx: b64(docx(a)), aviso };
+  a.fotos = legendas;
+  return { nome, xlsx: b64(xlsx(a, imagens)), docx: b64(docx(a, imagens)), aviso };
 }
 export async function fetch(url, o = {}) {
   const u = new URL(url, 'http://x'), [, rota, id, sub, n] = u.pathname.split('/'), metodo = o.method || 'GET', corpo = () => JSON.parse(o.body);
@@ -56,7 +63,7 @@ export async function fetch(url, o = {}) {
   if (rota === 'proxima') { const c = corpo(); return json(proxima(c.fatos, c.pular)); }
   if (rota === 'narracao') return json(extrair(corpo().texto));
   if (rota === 'relatorio') return relatorio(null, corpo());
-  if (rota === 'aep') return json(await aep(corpo(), new Headers(o.headers).get('x-ia-chave') || ''));
+  if (rota === 'aep') { try { return json(await aep(corpo(), new Headers(o.headers).get('x-ia-chave') || '')); } catch (e) { if (e instanceof FotoSumiu) return falha(404, 'Uma das fotos não está mais neste aparelho. Remova e adicione de novo.'); throw e; } }
   if (rota !== 'analises') return falha(404, 'Não encontrado.');
   if (!id) {
     const novo = Date.now().toString(36) + Math.random().toString(36).slice(2, 10), a = { estado: 'fila', progresso: 0, erro: '', resultado: null, jpegs: [], cancelar: false }; mem.set(novo, a);

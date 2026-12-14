@@ -53,8 +53,10 @@ function estilos() {
 }
 // Uma planilha: células por linha, mesclagens, larguras, alturas, painel congelado e validações (listas).
 function planilha() {
-  const linhas = new Map(), alturas = new Map(), mescla = [], valid = new Map();
+  const linhas = new Map(), alturas = new Map(), mescla = [], valid = new Map(), imgs = [];
   return {
+    imgs,
+    imagem(l, cc, i, w, h) { imgs.push({ l, cc, i, w, h }); this.altura(l, Math.round(h * 0.75) + 6); },
     cel(l, cc, texto, st) { if (!linhas.has(l)) linhas.set(l, new Map()); linhas.get(l).set(cc, { texto, st }); },
     altura(l, h) { alturas.set(l, Math.max(alturas.get(l) || 0, h)); },
     mesclar(l, c1, c2) { mescla.push(`${col(c1 - 1)}${l}:${col(c2 - 1)}${l}`); },
@@ -73,14 +75,16 @@ function planilha() {
         + `<sheetData>${rows}</sheetData>`
         + (mescla.length ? `<mergeCells count="${mescla.length}">${mescla.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '')
         + (valid.size ? `<dataValidations count="${valid.size}">${[...valid].map(([n, refs]) => `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${refs.join(' ')}"><formula1>${n}</formula1></dataValidation>`).join('')}</dataValidations>` : '')
-        + '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>' + `<pageSetup paperSize="9" orientation="${deitada ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+        + '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>' + `<pageSetup paperSize="9" orientation="${deitada ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/>${imgs.length ? '<drawing r:id="rId1"/>' : ''}</worksheet>`;
     },
   };
 }
 // Altura aproximada para o texto quebrado caber (o Excel não recalcula ao abrir).
 const linhasDe = (t, larg) => String(t || '').split('\n').reduce((n, x) => n + Math.max(1, Math.ceil(x.length / Math.max(larg * 1.1, 1))), 0);
 
-export function xlsx(a) {
+// imagens: [{ jpeg: Uint8Array, w, h }] na ordem de a.fotos (já com o rosto borrado).
+const escala = (w, h, maxW, maxH) => { const f = Math.min(maxW / w, maxH / h, 1); return [Math.max(1, Math.round(w * f)), Math.max(1, Math.round(h * f))]; };
+export function xlsx(a, imagens = []) {
   const st = estilos(), ws = planilha(), LARG = [44, 60, 22, 40, 14, 14], aba = nomeAba(a.aba || 'AEP');
   const base = { borda: true, quebra: true };
   let linha = 1;
@@ -88,6 +92,7 @@ export function xlsx(a) {
     ws.cel(linha, cc, campo.texto, st.de({ ...base, negrito, fundo: campo.sugerido ? AMARELO : null }));
     if (lista) ws.validar(lista, `${col(cc - 1)}${linha}`);
     ws.altura(linha, 15 * linhasDe(campo.texto, larg));
+    const im = imagens[campo.foto]; if (campo.foto != null && im) ws.imagem(linha, cc, campo.foto, ...escala(im.w, im.h, 300, 240));
   };
   const cabecalho = nomes => { nomes.forEach((n, i) => ws.cel(linha, i + 1, n, st.de({ negrito: true, cor: 'FFFFFF', fundo: ROXO, quebra: true }))); ws.altura(linha, 15 * Math.max(...nomes.map((n, i) => linhasDe(n, LARG[i])))); linha++; };
   for (const [tipo, ...r] of blocos(a)) {
@@ -110,6 +115,8 @@ export function xlsx(a) {
     } else if (tipo === 'tabela') {
       const [nomes, lns, cols] = r; cabecalho(nomes);
       for (const ln of lns.length ? lns : [nomes.map(() => c(''))]) { ln.forEach((campo, i) => escreve(i + 1, campo, { lista: cols?.[i] })); linha++; }
+    } else if (tipo === 'fotos') {
+      for (const [i, legenda] of r[0]) { ws.cel(linha++, 1, legenda, st.de({ italico: true, cor: CINZA })); const im = imagens[i]; if (im) ws.imagem(linha, 1, i, ...escala(im.w, im.h, 480, 360)); linha++; }
     }
   }
   const abas = [[aba, ws.xml({ larguras: LARG, congelar: [0, 2] })]];
@@ -131,6 +138,17 @@ export function xlsx(a) {
     ...abas.map(([, x], i) => [`xl/worksheets/sheet${i + 1}.xml`, x]),
     ['xl/styles.xml', st.xml()],
   ];
+  if (ws.imgs.length) {
+    const usadas = [...new Set(ws.imgs.map(m => m.i))], EMU = 9525;
+    const ancora = (m, k) => `<xdr:oneCellAnchor><xdr:from><xdr:col>${m.cc - 1}</xdr:col><xdr:colOff>${2 * EMU}</xdr:colOff><xdr:row>${m.l - 1}</xdr:row><xdr:rowOff>${2 * EMU}</xdr:rowOff></xdr:from><xdr:ext cx="${m.w * EMU}" cy="${m.h * EMU}"/>`
+      + `<xdr:pic><xdr:nvPicPr><xdr:cNvPr id="${k + 2}" name="Foto ${m.i + 1}"/><xdr:cNvPicPr><a:picLocks noChangeAspect="1"/></xdr:cNvPicPr></xdr:nvPicPr><xdr:blipFill><a:blip r:embed="rId${usadas.indexOf(m.i) + 1}"/><a:stretch><a:fillRect/></a:stretch></xdr:blipFill>`
+      + `<xdr:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${m.w * EMU}" cy="${m.h * EMU}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></xdr:spPr></xdr:pic><xdr:clientData/></xdr:oneCellAnchor>`;
+    arqs[0][1] = arqs[0][1].replace('<Default Extension="xml"', '<Default Extension="jpeg" ContentType="image/jpeg"/><Default Extension="xml"').replace('</Types>', '<Override PartName="/xl/drawings/drawing1.xml" ContentType="application/vnd.openxmlformats-officedocument.drawing+xml"/></Types>');
+    arqs.push(['xl/worksheets/_rels/sheet1.xml.rels', XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/drawing" Target="../drawings/drawing1.xml"/></Relationships>'],
+      ['xl/drawings/drawing1.xml', XML + `<xdr:wsDr xmlns:xdr="http://schemas.openxmlformats.org/drawingml/2006/spreadsheetDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">${ws.imgs.map(ancora).join('')}</xdr:wsDr>`],
+      ['xl/drawings/_rels/drawing1.xml.rels', XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' + usadas.map((i, k) => `<Relationship Id="rId${k + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="../media/image${i + 1}.jpeg"/>`).join('') + '</Relationships>'],
+      ...usadas.map(i => [`xl/media/image${i + 1}.jpeg`, imagens[i].jpeg]));
+  }
   return zip(arqs);
 }
 function abaPlano(a, st) {
@@ -154,19 +172,27 @@ function run(campo, { negrito = false, italico = false, vazio = A_PREENCHER, tam
   return String(t).split('\n').map((x, i) => `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ''}${i ? '<w:br/>' : ''}<w:t xml:space="preserve">${esc(x)}</w:t></w:r>`).join('');
 }
 const par = (corpo, pPr = '') => `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ''}${corpo}</w:p>`;
-function tabela(nomes, linhas, { preencher = [], largura = A4.w - 2 * MARGEM, tam = null } = {}) {
+function tabela(nomes, linhas, { preencher = [], largura = A4.w - 2 * MARGEM, tam = null, figura = () => '' } = {}) {
   const w = Math.floor(largura / nomes.length), cel = x => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr>${par(x)}</w:tc>`;
   const borda = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(l => `<w:${l} w:val="single" w:sz="4" w:space="0" w:color="auto"/>`).join('');
   const cab = `<w:tr><w:trPr><w:tblHeader/></w:trPr>${nomes.map(n => cel(run(c(n), { negrito: true, vazio: '', tam }))).join('')}</w:tr>`;
-  const corpo = (linhas.length ? linhas : [nomes.map(() => c(''))]).map(ln => `<w:tr>${ln.map((campo, i) => cel(run(campo, { vazio: preencher.includes(i) ? A_PREENCHER : '', tam }))).join('')}</w:tr>`).join('');
+  const corpo = (linhas.length ? linhas : [nomes.map(() => c(''))]).map(ln => `<w:tr>${ln.map((campo, i) => cel(run(campo, { vazio: preencher.includes(i) ? A_PREENCHER : '', tam }) + (campo.foto != null ? figura(campo.foto, w / 567) : ''))).join('')}</w:tr>`).join('');
   return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${borda}</w:tblBorders><w:tblLook w:val="04A0"/></w:tblPr><w:tblGrid>${nomes.map(() => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${cab}${corpo}</w:tbl>`;
 }
 const secao = (deitada, margem = MARGEM) => (deitada
   ? `<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="${A4.h}" w:h="${A4.w}" w:orient="landscape"/><w:pgMar w:top="${MARGEM}" w:right="${margem}" w:bottom="${MARGEM}" w:left="${margem}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>`
   : `<w:sectPr><w:pgSz w:w="${A4.w}" w:h="${A4.h}"/><w:pgMar w:top="${MARGEM}" w:right="${MARGEM}" w:bottom="${MARGEM}" w:left="${MARGEM}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>`);
 
-export function docx(a) {
-  const corpo = [];
+export function docx(a, imagens = []) {
+  const corpo = [], usadas = [];
+  // Foto embutida no texto, com a largura em cm (cabe também na altura dada).
+  const figura = (i, cmW, cmH = cmW * 0.75) => {
+    const im = imagens[i]; if (!im) return '';
+    const f = Math.min(cmW / im.w, cmH / im.h), cx = Math.round(im.w * f * 360000), cy = Math.round(im.h * f * 360000), n = usadas.push(i);
+    return `<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${n}" name="Foto ${i + 1}"/><wp:cNvGraphicFramePr><a:graphicFrameLocks xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" noChangeAspect="1"/></wp:cNvGraphicFramePr>`
+      + `<a:graphic xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main"><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:nvPicPr><pic:cNvPr id="${n}" name="foto${i + 1}.jpeg"/><pic:cNvPicPr/></pic:nvPicPr>`
+      + `<pic:blipFill><a:blip r:embed="rIdF${n}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  };
   for (const [tipo, ...r] of blocos(a)) {
     if (tipo === 'capa') corpo.push(par(run(c(r[0]), { vazio: '' }), '<w:pStyle w:val="Title"/>'), par(run({ texto: AVISO, sugerido: true }, { italico: true })));
     else if (tipo === 'titulo') corpo.push(par(run(c(r[0]), { vazio: '' }), '<w:pStyle w:val="Heading2"/>'));
@@ -174,7 +200,8 @@ export function docx(a) {
     else if (tipo === 'pares') corpo.push(tabela(['Campo', 'Valor'], r[0].map(([rot, v]) => [{ ...c(rot), sugerido: false }, v]), { preencher: [1] }), par(''));
     else if (tipo === 'texto') corpo.push(par(run(r[0])));
     else if (tipo === 'lista') corpo.push(tabela([r[0], 'Situação', 'Observação'], r[1].map(([rot, v]) => [c(rot), v, { texto: v.obs, obs: '', sugerido: v.sugerido && !!v.obs }]), { preencher: [1] }), par(''));
-    else if (tipo === 'tabela') corpo.push(tabela(r[0], r[1]), par(''));
+    else if (tipo === 'tabela') corpo.push(tabela(r[0], r[1], { figura: (i, cm) => figura(i, cm - 0.4, 6) }), par(''));
+    else if (tipo === 'fotos') for (const [i, legenda] of r[0]) corpo.push(...(imagens[i] ? [par(figura(i, 12, 9))] : []), par(run(c(legenda), { italico: true, vazio: '' })));
   }
   let fim = secao(false);
   if (a.doc === 'AET') {
@@ -184,13 +211,14 @@ export function docx(a) {
       tabela(cols, planoDeAcao(a).map(ln => cols.map(n => c(ln[n]))), { largura: A4.h - 2 * margem, tam: 8 }), par(''));
     fim = secao(true, margem);
   }
-  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
   const estilo = (id, nome, tam, extra = '') => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nome}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/>${extra}</w:pPr><w:rPr><w:b/><w:color w:val="${ROXO}"/><w:sz w:val="${tam * 2}"/></w:rPr></w:style>`;
   return zip([
-    ['[Content_Types].xml', XML + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+    ['[Content_Types].xml', XML + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="jpeg" ContentType="image/jpeg"/>'
       + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
     ['_rels/.rels', XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
-    ['word/_rels/document.xml.rels', XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['word/_rels/document.xml.rels', XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>' + usadas.map((i, k) => `<Relationship Id="rIdF${k + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/image" Target="media/foto${k + 1}.jpeg"/>`).join('') + '</Relationships>'],
+    ...usadas.map((i, k) => [`word/media/foto${k + 1}.jpeg`, imagens[i].jpeg]),
     ['word/styles.xml', XML + `<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80"/></w:pPr></w:pPrDefault></w:docDefaults>`
       + '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'
       + estilo('Title', 'Title', 20) + estilo('Heading2', 'heading 2', 13, '<w:outlineLvl w:val="1"/>') + '</w:styles>'],
