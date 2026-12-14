@@ -144,6 +144,10 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <div id="fatores"></div>
  <button id="addFator">Adicionar risco</button>
  <div id="fichaFimBox" hidden><h2>Guardar para a próxima vez</h2><div class="bloco" id="fichaFim"></div></div>
+ <div id="aepBox" hidden><h2>AEP no modelo da ergonomista</h2>
+ <p class="sec">Gera a AEP em Excel e em Word, no formato da ergonomista. O que o app mediu ou a IA escreveu sai em amarelo, para ela conferir e corrigir. Com a chave da IA guardada (em "Parecer dos agentes de IA", logo abaixo), a Claude escreve os textos; sem a chave, saem só as medidas. Para a IA vão os mesmos dados do parecer: sem fotos, empresa, posto, quem avaliou nem relatos.</p>
+ <button id="aepGerar" class="prim">Gerar AEP (Excel e Word)</button>
+ <p class="sec" id="aepTxt" role="status"></p></div>
  <h2>Relatório</h2>
  <p class="sec">O PDF traz a avaliação, a NR-17 e tudo o que você preencheu. Sai marcado como "Teste, sem validade".</p>
  <div id="iaBox" hidden><h3>Parecer dos agentes de IA</h3>
@@ -1013,6 +1017,39 @@ $('iaGuardar').onclick = () => {
 };
 $('iaApagar').onclick = () => { localStorage.removeItem(IA_CHAVE); $('iaTxt').textContent = 'Chave apagada deste aparelho.'; iaPintar(); };
 iaPintar();
+// No PC, carrega os mesmos módulos do app do celular (outros métodos, avaliação da NR-17 e parecer da IA).
+async function carregarMais() {
+  if (mais || olhar) return;
+  try {
+    const [e, x, p, i] = await Promise.all(['explicar', 'extras', 'parecer', 'ia'].map(n => import('/mod/' + n + '.js')));
+    mais = { ...e, EXTRAS: x.EXTRAS, INDICADOS: x.INDICADOS, avaliar: p.avaliar, pedirParecer: i.pedirParecer };
+    iaPintar(); if (metodos) pintarResExtras?.(); tela(telaAtual);
+  } catch (e) { console.warn('Módulos extras não carregaram:', e); }
+}
+// ---------- AEP no modelo da ergonomista (só no PC: precisa do servidor) ----------
+const urlsAep = [];
+async function gerarAEP() {
+  const b = $('aepGerar'); b.disabled = true;
+  try {
+    if (!ident && !medidos.length) throw new Error('comece pela foto ou pelo vídeo.');
+    await calcularJa(); if (!metodos) throw new Error('não foi possível calcular os métodos.');
+    const chave = localStorage.getItem(IA_CHAVE) || '', q = quadros[momento ?? atual];
+    $('aepTxt').textContent = chave ? 'A IA está escrevendo a AEP (um redator e um revisor). Leva de 1 a 3 minutos…' : 'Gerando a AEP só com as medidas (não há chave da IA guardada)…';
+    const niosh = mais ? metodosExtras().find(([k]) => k === 'niosh') : null;
+    const corpo = { fatos, niosh_il: niosh ? parseFloat(String(niosh[2].escore).replace(',', '.')) || null : null,
+      identificacao: { empresa: val.id_empresa || '', setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '', avaliador: val.id_avaliador || '', tipo: area().nome },
+      contexto: !chave ? {} : mais ? dadosIA(q) : { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q) } };
+    const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json', ...(chave ? { 'x-ia-chave': chave } : {}) }, body: JSON.stringify(corpo) })).json();
+    urlsAep.splice(0).forEach(u => URL.revokeObjectURL(u));
+    const link = (b64, tipo, ext, txt) => { const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: tipo })); urlsAep.push(u); return no('a', { href: u, download: r.nome + ext, className: 'arq prim', textContent: txt }); };
+    $('aepTxt').replaceChildren(r.aviso ? 'AEP pronta, ' + r.aviso : 'AEP pronta.' + (chave ? ' Os textos da IA estão em amarelo.' : ''),
+      link(r.xlsx, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xlsx', 'Baixar Excel'),
+      link(r.docx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx', 'Baixar Word'));
+  } catch (e) { $('aepTxt').textContent = 'Não deu certo: ' + e.message; }
+  finally { b.disabled = false; }
+}
+$('aepBox').hidden = !!olhar; $('aepGerar').onclick = gerarAEP;
+carregarMais();
 let pdfUrl = null;
 async function baixarPdf() {
   const b = $('pdf'); b.disabled = true; $('pdfTxt').textContent = 'Gerando…';
@@ -1072,6 +1109,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 14.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 15.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
