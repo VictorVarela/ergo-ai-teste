@@ -517,6 +517,7 @@ function pintarCamposExtras() {
   $('maisBox').hidden = false;
   $('mais').replaceChildren(...ks.map(k => {
     const x = mais.EXTRAS[k], d = no('details', { className: 'bloco' }, no('summary', {}, x.titulo + (ind.includes(k) ? ' (indicado)' : '')), no('p', { className: 'ajuda' }, x.serve));
+    if (x.info || x.ref) d.append(no('details', { className: 'info' }, no('summary', {}, 'Como funciona e referência'), ...(x.info ? [no('p', { className: 'ajuda' }, x.info)] : []), ...(x.ref ? [no('p', { className: 'ajuda' }, 'Referência: ' + x.ref)] : [])));
     const mudou = () => { pintarResExtras(); if (metodos) pintarMetodos(); agendarSalvar(); };
     for (const c of x.campos) if (c.marca) {
       const ch = no('input', { type: 'checkbox', checked: val['x_' + k + '_' + c.id] === 'sim', onchange: () => { val['x_' + k + '_' + c.id] = ch.checked ? 'sim' : ''; mudou(); } });
@@ -1049,17 +1050,17 @@ const nomeOp = n => ($('opNome').value.trim() || 'Operação ' + n);
 // Índice do NIOSH para o documento; "acima do limite" (uma condição passa do limite do método) vai como 100.
 function nioshAtual() { if (!mais) return null; const r = resExtra('niosh'); return r.valor == null ? null : isFinite(r.valor) ? r.valor : 100; }
 // ---------- Ferramentas que a ergonomista quer no documento ----------
-const ESTRUTURAS = { niosh: 'Coluna lombar', strain: 'Mãos e punhos', rosa: 'Pescoço, ombros, costas, mãos e punhos' };
-const ROT_ESCORE = { niosh: 'Índice de levantamento ', strain: 'Índice ', rosa: 'Pontuação ' };
 function ferramentasPossiveis() {
   const l = Object.keys(metodos || {}).filter(n => n !== 'OWAS').map(n => ({ nome: n, k: n, status: () => 'Pontuação ' + escore(metodos[n]) }));
-  if (mais) for (const [k, x] of Object.entries(mais.EXTRAS)) if (k !== 'tlx') l.push({ nome: x.nome, k, extra: true, status: () => { const r = resExtra(k); return r.escore != null ? (ROT_ESCORE[k] || '') + r.escore : r.fora ? 'Não se aplica a esta tarefa' : 'Incompleto: faltam ' + (r.faltam || []).join(', '); } });
+  if (mais) for (const [k, x] of Object.entries(mais.EXTRAS)) if (k !== 'tlx') l.push({ nome: x.nome, k, extra: true, status: () => { const r = resExtra(k); return r.escore != null ? (x.rotuloEscore || '') + r.escore : r.fora ? 'Não se aplica a esta tarefa' : 'Incompleto: faltam ' + (r.faltam || []).join(', '); } });
   return l;
 }
 function ferrMarcada(f) {
   const v = val['fe_' + f.nome]; if (v === '1' || v === '0') return v === '1';
   const ind = (indicados()?.metodos || []).filter(k => k !== 'OWAS'), comecou = f.extra && Object.values(dadosExtra(f.k)).some(Boolean);
-  if (ind.length || ferramentasPossiveis().some(x => x.extra && Object.values(dadosExtra(x.k)).some(Boolean))) return ind.includes(f.k) || comecou;
+  // Ferramenta da lista de "Outros métodos" só vem marcada se ela começou a preencher (ou se está indicada e já tem resultado).
+  if (f.extra) return comecou || (ind.includes(f.k) && resExtra(f.k).escore != null);
+  if (ind.length) return ind.includes(f.k);
   return f.nome === 'REBA'; // sem indicação: ela usa mais o REBA
 }
 function montarFerr() {
@@ -1072,7 +1073,7 @@ function escolhaAtual() {
   const l = ferramentasPossiveis(); if (!l.length) return {};
   const marc = l.filter(ferrMarcada);
   return { escolhidas: marc.map(f => f.nome), outras: marc.filter(f => f.extra).map(f => { const r = resExtra(f.k);
-    return { texto: f.nome, resultado: r.escore != null ? f.status() + ': ' + r.leitura + '.' : f.status() + '.', risco: r.escore != null ? ({ 1: 'Baixo', 2: 'Moderado', 3: 'Alto' }[r.prob] || '') : '', estruturas: ESTRUTURAS[f.k] || '' }; }) };
+    return { texto: f.nome, resultado: r.escore != null ? f.status() + ': ' + r.leitura + '.' : f.status() + '.', risco: r.escore != null ? ({ 1: 'Baixo', 2: 'Moderado', 3: 'Alto' }[r.prob] || '') : '', estruturas: mais.EXTRAS[f.k].estruturas || '' }; }) };
 }
 // A operação em avaliação agora, se já tem medida (imagem ou ângulos). Com calcular, devolve com o resumo dos escores.
 function opAtual(calcular = false) {
@@ -1197,6 +1198,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 23.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 24.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

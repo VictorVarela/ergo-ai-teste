@@ -138,6 +138,11 @@ const REF_FERRAMENTAS = {
   NIOSH: 'Waters, T. R. et al. (1993). Revised NIOSH equation for the design and evaluation of manual lifting tasks. Ergonomics, 36(7):749-776.',
   ROSA: 'Sonne, M.; Villalta, D. L.; Andrews, D. M. (2012). Development and evaluation of an office ergonomic checklist: ROSA. Applied Ergonomics, 43(1):98-108.',
   'Strain Index': 'Moore, J. S.; Garg, A. (1995). The Strain Index. American Industrial Hygiene Association Journal, 56(5):443-458.',
+  'Suzanne Rodgers': 'Rodgers, S. H. (1992). A functional job evaluation technique. Occupational Medicine: State of the Art Reviews, 7(4):679-711.',
+  'KIM': 'BAuA; LASI (2001). Key Indicator Method (KIM) para movimentação manual de cargas e para empurrar e puxar. Bundesanstalt für Arbeitsschutz und Arbeitsmedizin.',
+  'Liberty Mutual': 'Snook, S. H.; Ciriello, V. M. (1991). The design of manual handling tasks: revised tables of maximum acceptable weights and forces. Ergonomics, 34(9):1197-1213. ISO 11228-2:2007.',
+  'OCRA': 'Colombini, D.; Occhipinti, E. et al. Método OCRA para análise e a prevenção do risco por movimentos repetitivos. São Paulo: LTr, 2008; atualização do Checklist OCRA, EPM, 2013.',
+  'ERGOS': 'ENSIDESA (1989). La valoración de la Carga Mental según el método ERGOS. Empresa Nacional de Siderurgia.',
   'NASA-TLX': 'Hart, S. G.; Staveland, L. E. (1988). Development of NASA-TLX. Advances in Psychology, 52:139-183.',
 };
 export function numeroAet(rotulo) { const m = rotulo.match(/^(\d+)\./); return m ? (NUM_AET[m[1]] || m[1]) + rotulo.slice(m[1].length) : rotulo; }

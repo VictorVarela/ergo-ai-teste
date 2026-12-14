@@ -145,21 +145,32 @@ function rosa(v) {
   };
 }
 
+import { NOVAS } from './ferramentas.js';
+
 export const EXTRAS = {
-  rosa: { nome: 'ROSA', titulo: 'ROSA: posto com computador', serve: 'Avalia a cadeira, a tela, o telefone, o mouse e o teclado.', campos: ROSA, calcular: rosa },
-  niosh: { nome: 'NIOSH', titulo: 'NIOSH: levantar peso', serve: 'Diz qual peso é recomendado nas condições da tarefa.', campos: NIOSH_CAMPOS, calcular: niosh },
-  strain: { nome: 'Strain Index', titulo: 'Strain Index: mãos e punhos', serve: 'Mede o risco de lesão por força e repetição das mãos.', campos: JSI, calcular: strain },
-  tlx: { nome: 'NASA-TLX', titulo: 'NASA-TLX: carga mental', serve: 'Quem responde é a pessoa que faz o trabalho, sem dizer o nome.', campos: TLX, calcular: tlx },
+  rosa: { nome: 'ROSA', titulo: 'ROSA: posto com computador', serve: 'Avalia a cadeira, a tela, o telefone, o mouse e o teclado.', campos: ROSA, calcular: rosa, estruturas: 'Pescoço, ombros, costas, mãos e punhos', rotuloEscore: 'Pontuação ',
+    ref: 'Sonne, M.; Villalta, D. L.; Andrews, D. M. (2012). Development and evaluation of an office ergonomic checklist: ROSA – Rapid Office Strain Assessment. Applied Ergonomics, 43(1):98-108.',
+    info: 'Três notas: cadeira; tela e telefone; mouse e teclado. Vale a maior, de 1 a 10. Até 4: risco baixo. 5 ou mais: é preciso agir.' },
+  niosh: { nome: 'NIOSH', titulo: 'NIOSH: levantar peso', serve: 'Diz qual peso é recomendado nas condições da tarefa.', campos: NIOSH_CAMPOS, calcular: niosh, estruturas: 'Coluna lombar', rotuloEscore: 'Índice de levantamento ',
+    ref: 'Waters, T. R.; Putz-Anderson, V.; Garg, A.; Fine, L. J. (1993). Revised NIOSH equation for the design and evaluation of manual lifting tasks. Ergonomics, 36(7):749-776.',
+    info: 'Limite de peso recomendado = 23 kg × fatores de distância, altura, percurso, giro, frequência e pega. Índice de levantamento = peso ÷ limite. Até 1: aceitável. De 1 a 3: risco aumentado. Acima de 3: alto.' },
+  strain: { nome: 'Moore & Garg (Strain Index)', titulo: 'Moore & Garg (Strain Index): mãos e punhos', serve: 'Mede o risco de lesão por força e repetição das mãos.', campos: JSI, calcular: strain, estruturas: 'Mãos e punhos', rotuloEscore: 'Índice ',
+    ref: 'Moore, J. S.; Garg, A. (1995). The Strain Index: a proposed method to analyze jobs for risk of distal upper extremity disorders. American Industrial Hygiene Association Journal, 56(5):443-458.',
+    info: 'Multiplica seis fatores: força, tempo de esforço, esforços por minuto, postura do punho, velocidade e horas por dia. Até 3: provavelmente seguro. De 3 a 7: risco aumentado. 7 ou mais: provavelmente perigoso.' },
+  tlx: { nome: 'NASA-TLX', titulo: 'NASA-TLX: carga mental', serve: 'Quem responde é a pessoa que faz o trabalho, sem dizer o nome.', campos: TLX, calcular: tlx,
+    ref: 'Hart, S. G.; Staveland, L. E. (1988). Development of NASA-TLX (Task Load Index). Advances in Psychology, 52:139-183.',
+    info: 'Média de seis notas de 0 a 100. Não tem corte oficial entre baixo e alto: serve para comparar tarefas.' },
+  ...NOVAS,
 };
 // Métodos indicados por tipo de trabalho, do mais para o menos importante. Proposta a conferir pelo ergonomista.
 export const INDICADOS = {
-  escritorio: { metodos: ['rosa', 'tlx', 'strain'], porque: 'No computador, importam o posto inteiro, a carga mental e o uso das mãos.' },
-  tele: { metodos: ['rosa', 'tlx', 'strain'], porque: 'No atendimento, importam o posto, a pressão e a atenção, e o uso das mãos.' },
-  caixa: { metodos: ['strain', 'RULA', 'niosh'], porque: 'No caixa, importam a repetição das mãos, os braços e os produtos pesados.' },
-  montagem: { metodos: ['strain', 'RULA'], porque: 'No trabalho repetitivo, importam as mãos, os braços e o pescoço.' },
-  cargas: { metodos: ['niosh', 'REBA', 'OWAS'], porque: 'Com peso, importam o limite da carga e a postura do corpo inteiro.' },
-  empe: { metodos: ['REBA', 'strain'], porque: 'Em pé, importam o corpo inteiro e o esforço das mãos.' },
-  dirigir: { metodos: ['RULA', 'tlx'], porque: 'Ao dirigir, importam o pescoço e os braços, além da atenção constante.' },
-  limpeza: { metodos: ['REBA', 'OWAS', 'strain'], porque: 'A postura muda muito e há força das mãos.' },
-  cuidado: { metodos: ['REBA', 'tlx'], porque: 'O REBA foi criado pensando em trabalhos como o cuidado de pessoas, e a carga mental é alta.' },
+  escritorio: { metodos: ['rosa', 'ergos', 'tlx', 'strain'], porque: 'No computador, importam o posto inteiro, a carga mental e o uso das mãos.' },
+  tele: { metodos: ['rosa', 'ergos', 'tlx', 'strain'], porque: 'No atendimento, importam o posto, a pressão e a atenção, e o uso das mãos.' },
+  caixa: { metodos: ['ocra', 'strain', 'rodgers', 'niosh'], porque: 'No caixa, importam a repetição das mãos, os braços e os produtos pesados.' },
+  montagem: { metodos: ['ocra', 'rodgers', 'strain'], porque: 'No trabalho repetitivo, importam as mãos, os braços e o pescoço.' },
+  cargas: { metodos: ['niosh', 'kim_lhc', 'REBA', 'kim_pp'], porque: 'Com peso, importam o limite da carga e a postura do corpo inteiro.' },
+  empe: { metodos: ['REBA', 'rodgers', 'strain'], porque: 'Em pé, importam o corpo inteiro e o esforço das mãos.' },
+  dirigir: { metodos: ['rodgers', 'REBA', 'ergos'], porque: 'Ao dirigir, importam o pescoço e os braços, além da atenção constante.' },
+  limpeza: { metodos: ['REBA', 'rodgers', 'kim_pp'], porque: 'A postura muda muito e há força das mãos.' },
+  cuidado: { metodos: ['REBA', 'kim_pp', 'ergos'], porque: 'O REBA foi criado pensando em trabalhos como o cuidado de pessoas, e a carga mental é alta.' },
 };
