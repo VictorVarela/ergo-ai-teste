@@ -2,7 +2,7 @@
 // Nenhuma imagem ou resposta sai do aparelho.
 import { CADASTRO, CAMPOS } from './dados.js';
 import { gerar } from './pdf.js';
-import { aepInicial, aetInicial, escrever } from './aep.js';
+import { aepInicial, aetInicial, aplicarOperacoes, escrever } from './aep.js';
 import { docx, xlsx } from './arquivos.js';
 import { calcular, extrair, proxima } from './regras.js';
 import { Aviso, analisar, comPontos } from './visao.js';
@@ -46,8 +46,15 @@ export async function aep(p, chave = '', { fetch: f = globalThis.fetch, hoje = n
   let a = doc === 'AET' ? aetInicial(ident, p.fatos || {}, p.niosh_il ?? null, hoje, p.escuta || {}) : aepInicial(ident, p.fatos || {}, p.niosh_il ?? null, hoje), aviso = null;
   // Fotos (já borradas): o momento avaliado, com os pontos do corpo, e as fotos do posto. Só vão para o documento, nunca para a IA.
   const legendas = [], imagens = [], foto = async (blob, q, legenda) => { imagens.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), w: q.largura, h: q.altura }); legendas.push(legenda); };
-  const x = p.analise && await obter(p.analise), q = x?.resultado?.quadros[p.quadro];
-  if (q && x.jpegs[p.quadro]) await foto(await comPontos(x.jpegs[p.quadro], q), q, 'Momento avaliado pelo app (com os pontos do corpo)');
+  const momento = async (id, n, legenda) => {
+    const x = id && await obter(id), q = x?.resultado?.quadros[n]; if (!q || !x.jpegs[n]) return null;
+    await foto(await comPontos(x.jpegs[n], q), q, legenda); return imagens.length - 1;
+  };
+  // Duas ou mais operações: cada uma vira uma linha da análise, com a foto e as ferramentas dela.
+  if ((p.operacoes || []).length >= 2) {
+    const ops = []; for (const [i, o] of p.operacoes.entries()) ops.push({ nome: o.nome, fatos: o.fatos || {}, niosh_il: o.niosh_il ?? null, foto: await momento(o.analise, o.quadro, `Op. ${i + 1} – ${String(o.nome || '').trim() || 'Operação ' + (i + 1)} (com os pontos do corpo)`) });
+    a = aplicarOperacoes(a, ops);
+  } else await momento(p.analise, p.quadro, 'Momento avaliado pelo app (com os pontos do corpo)');
   for (const f of p.fotos || []) { const y = f.id && await obter(f.id); if (!y?.resultado) throw new FotoSumiu(); await foto(y.jpegs[0], y.resultado.quadros[0], String(f.legenda || '').trim() || 'Foto do posto'); }
   if (chave.trim()) { try { a = await escrever(a, p.contexto || {}, chave, { doc, fetch: f }); } catch (e) { aviso = 'sem os textos da IA: ' + e.message; } }
   const nome = doc + ' ' + ([...(ident.posto || ident.setor || 'posto')].filter(ch => /[\p{L}\p{N} _-]/u.test(ch)).join('').slice(0, 60).trim());

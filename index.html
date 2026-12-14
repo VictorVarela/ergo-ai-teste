@@ -11,6 +11,7 @@ header img{height:44px;display:block}
 main{max-width:720px;margin:0 auto;padding:20px 16px 48px}
 h1{font-size:28px;line-height:1.1;margin:0 0 8px;text-wrap:balance}h2{font-size:20px;margin:28px 0 8px;color:var(--roxo)}
 p{margin:0 0 12px}.sec{color:var(--sec);font-size:15px}
+.opItem{border-bottom:1px solid #E4E2EC;padding:6px 0}.opItem:last-child{border:0}
 .aviso{background:#FFF4D6;color:#5C3D00;border-radius:12px;padding:12px 14px;font-size:15px;margin:12px 0}
 .erro{background:#FDECEC;color:#8A1B1B}
 button,select,.arq{font:inherit;min-height:48px;border-radius:12px}
@@ -84,6 +85,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
   <p class="ajuda">O iPhone grava um vídeo curto; só a fala é usada.</p>
  </div>
  <p class="sec" id="falaTxt" role="status"></p>
+ <div id="opAviso" class="aviso" role="status" hidden></div>
  <div id="escolha">
   <label class="arq prim">Filmar ou fotografar agora<input id="cam" type="file" accept="image/*,video/*" capture="environment"></label>
   <label class="arq">Escolher da galeria<input id="gal" type="file" accept="image/*,video/*"></label>
@@ -122,7 +124,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <div id="vistoBox" hidden><h2>Respondido pela imagem</h2><p class="ajuda">O app respondeu olhando a pose. É uma estimativa e pode errar: mude o que estiver errado.</p><div class="bloco" id="visto"></div></div>
  <div id="frLembra" hidden><button id="frIr">Adicionar foto de frente</button><p class="ajuda">O app consegue responder mais perguntas com ela.</p></div>
  <h2>Perguntas</h2>
- <p class="sec">Responda sobre a tarefa que aparece na imagem. Para outra tarefa, faça outra avaliação.</p>
+ <p class="sec">Responda sobre a tarefa que aparece na imagem. Para outra operação do mesmo posto, guarde esta em "Operações do posto", nos Resultados, e avalie a próxima.</p>
  <div class="bloco" id="perg" tabindex="-1" aria-live="polite"></div>
  <details class="bloco"><summary>Ver ou mudar todas as respostas</summary><div id="fatos"></div></details>
  <div id="maisBox" hidden><h2>Outros métodos</h2><p class="sec">Preencha os que combinam com o trabalho. Os indicados vêm primeiro.</p><div id="mais"></div></div>
@@ -144,6 +146,13 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <div id="fatores"></div>
  <button id="addFator">Adicionar risco</button>
  <div id="fichaFimBox" hidden><h2>Guardar para a próxima vez</h2><div class="bloco" id="fichaFim"></div></div>
+ <h2>Operações do posto</h2>
+ <p class="sec">Para medir outra operação do mesmo posto, com outra foto ou outro vídeo, guarde esta e avalie a próxima. A identificação, a verificação NR-17, a escuta e as fotos do posto continuam. Na AEP e na AET, cada operação vira uma linha da análise da atividade, com a foto, as medidas e os escores dela.</p>
+ <div class="bloco" id="opLista"></div>
+ <label for="opNome">Nome desta operação</label>
+ <input id="opNome" maxlength="150" placeholder="Ex.: Retirada de caixas do piso">
+ <button id="opGuardar">Guardar esta operação e avaliar a próxima</button>
+ <p class="sec" id="opTxt" role="status"></p>
  <div id="aepBox" hidden><h2>AEP e AET no modelo da ergonomista</h2>
  <p class="sec">Gera a AEP ou a AET em Excel e em Word, no formato da ergonomista. A AET sai com a aba do plano de ação. O que o app mediu ou a IA escreveu sai em amarelo, para ela conferir e corrigir. As fotos entram com o rosto borrado: o momento avaliado e as fotos do posto, na ordem, na coluna "Foto" da análise da atividade (as que sobrarem vão para o registro fotográfico). Com a chave da IA guardada (em "Parecer dos agentes de IA", logo abaixo), a Claude escreve os textos; sem a chave, saem só as medidas. Para a IA vão os mesmos dados do parecer: sem fotos, empresa, posto, quem avaliou nem relatos.</p>
  <p><button id="aepGerar" class="prim">Gerar AEP (Excel e Word)</button> <button id="aetGerar" class="prim">Gerar AET (Excel e Word)</button></p>
@@ -314,7 +323,7 @@ async function soFala(arq) {
   finally { envio = null; b.value = ''; b.disabled = false; if (id) fetch('/analises/' + id, { method: 'DELETE', headers: cab }).catch(() => {}); }
 }
 function limpar() { for (const q of quadros) if (q.img) URL.revokeObjectURL(q.img.src); quadros = []; atual = 0; if (ident) fetch('/analises/' + ident, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); ident = null; }
-function voltar() { limpar(); momento = null; liberar(medidos.length > 0); $('trab').hidden = true; $('escolha').hidden = $('dicas').hidden = false; tela(1); }
+function voltar() { limpar(); momento = null; liberar(medidos.length > 0 || operacoes.length > 0); $('trab').hidden = true; $('escolha').hidden = $('dicas').hidden = false; tela(1); }
 
 function mostrar() {
   const com = quadros.filter(q => q.p), lado = $('lado').value;
@@ -389,6 +398,7 @@ const CHECK = [
 const RESP = [['', 'Não verificado'], ['sim', 'Atende'], ['nao', 'Não atende'], ['na', 'Não se aplica']];
 const ESCUTA = [['ouvidos', 'Quantas pessoas foram ouvidas', 'n'], ['relato', 'O que relataram (sem nomes)', 1], ['psico', 'Fatores psicossociais relatados (um por linha)', 1], ['aet', 'Aprofundar com uma AET? Decisão do profissional', [['', 'Ainda não decidido'], ['Realizar', 'Realizar'], ['Não realizar', 'Não realizar']]], ['aetpq', 'Justificativa da decisão', 1]];
 const GRAU = [['', 'Escolha'], ['1', 'Baixa'], ['2', 'Média'], ['3', 'Alta']];
+let operacoes = []; // operações já guardadas deste posto: { nome, fatos, niosh_il, analise, quadro, resumo }
 let campos = [], fatos = {}, metodos = null, momento = null, fatores = {}, extras = 0, vez = 0;
 const val = {}; let cadastro = null, pulos = [], historico = [], rots = {}, ignorados = [], medidos = [], sugestoes = [];
 function no(tag, props = {}, ...filhos) { const n = document.createElement(tag); for (const [k, v] of Object.entries(props)) if (k.includes('-')) n.setAttribute(k, v); else n[k] = v; n.append(...filhos); return n; }
@@ -888,7 +898,7 @@ function salvar() {
   const temAlgo = ident || medidos.length || fotos.some(f => f.id) || val.id_mexeu || Object.entries(val).some(([k, v]) => !k.startsWith('id_') && v !== '');
   try {
     if (!temAlgo) return localStorage.removeItem(CHAVE);
-    localStorage.setItem(CHAVE, JSON.stringify({ quando: Date.now(), val, fatos, fatores, extras, momento, atual, lado: $('lado').value, ident: quadros.length ? ident : null, cortado, fotos: fotos.filter(f => f.estado === 'pronta').map(f => ({ id: f.id, legenda: f.legenda, ...(f.frente ? { frente: true, pose: f.pose } : {}) })), pulos, historico, rots, ignorados, medidos, daImagem, vistoOk, tela: telaAtual }));
+    localStorage.setItem(CHAVE, JSON.stringify({ quando: Date.now(), val, fatos, fatores, extras, momento, atual, lado: $('lado').value, ident: quadros.length ? ident : null, cortado, fotos: fotos.filter(f => f.estado === 'pronta').map(f => ({ id: f.id, legenda: f.legenda, ...(f.frente ? { frente: true, pose: f.pose } : {}) })), pulos, historico, rots, ignorados, medidos, daImagem, vistoOk, operacoes, tela: telaAtual }));
   } catch {}
 }
 function agendarSalvar() { clearTimeout(relSalvar); relSalvar = setTimeout(salvar, 400); }
@@ -901,13 +911,13 @@ function oferecerRascunho() {
   const fechar = () => { $('rascunho').hidden = true; podeSalvar = true; };
   $('rascunho').replaceChildren(no('p', { className: 'niv' }, 'Você tem uma avaliação salva'), no('p', { className: 'ajuda' }, nome + ', ' + q.toLocaleDateString('pt-BR') + ' às ' + q.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })),
     no('button', { className: 'prim', onclick: async () => { $('rascunho').hidden = true; await continuar(d); podeSalvar = true; } }, 'Continuar'),
-    no('button', { onclick: () => { for (const i of [d.ident, ...(d.fotos || []).map(f => f.id)]) if (i) fetch('/analises/' + i, { method: 'DELETE', headers: cab }).catch(() => {}); try { localStorage.removeItem(CHAVE); } catch {} fechar(); } }, 'Descartar'));
+    no('button', { onclick: () => { for (const i of [d.ident, ...(d.fotos || []).map(f => f.id), ...(d.operacoes || []).map(o => o.analise)]) if (i) fetch('/analises/' + i, { method: 'DELETE', headers: cab }).catch(() => {}); try { localStorage.removeItem(CHAVE); } catch {} fechar(); } }, 'Descartar'));
   $('rascunho').hidden = false; $('rascunho').scrollIntoView({ block: 'nearest' });
 }
 async function continuar(d) {
   limpar(); for (const k in val) delete val[k]; Object.assign(val, d.val);
   fatos = d.fatos || {}; fatores = d.fatores || {}; extras = d.extras || 0; pulos = d.pulos || []; historico = d.historico || []; rots = d.rots || {}; ignorados = d.ignorados || []; medidos = d.medidos || [];
-  daImagem = d.daImagem || {}; vistoOk = !!d.vistoOk;
+  daImagem = d.daImagem || {}; vistoOk = !!d.vistoOk; operacoes = d.operacoes || []; pintarOps();
   if (cadastro) montarIdent(); montarFormularios(); pintarVisto();
   if (d.ident) try {
     const s = await (await pedir('/analises/' + d.ident)).json();
@@ -918,7 +928,7 @@ async function continuar(d) {
     const f = { n: ++numFoto, arq: null, id: x.id, estado: 'pronta', legenda: x.legenda, url: URL.createObjectURL(await (await pedir('/analises/' + x.id + '/quadros/0')).blob()), corpo: false, frente: !!x.frente, pose: x.pose }; fotos.push(f); pintarFoto(f); if (f.frente) $('frTxt').textContent = 'Foto de frente em uso.';
   } catch { perdidas++; }
   if (perdidas) $('fotosTxt').textContent = perdidas === 1 ? 'Uma foto não está mais neste aparelho. Adicione de novo.' : perdidas + ' fotos não estão mais neste aparelho. Adicione de novo.';
-  const pode = quadros.length > 0 || medidos.length > 0; liberar(pode);
+  const pode = quadros.length > 0 || medidos.length > 0 || operacoes.length > 0; liberar(pode);
   if (pode) { await calcularJa(); tela(d.tela || 1); if (quadros.length) mostrar(); }
 }
 function usarMomento() {
@@ -1031,21 +1041,52 @@ async function carregarMais() {
     iaPintar(); if (metodos) pintarResExtras?.(); tela(telaAtual);
   } catch (e) { console.warn('Módulos extras não carregaram:', e); }
 }
+// ---------- Operações do posto: cada foto ou vídeo medido é uma operação ----------
+const nomeOp = n => ($('opNome').value.trim() || 'Operação ' + n);
+function nioshAtual() { const x = mais ? metodosExtras().find(([k]) => k === 'niosh') : null; return x ? parseFloat(String(x[2].escore).replace(',', '.')) || null : null; }
+// A operação em avaliação agora, se já tem medida (imagem ou ângulos). Com calcular, devolve com o resumo dos escores.
+function opAtual(calcular = false) {
+  const tem = (ident && quadros.length) || medidos.length; if (!tem) return null;
+  const o = { nome: nomeOp(operacoes.length + 1), fatos: { ...fatos }, niosh_il: nioshAtual(), analise: quadros.length ? ident : null, quadro: quadros.length ? momento ?? atual : null };
+  return calcular ? { ...o, resumo: metodos ? Object.entries(metodos).filter(([n]) => n !== 'OWAS').map(([n, m]) => n + ' ' + escore(m)).join(', ') : '' } : o;
+}
+function pintarOps() {
+  $('opLista').hidden = !operacoes.length;
+  $('opLista').replaceChildren(...operacoes.map((o, i) => no('div', { className: 'opItem' }, no('p', { className: 'niv' }, (i + 1) + '. ' + o.nome), no('p', { className: 'ajuda' }, o.resumo || 'Sem escores'),
+    no('button', { onclick: () => { if (o.analise) fetch('/analises/' + o.analise, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); operacoes.splice(i, 1); pintarOps(); salvar(); } }, 'Remover'))));
+  $('opNome').placeholder = 'Ex.: Operação ' + (operacoes.length + 1) + ' – retirada de caixas do piso';
+  $('opAviso').hidden = !operacoes.length;
+  $('opAviso').textContent = operacoes.length ? operacoes.length + (operacoes.length === 1 ? ' operação guardada' : ' operações guardadas') + ' (' + operacoes.map(o => o.nome).join('; ') + '). Filme ou fotografe a próxima operação. Para gerar a AEP ou a AET, vá em Resultados.' : '';
+}
+async function guardarOperacao() {
+  $('opTxt').textContent = '';
+  if (!opAtual()) { $('opTxt').textContent = 'Ainda não há foto ou vídeo medido nesta operação.'; return; }
+  await calcularJa(); operacoes.push(opAtual(true));
+  // A imagem fica no servidor (ou no aparelho) para entrar nos documentos: só solta a referência.
+  ident = null; $('opNome').value = '';
+  fatos = {}; metodos = null; momento = null; pulos = []; historico = []; rots = {}; ignorados = []; medidos = []; sugestoes = []; daImagem = {}; vistoOk = false;
+  for (const k in val) if (k.startsWith('f_') || k.startsWith('x_')) delete val[k];
+  montarFormularios(); voltar(); pintarOps(); salvar(); $('opAviso').scrollIntoView({ block: 'center' });
+}
+$('opGuardar').onclick = guardarOperacao;
+pintarOps();
 // ---------- AEP e AET no modelo da ergonomista (no app do celular, montadas no próprio aparelho) ----------
 const urlsAep = [];
 async function gerarAEP(doc = 'AEP') {
   const bs = [$('aepGerar'), $('aetGerar')]; bs.forEach(x => { x.disabled = true; });
   try {
-    if (!ident && !medidos.length) throw new Error('comece pela foto ou pelo vídeo.');
+    const atualOp = opAtual(); if (!atualOp && !operacoes.length) throw new Error('comece pela foto ou pelo vídeo.');
     if (fotos.some(f => f.estado !== 'pronta')) throw new Error('há foto do posto que não terminou. Espere ou remova, na Captura.');
-    await calcularJa(); if (!metodos) throw new Error('não foi possível calcular os métodos.');
+    if (atualOp) { await calcularJa(); if (!metodos) throw new Error('não foi possível calcular os métodos.'); }
+    const ops = [...operacoes, ...(atualOp ? [await opAtual(true)] : [])];
     const chave = localStorage.getItem(IA_CHAVE) || '', q = quadros[momento ?? atual];
     $('aepTxt').textContent = chave ? 'A IA está escrevendo a ' + doc + ' (um redator e um revisor). Leva de 1 a 3 minutos…' : 'Gerando a ' + doc + ' só com as medidas (não há chave da IA guardada)…';
     const niosh = mais ? metodosExtras().find(([k]) => k === 'niosh') : null;
     // As fotos (já com o rosto borrado) vão só para o documento, nunca para a IA.
-    const corpo = { fatos, documento: doc, analise: q ? ident : null, quadro: q ? momento ?? atual : null, fotos: fotos.map(f => ({ id: f.id, legenda: f.legenda })), escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: niosh ? parseFloat(String(niosh[2].escore).replace(',', '.')) || null : null,
+    const corpo = { fatos, documento: doc, analise: q ? ident : null, quadro: q ? momento ?? atual : null, fotos: fotos.map(f => ({ id: f.id, legenda: f.legenda })), operacoes: ops.map(({ resumo, ...o }) => o), escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: niosh ? parseFloat(String(niosh[2].escore).replace(',', '.')) || null : null,
       identificacao: { empresa: val.id_empresa || '', setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '', avaliador: val.id_avaliador || '', tipo: area().nome },
-      contexto: !chave ? {} : mais ? dadosIA(q) : { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q) } };
+      contexto: !chave ? {} : { ...(!atualOp ? { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '' } : mais ? dadosIA(q) : { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q) }),
+        ...(ops.length >= 2 ? { operacoes: ops.map((o, i) => ({ n: i + 1, nome: o.nome, respostas: o.fatos, metodos: o.resumo })) } : {}) } };
     const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json', ...(chave ? { 'x-ia-chave': chave } : {}) }, body: JSON.stringify(corpo) })).json();
     urlsAep.splice(0).forEach(u => URL.revokeObjectURL(u));
     const XL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', WD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -1102,7 +1143,7 @@ async function baixarPdf() {
 document.querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => tela(+b.dataset.ir); });
 $('usar').onclick = usarMomento; $('pdf').onclick = baixarPdf; $('agPrep').onclick = prepararAgentes;
 $('addFator').onclick = () => { extras++; montarFatores(); $('fatores').lastElementChild.querySelector('textarea').focus(); };
-let certeza; $('novo').onclick = () => { const b = $('novo'); if (!certeza) { b.textContent = 'Toque de novo para apagar e recomeçar'; certeza = setTimeout(() => { certeza = null; b.textContent = 'Começar outra avaliação'; }, 4000); return; } clearTimeout(certeza); certeza = null; b.textContent = 'Começar outra avaliação'; fotos.forEach(apagarFoto); fotos = []; $('fotos').replaceChildren(); $('frFoto').replaceChildren(); $('frTxt').textContent = ''; $('fotosTxt').textContent = ''; delete val.id_mexeu; delete val.id_atividade; delete val.id_tarefa; editando = null; zerar(); if (cadastro) montarIdent(); voltar(); salvar(); };
+let certeza; $('novo').onclick = () => { const b = $('novo'); if (!certeza) { b.textContent = 'Toque de novo para apagar e recomeçar'; certeza = setTimeout(() => { certeza = null; b.textContent = 'Começar outra avaliação'; }, 4000); return; } clearTimeout(certeza); certeza = null; b.textContent = 'Começar outra avaliação'; fotos.forEach(apagarFoto); fotos = []; for (const o of operacoes) if (o.analise) fetch('/analises/' + o.analise, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); operacoes = []; pintarOps(); $('fotos').replaceChildren(); $('frFoto').replaceChildren(); $('frTxt').textContent = ''; $('fotosTxt').textContent = ''; delete val.id_mexeu; delete val.id_atividade; delete val.id_tarefa; editando = null; zerar(); if (cadastro) montarIdent(); voltar(); salvar(); };
 $('fala').onchange = e => soFala(e.target.files[0]);
 pedir('/recursos').then(r => r.json()).then(r => { temFala = r.transcricao; $('falaBox').hidden = !temFala; if (temFala) $('rotComo').textContent = 'Diga estas frases enquanto filma. O app transforma em sugestões para você conferir.'; }).catch(() => {});
 montarFormularios();
@@ -1127,6 +1168,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 21.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 22.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

@@ -176,6 +176,33 @@ export function planoDeAcao(a) {
   });
 }
 
+// ---------- Várias operações no mesmo posto ----------
+const LISTA_AMP = Object.fromEntries(AMPLITUDES), LISTA_FIS = Object.fromEntries(FISICOS);
+// Fica com a opção pior (as listas vão da melhor para a pior); em empate, a primeira.
+const pior = (atual, novo, l) => { const pos = x => (x && l.includes(x.texto) ? l.indexOf(x.texto) : -1); return pos(novo) > pos(atual) ? novo : atual; };
+const num = v => typeof v === 'number';
+function medidas(f) {
+  const m = [['tronco', 'tronco'], ['pescoco', 'pescoço'], ['braco', 'braço'], ['antebraco', 'cotovelo'], ['joelho', 'joelho']].filter(([k]) => num(f[k])).map(([k, n]) => `${n} ${g0(f[k])}°`);
+  if (num(f.carga)) m.push(`carga ${f.carga} kg`.replace('.', ','));
+  return m.join(', ');
+}
+// Cada operação (nome, fatos, niosh_il, foto) vira uma linha da análise, com a foto e as ferramentas dela.
+// Amplitudes e itens físicos ficam com o pior caso entre as operações, dizendo de qual operação veio.
+export function aplicarOperacoes(a0, ops) {
+  const a = { ...a0 }, amp = {}, fis = {}, posturas = Object.fromEntries(POSTURAS.map(p => [p, ''])), ferramentas = [], analise = [];
+  ops.forEach((o, i) => {
+    const n = i + 1, s = sugerir(o.fatos || {}, o.niosh_il != null ? { niosh_il: o.niosh_il } : {}), marca = x => ({ ...x, obs: x.obs ? `Op. ${n}: ${x.obs}` : `Op. ${n}.` });
+    for (const [k, v] of Object.entries(s.amplitudes)) amp[k] = pior(amp[k], marca(v), LISTAS[LISTA_AMP[k]]);
+    for (const [k, v] of Object.entries(s.fisicos)) fis[k] = pior(fis[k], marca(v), LISTAS[LISTA_FIS[k]]);
+    for (const [p, v] of Object.entries(s.posturas)) posturas[p] = posturas[p] || v;
+    ferramentas.push(...s.ferramentas.map(f => ({ ...f, texto: `${f.texto} – Op. ${n}` })));
+    const exig = [medidas(o.fatos || {}), s.ferramentas.map(f => `${f.texto}: ${f.resultado}`).join('; ')].filter(Boolean).join('; ');
+    analise.push({ descricao: { texto: String(o.nome || '').trim() || `Operação ${n}`, obs: '', sugerido: false }, exigencias: { texto: exig ? exig + '.' : '', obs: '', sugerido: true },
+      exposicao: { texto: 'A confirmar', obs: '', sugerido: true }, ref: String(n), foto: o.foto ?? null });
+  });
+  return Object.assign(a, { amplitudes: amp, fisicos: fis, posturas, ferramentas, analise });
+}
+
 // ---------- Blocos neutros (os mesmos do Python), usados pelo Excel e pelo Word ----------
 export const c = x => (x && typeof x === 'object' ? { texto: x.texto || '', obs: x.obs || '', sugerido: !!x.sugerido } : { texto: x == null ? '' : String(x), obs: '', sugerido: false });
 const lista = (itens, valores, num = r => r) => itens.map(([r, nome]) => [num(r), c(valores?.[r]), nome]);
@@ -183,8 +210,9 @@ const pares = v => (v || []).map(([r, x]) => [r, c(x)]);
 const suj = (x, campo) => ({ ...c(x[campo]), sugerido: !!x.sugerido });
 const notas = a => (a.notas_ia?.length ? [['titulo', 'Notas da IA para a ergonomista (apagar antes de entregar)'], ['pares', a.notas_ia.map((t, i) => [String(i + 1), { texto: t, obs: '', sugerido: true }])]] : []);
 // Fotos: a foto i vai na linha i da análise (a ordem segue a das operações; ela confere). As que sobram vão para o registro.
-const foto = (a, i) => (i < (a.fotos || []).length ? { ...c(''), foto: i } : c(''));
-const registro = (a, de) => { const r = (a.fotos || []).map((t, i) => [i, `Foto ${i + 1} – ${t}`]).filter(([i]) => i >= de); return r.length ? [['titulo', 'Registro Fotográfico'], ['fotos', r]] : []; };
+// Com várias operações, cada linha da análise diz a sua foto.
+const foto = (a, i, x = {}) => { const k = 'foto' in x ? x.foto : i; return k != null && k < (a.fotos || []).length ? { ...c(''), foto: k } : c(''); };
+const registro = (a, usadas) => { const r = (a.fotos || []).map((t, i) => [i, `Foto ${i + 1} – ${t}`]).filter(([i]) => !usadas.has(i)); return r.length ? [['titulo', 'Registro Fotográfico'], ['fotos', r]] : []; };
 const ferr = x => [c(x), c(x.ref), suj(x, 'estruturas'), suj(x, 'resultado'), suj(x, 'risco')];
 
 export function blocos(a) {
@@ -196,7 +224,7 @@ export function blocos(a) {
     ['titulo', '5-Dados Organizacionais'], ['tabela', ['Item', 'Sim/Não', 'Descrição'], (a.organizacao || []).map(l => l.map(c)), [null, 'L_SIMNAO', null]],
     ['titulo', '6-Aspectos Ambientais (Conforto)'], ['pares', pares(a.ambiente)],
     ['titulo', '7-Análise da Atividade'], ['tabela', ['Descrição da Atividade', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map(x => [c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
-    ...registro(a, 0),
+    ...registro(a, new Set()),
     ['titulo', 'Dados Biomecânicos'], ['tabela', [...POSTURAS, 'Obs'], [[...POSTURAS.map(p => c(pos[p])), c(a.posturas_obs)]], null],
     ['titulo', '8-Amplitudes Articulares Importantes'], ['lista', 'Articulação / Movimento', lista(AMPLITUDES, a.amplitudes)],
     ['nota', 'Faixas conforme a referência técnica da ergonomista (Ideal/Aceitável/Atenção/Alto Risco por articulação). Extensão cervical e lombar não têm tolerância de ângulo.'],
@@ -224,8 +252,8 @@ export function blocosAet(a) {
     ['titulo', '10-Dados Ambientais - Conforto'], ['tabela', ['Agente', 'Conformidade / Resultado', 'Observação'], (a.ambientais || []).map(l => l.map(c)), null],
     ['nota', 'A imagem não mede ruído, luz, temperatura, umidade nem velocidade do ar: valores medidos em campo.'],
     ['titulo', '11-Processo de Trabalho, Produção e Metas'], ['pares', pares(a.processo)],
-    ['titulo', '12-Análise da Atividade'], ['tabela', ['Foto', 'Descrição da Operação', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map((x, i) => [foto(a, i), c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
-    ...registro(a, (a.analise || []).length),
+    ['titulo', '12-Análise da Atividade'], ['tabela', ['Foto', 'Descrição da Operação', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map((x, i) => [foto(a, i, x), c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
+    ...registro(a, new Set((a.analise || []).map((x, i) => foto(a, i, x).foto))),
     ['titulo', '13-Dados Biomecânicos'], ['tabela', [...POSTURAS, 'Observação'], [[...POSTURAS.map(p => c(pos[p])), c(a.posturas_obs)]], null],
     ['titulo', '14-Amplitudes Articulares Importantes'], ['lista', 'Articulação / Movimento', lista(AMPLITUDES, a.amplitudes, numeroAet)],
     ['titulo', '15-Ferramentas Aplicadas'], ['tabela', ['Ferramenta', 'Referência', 'Estruturas Corporais', 'Resultados', 'Risco'], (a.ferramentas || []).map(ferr), null],
@@ -273,7 +301,7 @@ Regras que não podem ser quebradas:
 - Itens (aspectos físicos, cognitivos, organizacionais e psicossociais): escolha o nível 1, 2 ou 3 só quando os dados sustentam; senão, "sem_dado". Organizacionais e psicossociais só com resposta ou escuta informada; nunca pela imagem.
 - Itens já sugeridos pelo cálculo (em "ja_sugerido") não devem ser repetidos.
 - Não comente ângulos além dos que vieram medidos. A imagem não mede luz, ruído nem temperatura.
-- "analise": de ${LINHAS[doc]} linhas com as operações ou exigências principais; "exposicao" só se a duração foi informada, senão "A confirmar".
+- "analise": de ${LINHAS[doc]} linhas com as operações ou exigências principais; "exposicao" só se a duração foi informada, senão "A confirmar". Se os dados trazem "operacoes", a análise já tem uma linha por operação, na mesma ordem: devolva "analise" vazia e use os números das operações em "referencias".
 - "recomendacoes": concretas, viáveis no posto, cada uma com a justificativa ligada aos dados; "referencias" com os números das linhas de "analise" (ex.: "1, 3"); "tipo" conforme a natureza da medida.
 - "classificacao": uma frase com o risco ergonômico predominante (baixo, moderado ou alto) e o motivo, coerente com as ferramentas.
 - "conclusao": 3 a 6 frases. ${CONCLUSAO[doc]}
