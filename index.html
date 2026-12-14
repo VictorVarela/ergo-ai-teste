@@ -118,7 +118,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <h2>Métodos</h2>
  <div class="bloco" id="metodos" aria-live="polite"></div>
  <button id="verPq" hidden>Ver por que deu esse resultado</button>
- <div id="sugBox" hidden><h2>Sugestões</h2><p class="ajuda">Vêm da ficha do posto e da sua descrição. Aceite só o que vale para a tarefa da imagem. O peso ou o ritmo de outra tarefa deixa o escore errado.</p><div class="bloco" id="sug"></div></div>
+ <div id="sugBox" hidden><h2>Sugestões</h2><p class="ajuda">Vêm da sua descrição e do tipo de trabalho. Aceite só o que vale para a tarefa da imagem. O peso ou o ritmo de outra tarefa deixa o escore errado.</p><div class="bloco" id="sug"></div></div>
  <div id="vistoBox" hidden><h2>Respondido pela imagem</h2><p class="ajuda">O app respondeu olhando a pose. É uma estimativa e pode errar: mude o que estiver errado.</p><div class="bloco" id="visto"></div></div>
  <div id="frLembra" hidden><button id="frIr">Adicionar foto de frente</button><p class="ajuda">O app consegue responder mais perguntas com ela.</p></div>
  <h2>Perguntas</h2>
@@ -795,11 +795,13 @@ function pintarVisto() {
   if (l.length) b.append(vistoOk ? no('p', { className: 'niv', role: 'status' }, 'Conferido por você.') : no('button', { className: 'prim', onclick: () => { vistoOk = true; pintarVisto(); } }, 'Conferi as ' + l.length));
 }
 // ---------- Ficha do posto: o que a imagem não mostra, guardado por tarefa neste aparelho ----------
+// Desligada: a ergonomista avalia que a ficha do posto não faz sentido no trabalho dela (14/12/2026).
+const USAR_FICHA = false;
 const CH_FICHAS = 'ergo-fichas', DA_FICHA = ['carga', 'pega', 'forca_repetida', 'choque', 'repeticao', 'repeticao_curta', 'estatico'];
 const lerFichas = () => { try { const f = JSON.parse(localStorage.getItem(CH_FICHAS)); return f && typeof f === 'object' && !Array.isArray(f) ? f : {}; } catch { return {}; } };
 const chaveFicha = () => val.id_empresa && val.id_setor && val.id_posto ? JSON.stringify([val.id_empresa, val.id_setor, val.id_posto]) : '';
 const tarefasFicha = () => { const t = lerFichas()[chaveFicha()]; return Array.isArray(t) ? t : []; };
-const tarefaFicha = () => tarefasFicha().find(t => t.nome === val.id_tarefa);
+const tarefaFicha = () => USAR_FICHA ? tarefasFicha().find(t => t.nome === val.id_tarefa) : undefined;
 const camposFicha = () => (area().ficha || DA_FICHA).map(id => campos.find(c => c.id === id)).filter(Boolean);
 const legivelFicha = (c, v) => c.tipo === 'numero' ? String(v).replace('.', ',') + ' ' + c.unidade : c.opcoes.find(o => o[0] === v)?.[1];
 function gravarFicha(tarefas) { const f = lerFichas(); if (tarefas.length) f[chaveFicha()] = tarefas; else delete f[chaveFicha()]; try { localStorage.setItem(CH_FICHAS, JSON.stringify(f)); return true; } catch { return false; } }
@@ -813,6 +815,7 @@ function escolherTarefa(nome) {
   val.id_tarefa = nome; pintarSugestoes(); if (metodos) calcularJa();
 }
 function sugestoesFicha() {
+  if (!USAR_FICHA) return [];
   const t = tarefaFicha(); if (!t) return [];
   const velha = Date.now() - t.quando > 365 * 864e5;
   return camposFicha().filter(c => t.respostas[c.id] != null && legivelFicha(c, t.respostas[c.id]) && !sugestoes.some(s => s.id === c.id))
@@ -821,6 +824,7 @@ function sugestoesFicha() {
 function difere(s) { const c = campos.find(x => x.id === s.id), v = tarefaFicha()?.respostas[s.id]; return c && v != null && v !== s.valor ? '. Atenção: a ficha diz ' + legivelFicha(c, v) + '.' : ''; }
 let editando = null; // { antigo, nome, resp }
 function montarFicha() {
+  if (!USAR_FICHA) { $('fichaBox').hidden = true; return; }
   const c = $('ficha'); $('fichaBox').hidden = !chaveFicha() || !campos.length; if ($('fichaBox').hidden) return;
   if (val.id_tarefa && !tarefaFicha()) escolherTarefa('');
   c.replaceChildren(); const l = tarefasFicha(), tarefaAntes = val.id_tarefa || '';
@@ -864,6 +868,7 @@ function levarFicha() {
 }
 // Ao fim da avaliação, o que foi respondido vira a ficha da próxima vez.
 function montarGuardar() {
+  if (!USAR_FICHA) { $('fichaFimBox').hidden = true; return; }
   const b = $('fichaFim'), r = Object.fromEntries(DA_FICHA.filter(id => fatos[id] != null).map(id => [id, fatos[id]])); $('fichaFimBox').hidden = !chaveFicha() || !Object.keys(r).length; if ($('fichaFimBox').hidden) return;
   let avisado = ''; const o = { nome: val.id_tarefa || '' }, msg = no('p', { className: 'ajuda', role: 'status' });
   b.replaceChildren(); campo(b, 'ff_nome', 'Nome da tarefa', 't', o, 'nome');
@@ -1109,6 +1114,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 16.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 17.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
