@@ -144,9 +144,9 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <div id="fatores"></div>
  <button id="addFator">Adicionar risco</button>
  <div id="fichaFimBox" hidden><h2>Guardar para a próxima vez</h2><div class="bloco" id="fichaFim"></div></div>
- <div id="aepBox" hidden><h2>AEP no modelo da ergonomista</h2>
- <p class="sec">Gera a AEP em Excel e em Word, no formato da ergonomista. O que o app mediu ou a IA escreveu sai em amarelo, para ela conferir e corrigir. Com a chave da IA guardada (em "Parecer dos agentes de IA", logo abaixo), a Claude escreve os textos; sem a chave, saem só as medidas. Para a IA vão os mesmos dados do parecer: sem fotos, empresa, posto, quem avaliou nem relatos.</p>
- <button id="aepGerar" class="prim">Gerar AEP (Excel e Word)</button>
+ <div id="aepBox" hidden><h2>AEP e AET no modelo da ergonomista</h2>
+ <p class="sec">Gera a AEP ou a AET em Excel e em Word, no formato da ergonomista. A AET sai com a aba do plano de ação. O que o app mediu ou a IA escreveu sai em amarelo, para ela conferir e corrigir. Com a chave da IA guardada (em "Parecer dos agentes de IA", logo abaixo), a Claude escreve os textos; sem a chave, saem só as medidas. Para a IA vão os mesmos dados do parecer: sem fotos, empresa, posto, quem avaliou nem relatos.</p>
+ <p><button id="aepGerar" class="prim">Gerar AEP (Excel e Word)</button> <button id="aetGerar" class="prim">Gerar AET (Excel e Word)</button></p>
  <p class="sec" id="aepTxt" role="status"></p></div>
  <h2>Relatório</h2>
  <p class="sec">O PDF traz a avaliação, a NR-17 e tudo o que você preencheu. Sai marcado como "Teste, sem validade".</p>
@@ -1031,29 +1031,37 @@ async function carregarMais() {
     iaPintar(); if (metodos) pintarResExtras?.(); tela(telaAtual);
   } catch (e) { console.warn('Módulos extras não carregaram:', e); }
 }
-// ---------- AEP no modelo da ergonomista (só no PC: precisa do servidor) ----------
+// ---------- AEP e AET no modelo da ergonomista (no app do celular, montadas no próprio aparelho) ----------
 const urlsAep = [];
-async function gerarAEP() {
-  const b = $('aepGerar'); b.disabled = true;
+async function gerarAEP(doc = 'AEP') {
+  const bs = [$('aepGerar'), $('aetGerar')]; bs.forEach(x => { x.disabled = true; });
   try {
     if (!ident && !medidos.length) throw new Error('comece pela foto ou pelo vídeo.');
     await calcularJa(); if (!metodos) throw new Error('não foi possível calcular os métodos.');
     const chave = localStorage.getItem(IA_CHAVE) || '', q = quadros[momento ?? atual];
-    $('aepTxt').textContent = chave ? 'A IA está escrevendo a AEP (um redator e um revisor). Leva de 1 a 3 minutos…' : 'Gerando a AEP só com as medidas (não há chave da IA guardada)…';
+    $('aepTxt').textContent = chave ? 'A IA está escrevendo a ' + doc + ' (um redator e um revisor). Leva de 1 a 3 minutos…' : 'Gerando a ' + doc + ' só com as medidas (não há chave da IA guardada)…';
     const niosh = mais ? metodosExtras().find(([k]) => k === 'niosh') : null;
-    const corpo = { fatos, niosh_il: niosh ? parseFloat(String(niosh[2].escore).replace(',', '.')) || null : null,
+    const corpo = { fatos, documento: doc, escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: niosh ? parseFloat(String(niosh[2].escore).replace(',', '.')) || null : null,
       identificacao: { empresa: val.id_empresa || '', setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '', avaliador: val.id_avaliador || '', tipo: area().nome },
       contexto: !chave ? {} : mais ? dadosIA(q) : { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q) } };
     const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json', ...(chave ? { 'x-ia-chave': chave } : {}) }, body: JSON.stringify(corpo) })).json();
     urlsAep.splice(0).forEach(u => URL.revokeObjectURL(u));
-    const link = (b64, tipo, ext, txt) => { const u = URL.createObjectURL(new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: tipo })); urlsAep.push(u); return no('a', { href: u, download: r.nome + ext, className: 'arq prim', textContent: txt }); };
-    $('aepTxt').replaceChildren(r.aviso ? 'AEP pronta, ' + r.aviso : 'AEP pronta.' + (chave ? ' Os textos da IA estão em amarelo.' : ''),
-      link(r.xlsx, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', '.xlsx', 'Baixar Excel'),
-      link(r.docx, 'application/vnd.openxmlformats-officedocument.wordprocessingml.document', '.docx', 'Baixar Word'));
+    const XL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', WD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    const blob = (b64, tipo) => new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: tipo });
+    const link = (bl, ext, txt) => { const u = URL.createObjectURL(bl); urlsAep.push(u); return no('a', { href: u, download: r.nome + ext, className: 'arq prim', textContent: txt }); };
+    const bx = blob(r.xlsx, XL), bd = blob(r.docx, WD), itens = [r.aviso ? doc + ' pronta, ' + r.aviso : doc + ' pronta.' + (chave ? ' Os textos da IA estão em amarelo.' : ''), link(bx, '.xlsx', 'Baixar Excel'), link(bd, '.docx', 'Baixar Word')];
+    // No celular, "Enviar ou salvar" abre a folha de compartilhar (Arquivos, e-mail, WhatsApp...), mais garantido que baixar dentro do app.
+    const fs = [new File([bx], r.nome + '.xlsx', { type: XL }), new File([bd], r.nome + '.docx', { type: WD })];
+    if (navigator.canShare?.({ files: fs }) && matchMedia('(pointer: coarse)').matches) {
+      const env = no('button', { className: 'prim', textContent: 'Enviar ou salvar' });
+      env.onclick = () => navigator.share({ files: fs, title: r.nome }).catch(e => { if (e.name !== 'AbortError') $('aepTxt').append(' Não deu para compartilhar: ' + e.message); });
+      itens.push(env);
+    }
+    $('aepTxt').replaceChildren(...itens);
   } catch (e) { $('aepTxt').textContent = 'Não deu certo: ' + e.message; }
-  finally { b.disabled = false; }
+  finally { bs.forEach(x => { x.disabled = false; }); }
 }
-$('aepBox').hidden = !!olhar; $('aepGerar').onclick = gerarAEP;
+$('aepBox').hidden = false; $('aepGerar').onclick = () => gerarAEP('AEP'); $('aetGerar').onclick = () => gerarAEP('AET');
 carregarMais();
 let pdfUrl = null;
 async function baixarPdf() {
@@ -1117,6 +1125,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 18.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 19.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

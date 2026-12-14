@@ -1,0 +1,314 @@
+// AEP e AET no modelo da ergonomista, montadas no próprio aparelho. TESTE, sem validade.
+// Cópia em JS de servidor-postura/modelo_ergo.py, redacao.py e documentos.py (blocos). O teste aep.test.mjs confere que sai igual ao Python.
+import { chamar } from './ia.js';
+import { LISTAS } from './listas.js';
+import { calcular } from './regras.js';
+
+const enumera = (ini, nomes, pref, sep = ' ') => nomes.map((n, i) => [`${ini}.${i + 1}${sep}${n}`, `${pref}_${i + 1}`]);
+export const AMPLITUDES = [
+  ['Cervical — Flexão', 'L_AMP_CERV_FLEX'], ['Cervical — Extensão', 'L_AMP_CERV_EXT'], ['Cervical — Inclinação Lateral', 'L_AMP_CERV_INCL'], ['Cervical — Rotação', 'L_AMP_CERV_ROT'],
+  ['Coluna Torácica — Flexão/Rotação', 'L_AMP_TORACICA'],
+  ['Coluna Lombar/Tronco — Flexão', 'L_AMP_LOMB_FLEX'], ['Coluna Lombar/Tronco — Extensão', 'L_AMP_LOMB_EXT'], ['Coluna Lombar/Tronco — Inclinação Lateral', 'L_AMP_LOMB_INCL'], ['Coluna Lombar/Tronco — Rotação', 'L_AMP_LOMB_ROT'],
+  ['Ombro D — Flexão', 'L_AMP_OMBRO_FLEX'], ['Ombro D — Abdução', 'L_AMP_OMBRO_ABD'], ['Ombro E — Flexão', 'L_AMP_OMBRO_FLEX'], ['Ombro E — Abdução', 'L_AMP_OMBRO_ABD'],
+  ['Cotovelo D — Flexão', 'L_AMP_COTOVELO'], ['Cotovelo E — Flexão', 'L_AMP_COTOVELO'],
+  ['Antebraço D — Pronação/Supinação', 'L_AMP_ANTEBRACO'], ['Antebraço E — Pronação/Supinação', 'L_AMP_ANTEBRACO'],
+  ['Punho D — Flexão', 'L_AMP_PUNHO_FLEXEXT'], ['Punho D — Extensão', 'L_AMP_PUNHO_FLEXEXT'], ['Punho D — Desvio Ulnar/Radial', 'L_AMP_PUNHO_DESVIO'],
+  ['Punho E — Flexão', 'L_AMP_PUNHO_FLEXEXT'], ['Punho E — Extensão', 'L_AMP_PUNHO_FLEXEXT'], ['Punho E — Desvio Ulnar/Radial', 'L_AMP_PUNHO_DESVIO'],
+  ['Quadril — Flexão', 'L_AMP_QUADRIL_FLEX'], ['Quadril — Abdução', 'L_AMP_QUADRIL_ABD'],
+  ['Joelho D — Flexão', 'L_AMP_JOELHO_FLEX'], ['Joelho E — Flexão', 'L_AMP_JOELHO_FLEX'],
+  ['Tornozelo D — Flexão Dorsal', 'L_AMP_TORNOZELO_DORSAL'], ['Tornozelo D — Flexão Plantar', 'L_AMP_TORNOZELO_PLANTAR'],
+  ['Tornozelo E — Flexão Dorsal', 'L_AMP_TORNOZELO_DORSAL'], ['Tornozelo E — Flexão Plantar', 'L_AMP_TORNOZELO_PLANTAR'],
+];
+export const FISICOS = enumera(11, ['Postura Ortostática em Longos Períodos', 'Postura Sentada por Longos Períodos', 'Força Aplicada', 'Altura de Trabalho', 'Deslocamento',
+  'Espaços de Trabalho', 'Empurrar e Puxar', 'Elevação de Membros Superiores', 'Posturas Extremas', 'Instabilidade', 'Manuseio de Carga',
+  'Mobiliário e Acessórios Inadequados', 'Repetitividade', 'Alcance Horizontal', 'Vibração', 'Outros'], 'L_FIS_1');
+export const COGNITIVOS = enumera(12, ['Concentração', 'Memória', 'Tomada de Decisão', 'Resolução de Problemas', 'Processamento de Informações', 'Carga Mental'], 'L_COG_2');
+export const ORGANIZACIONAIS = enumera(13, ['Pausas para Descanso', 'Turnos de Trabalho', 'Remuneração por Produção', 'Ritmo de Trabalho', 'Metas de Trabalho', 'Capacitação Técnica'], 'L_ORG_3');
+export const PSICOSSOCIAIS = enumera(14, ['Estresse Laboral', 'Relações Hierárquicas', 'Relações em Equipe'], 'L_PSI_4');
+export const MESA = ['15.1-Altura do tampo', '15.2-Profundidade do tampo', '15.3-Largura do tampo', '15.4-Espaço livre para as pernas — altura',
+  '15.5-Espaço livre para as pernas — largura', '15.6-Espaço livre para as pernas — profundidade', '15.7-Estabilidade e acabamento da estrutura'];
+export const CADEIRA = ['16.1-Altura do assento', '16.2-Profundidade do assento', '16.3-Largura do assento', '16.4-Encosto (regulagem e apoio lombar)',
+  '16.5-Apoia-braços', '16.6-Base giratória e rodízios', '16.7-Estabilidade geral'];
+export const POSTURAS = ['Em Pé', 'Sentado', 'Deitado', 'Ajoelhado', 'Cócoras'];
+export const AVISO = 'Rascunho gerado pelo Ergo AI (teste, sem validade técnica ou legal). Os campos em amarelo foram sugeridos '
+  + 'a partir das medidas da imagem, das respostas e da IA, e precisam ser conferidos pela ergonomista.';
+export const A_PREENCHER = 'A preencher';
+
+// ---------- Sugestões a partir das medidas (só o que a medida sustenta) ----------
+function faixas(opcao) {
+  const m = opcao.match(/\(([^)]*°[^)]*)\)/); if (!m) return [];
+  const saida = [];
+  for (const parte of m[1].split(' ou ')) {
+    const n = (parte.match(/\d+(?:[.,]\d+)?/g) || []).map(x => parseFloat(x.replace(',', '.')));
+    if (parte.includes('>')) saida.push([n[0], Infinity]); else if (parte.includes('<')) saida.push([-Infinity, n[0]]); else if (n.length === 2) saida.push([n[0], n[1]]);
+  }
+  return saida;
+}
+export const faixa = (lista, graus) => LISTAS[lista].find(o => faixas(o).some(([a, b]) => a <= graus && graus <= b)) ?? null;
+const sug = (texto, obs = '') => ({ texto, obs, sugerido: true });
+const frase = (lista, nivel, obs) => sug(LISTAS[lista][nivel - 1], obs);
+const g0 = x => x.toFixed(0);
+const virgula = s => s.replace('.', ',');
+
+export function sugerir(fatos, extras = {}) {
+  const f = Object.fromEntries(Object.entries(fatos || {}).filter(([, v]) => v != null)), amp = {};
+  const lados = (base, v) => { for (const l of ['D', 'E']) amp[base.replace('#', l)] = { ...v }; };
+  if ('pescoco' in f) {
+    const g = f.pescoco;
+    amp['Cervical — Flexão'] = sug(faixa('L_AMP_CERV_FLEX', Math.max(g, 0)) || '', `Medido pela imagem: ${g0(g)}° (não desconta a postura neutra).`);
+    amp['Cervical — Extensão'] = sug(LISTAS.L_AMP_CERV_EXT[g < -5 ? 1 : 0], 'Pela imagem.');
+  }
+  if ('tronco' in f) {
+    const g = f.tronco;
+    amp['Coluna Lombar/Tronco — Flexão'] = sug(faixa('L_AMP_LOMB_FLEX', Math.max(g, 0)) || '', `Medido pela imagem: ${g0(g)}°.`);
+    amp['Coluna Lombar/Tronco — Extensão'] = sug(LISTAS.L_AMP_LOMB_EXT[g < -5 ? 1 : 0], 'Pela imagem.');
+  }
+  if ('braco' in f && f.braco >= 0) lados('Ombro # — Flexão', sug(faixa('L_AMP_OMBRO_FLEX', f.braco) || '', `Medido pela imagem: ${g0(f.braco)}°. Lado não separado.`));
+  if ('antebraco' in f) lados('Cotovelo # — Flexão', sug(faixa('L_AMP_COTOVELO', f.antebraco) || '', `Medido pela imagem: ${g0(f.antebraco)}°. Lado não separado.`));
+  if (['neutro', 'ate15'].includes(f.punho)) for (const l of ['D', 'E']) amp[`Punho ${l} — Flexão`] = sug(LISTAS.L_AMP_PUNHO_FLEXEXT[0], 'Resposta: punho até 15°.');
+  // Joelho e quadril ficam para a ergonomista: a referência dela é de outra convenção. [a confirmar]
+
+  const fis = {}, carga = f.carga, sim = k => f[k] === 'sim';
+  if (carga != null || 'forca_repetida' in f) {
+    const n = (carga || 0) >= 10 || sim('forca_repetida') ? 3 : (carga || 0) >= 3 ? 2 : 1;
+    fis['11.3 Força Aplicada'] = frase('L_FIS_1_3', n, carga != null ? `Peso ou força informado: ${carga} kg.` : '');
+  }
+  const alto = f.bracos_altura === 'dois' || (f.braco ?? 0) > 90;
+  if ('bracos_altura' in f || 'braco' in f) {
+    const n = !(alto || f.bracos_altura === 'um') ? 1 : sim('repeticao') || sim('estatico') ? 3 : 2;
+    fis['11.8 Elevação de Membros Superiores'] = frase('L_FIS_1_8', n, 'Pela imagem e pelas respostas.');
+  }
+  const extremos = Object.entries(amp).filter(([, v]) => v.texto.startsWith('Alto Risco') || v.texto.startsWith('Presença')).map(([r]) => r);
+  if (Object.keys(amp).length) {
+    const n = !extremos.length ? 1 : sim('repeticao') || sim('estatico') ? 3 : 2;
+    fis['11.9 Posturas Extremas'] = frase('L_FIS_1_9', n, extremos.length ? 'Em alto risco: ' + [...new Set(extremos)].join('; ') + '.' : 'Nenhuma amplitude em alto risco nas medidas.');
+  }
+  const il = extras.niosh_il;
+  if (il != null) fis['11.11 Manuseio de Carga'] = frase('L_FIS_1_11', il <= 1 ? 1 : 3, virgula(`NIOSH: índice de levantamento ${il.toFixed(2)}.`));
+  if ('repeticao' in f) fis['11.13 Repetitividade'] = frase('L_FIS_1_13', f.repeticao === 'sim' ? 2 : 1, 'Pela resposta sobre repetição (4 ou mais por minuto).');
+
+  const posturas = Object.fromEntries(POSTURAS.map(p => [p, '']));
+  if (['duas', 'uma', 'andando'].includes(f.posicao)) posturas['Em Pé'] = 'Sim';
+  else if (f.posicao === 'sentado') posturas.Sentado = 'Sim';
+  else if (f.posicao === 'ajoelhado') posturas.Ajoelhado = 'Sim';
+
+  const ferramentas = [];
+  for (const [nome, m] of Object.entries(calcular(f))) {
+    if (nome === 'OWAS') continue; // ela não usa OWAS
+    const esc = m.min === m.max ? String(m.min) : `${m.min} a ${m.max}`;
+    ferramentas.push({ ...sug(nome, ''), resultado: `Pontuação ${esc} (máx. ${m.maximo}): ${m.leitura}.`, risco: { 1: 'Baixo', 2: 'Moderado', 3: 'Alto' }[m.probabilidade],
+      estruturas: nome === 'RULA' ? 'Membros superiores, pescoço e tronco' : 'Corpo inteiro' });
+  }
+  if (il != null) ferramentas.push({ ...sug('NIOSH', ''), resultado: virgula(`Índice de levantamento ${il.toFixed(2)}.`), risco: il <= 1 ? 'Baixo' : il <= 3 ? 'Moderado' : 'Alto', estruturas: 'Coluna lombar' });
+  return { amplitudes: amp, fisicos: fis, posturas, ferramentas };
+}
+
+export function aepInicial(ident, fatos, nioshIl = null, hoje = '') {
+  const g = k => String(ident?.[k] || '').trim(), posto = g('posto') || g('setor') || 'AEP';
+  return {
+    aba: posto.slice(0, 31),
+    identificacao: [['Data da Coleta:', hoje], ['Nome da Empresa:', g('empresa')], ['Unidade:', ''], ['Setor:', g('setor')], ['Posto de Trabalho/GHE:', g('posto')], ['Função ou Cargo:', ''], ['Ergonomista:', g('avaliador')]],
+    populacao: ['Número de Funcionários Total Posto:', 'Número de Funcionários Observados:', 'Gênero:', 'Idade:', 'Tempo de Empresa (Números):'].map(r => [r, '']),
+    tarefa_rh: '',
+    organizacao: ['5.1 -Pausas', '5.2-Treinamentos', '5.3-Rodízio entre postos', '5.4-Horas Extras / Banco de Horas'].map(r => [r, '', '']),
+    ambiente: ['Conforto Térmico', 'Conforto Acústico', 'Iluminamento'].map(r => [r, '']),
+    ...sugerir(fatos, nioshIl != null ? { niosh_il: nioshIl } : {}),
+  };
+}
+
+// ---------- AET ----------
+const NUM_AET = { 11: '17', 12: '18', 13: '19', 14: '20', 15: '21', 16: '22' };
+export const AGENTES = ['Ruído', 'Iluminância', 'Temperatura Efetiva', 'Umidade Relativa do Ar', 'Velocidade do Ar'];
+export const PROCESSO = ['Produto / Peça / Serviço / Part Number Observado', 'Processo ou Operação Avaliada', 'Meta de Produção (se existente)',
+  'Produção Média Realizada', 'Volume Diário de Produção / Atendimento', 'Ritmo de Produção (Takt Time)', 'Tempo de Ciclo Observado',
+  'Existe monitoramento de produtividade?', 'Existe cobrança por metas?', 'Existe indicador individual de desempenho?',
+  'Variação da demanda', 'Períodos de pico produtivo', 'Consequência do não atingimento da meta', 'Observações do trabalhador sobre o ritmo de trabalho'];
+export const PLANO = ['Ref', 'Setor', 'Posto de Trabalho/Função ou Cargo', 'Descrição da Operação', 'Exigências Importantes', 'Foto',
+  'Recomendação da Melhoria', 'Justificativa da Melhoria', 'Classificação do Risco Final', 'Data de Início', 'Data Final', 'Responsável', 'Status', 'Book de Evidências', 'Observações'];
+const REF_FERRAMENTAS = {
+  REBA: 'Hignett, S.; McAtamney, L. (2000). Rapid Entire Body Assessment (REBA). Applied Ergonomics, 31:201-205.',
+  RULA: 'McAtamney, L.; Corlett, E. N. (1993). RULA: a survey method for the investigation of work-related upper limb disorders. Applied Ergonomics, 24(2):91-99.',
+  NIOSH: 'Waters, T. R. et al. (1993). Revised NIOSH equation for the design and evaluation of manual lifting tasks. Ergonomics, 36(7):749-776.',
+  ROSA: 'Sonne, M.; Villalta, D. L.; Andrews, D. M. (2012). Development and evaluation of an office ergonomic checklist: ROSA. Applied Ergonomics, 43(1):98-108.',
+  'Strain Index': 'Moore, J. S.; Garg, A. (1995). The Strain Index. American Industrial Hygiene Association Journal, 56(5):443-458.',
+  'NASA-TLX': 'Hart, S. G.; Staveland, L. E. (1988). Development of NASA-TLX. Advances in Psychology, 52:139-183.',
+};
+export function numeroAet(rotulo) { const m = rotulo.match(/^(\d+)\./); return m ? (NUM_AET[m[1]] || m[1]) + rotulo.slice(m[1].length) : rotulo; }
+export function referencias(nomes, comMobiliario = false) {
+  const r = ['NR-17 – Ergonomia (Portaria MTP nº 4.218/2022 e atualizações) e Manual de Aplicação da NR-17.', 'NR-01 – Disposições Gerais e Gerenciamento de Riscos Ocupacionais (GRO/PGR).'];
+  for (const [n, t] of Object.entries(REF_FERRAMENTAS)) if (nomes.some(x => (x || '').toLowerCase().includes(n.toLowerCase()))) r.push(t);
+  if (comMobiliario) r.push('ABNT NBR 13962 (cadeiras para escritório) e ABNT NBR 13966 (mesas para escritório).');
+  return r.map((t, i) => `${i + 1}. ${t}`);
+}
+export function aetInicial(ident, fatos, nioshIl = null, hoje = '', escuta = {}) {
+  const a = aepInicial(ident, fatos, nioshIl, hoje), g = k => String(ident?.[k] || '').trim(), es = escuta || {};
+  a.doc = 'AET';
+  a.identificacao = [['Revisão / Versão:', 'Rev. 00'], ['Data da Coleta:', hoje], ['Nome da Empresa:', g('empresa')], ['CNPJ:', ''], ['Ramo de Atividade Econômica (CNAE):', ''],
+    ['Unidade:', ''], ['Setor:', g('setor')], ['Posto de Trabalho/GHE:', g('posto')], ['Função ou Cargo:', ''], ['CBO(s):', ''], ['Ergonomista:', g('avaliador')], ['Registro Profissional (CREFITO/CRP/CREA):', '']];
+  const ouvidos = String(es.ouvidos ?? '').trim();
+  a.populacao = a.populacao.map(([r]) => [r, r.startsWith('Número de Funcionários Observados') ? ouvidos : '']);
+  a.organizacao = ['Pausas Formalizadas', 'Treinamentos Realizados', 'Rodízio entre postos', 'Horas Extras / Banco de Horas'].map(r => [r, '', '']);
+  a.entrevista = String(es.relato || '').trim();
+  a.ambientais = AGENTES.map(x => [x, '', '']);
+  a.processo = PROCESSO.map(x => [x, '']);
+  a.riscos_psicossociais = { texto: 'Vide resultado da Pesquisa de Avaliação de Riscos Psicossociais (NR-01/GRO) aplicada ao ' + (g('posto') || 'posto/GHE') + '.', obs: '', sugerido: true };
+  return a;
+}
+function refs(texto) {
+  const saida = [];
+  for (const parte of String(texto || '').split(/[,;e]\s*/)) {
+    const n = (parte.match(/\d+/g) || []).map(Number);
+    if (n.length === 2 && parte.includes(' a ') && n[1] - n[0] < 50) for (let i = n[0]; i <= n[1]; i++) saida.push(i); else saida.push(...n);
+  }
+  return [...new Set(saida)];
+}
+const txt = x => (x && typeof x === 'object' ? x.texto || '' : String(x ?? ''));
+export function planoDeAcao(a) {
+  const ident = Object.fromEntries(a.identificacao || []), ops = Object.fromEntries((a.analise || []).map(x => [String(x.ref), x]));
+  const risco = ['Alto', 'Moderado', 'Baixo'].find(r => txt(a.classificacao).toLowerCase().includes(r.toLowerCase())) || '';
+  return (a.recomendacoes || []).map((r, i) => {
+    const ns = refs(r.ref).filter(n => String(n) in ops), op = campo => ns.map(n => `Op. ${n} – ${txt(ops[n][campo])}`).join('; '), s = !!r.sugerido;
+    let obs = r.ref ? 'Ref. AET: ' + r.ref : ''; if (r.tipo) obs += (obs ? ' – ' : '') + r.tipo;
+    return { Ref: String(i + 1), Setor: txt(ident['Setor:']), 'Posto de Trabalho/Função ou Cargo': txt(ident['Posto de Trabalho/GHE:']),
+      'Descrição da Operação': { texto: op('descricao'), sugerido: s }, 'Exigências Importantes': { texto: op('exigencias'), sugerido: s },
+      'Recomendação da Melhoria': { texto: r.recomendacao || '', sugerido: s }, 'Justificativa da Melhoria': { texto: r.justificativa || '', sugerido: s },
+      'Classificação do Risco Final': { texto: risco, sugerido: !!risco }, Observações: { texto: obs, sugerido: s } };
+  });
+}
+
+// ---------- Blocos neutros (os mesmos do Python), usados pelo Excel e pelo Word ----------
+export const c = x => (x && typeof x === 'object' ? { texto: x.texto || '', obs: x.obs || '', sugerido: !!x.sugerido } : { texto: x == null ? '' : String(x), obs: '', sugerido: false });
+const lista = (itens, valores, num = r => r) => itens.map(([r, nome]) => [num(r), c(valores?.[r]), nome]);
+const pares = v => (v || []).map(([r, x]) => [r, c(x)]);
+const suj = (x, campo) => ({ ...c(x[campo]), sugerido: !!x.sugerido });
+const notas = a => (a.notas_ia?.length ? [['titulo', 'Notas da IA para a ergonomista (apagar antes de entregar)'], ['pares', a.notas_ia.map((t, i) => [String(i + 1), { texto: t, obs: '', sugerido: true }])]] : []);
+const ferr = x => [c(x), c(x.ref), suj(x, 'estruturas'), suj(x, 'resultado'), suj(x, 'risco')];
+
+export function blocos(a) {
+  if (a.doc === 'AET') return blocosAet(a);
+  const pos = a.posturas || {}, mob = a.mobiliario || {};
+  const b = [['capa', 'Avaliação Ergonômica Preliminar - AEP'],
+    ['titulo', '1-Identificação'], ['pares', pares(a.identificacao)], ['titulo', '2-Dados Populacionais Predominantes'], ['pares', pares(a.populacao)],
+    ['titulo', 'Turnos'], ['texto', c(a.turnos)], ['titulo', '3-Descrição Tarefa (RH)'], ['texto', c(a.tarefa_rh)], ['titulo', '4-Descrição da Atividade Real'], ['texto', c(a.atividade_real)],
+    ['titulo', '5-Dados Organizacionais'], ['tabela', ['Item', 'Sim/Não', 'Descrição'], (a.organizacao || []).map(l => l.map(c)), [null, 'L_SIMNAO', null]],
+    ['titulo', '6-Aspectos Ambientais (Conforto)'], ['pares', pares(a.ambiente)],
+    ['titulo', '7-Análise da Atividade'], ['tabela', ['Descrição da Atividade', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map(x => [c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
+    ['titulo', 'Dados Biomecânicos'], ['tabela', [...POSTURAS, 'Obs'], [[...POSTURAS.map(p => c(pos[p])), c(a.posturas_obs)]], null],
+    ['titulo', '8-Amplitudes Articulares Importantes'], ['lista', 'Articulação / Movimento', lista(AMPLITUDES, a.amplitudes)],
+    ['nota', 'Faixas conforme a referência técnica da ergonomista (Ideal/Aceitável/Atenção/Alto Risco por articulação). Extensão cervical e lombar não têm tolerância de ângulo.'],
+    ['titulo', '9-Ferramentas Aplicadas'], ['tabela', ['Ferramenta', 'Referência', 'Estruturas Corporais', 'Resultados', 'Risco'], (a.ferramentas || []).map(ferr), null],
+    ['titulo', '10-Captura da(s) Ferramenta(s)'], ['nota', 'Inserir a captura da ferramenta.']];
+  for (const [t, itens, k] of [['11-ASPECTOS FÍSICOS', FISICOS, 'fisicos'], ['12-ASPECTOS COGNITIVOS', COGNITIVOS, 'cognitivos'], ['13-ASPECTOS ORGANIZACIONAIS', ORGANIZACIONAIS, 'organizacionais'], ['14-ASPECTOS PSICOSSOCIAIS', PSICOSSOCIAIS, 'psicossociais']])
+    b.push(['titulo', t], ['lista', 'Item Avaliado', lista(itens, a[k])]);
+  b.push(['titulo', '15-MOBILIÁRIO E POSTO DE TRABALHO ADMINISTRATIVO (ABNT NBR 13966 – Mesas e NBR 13962 – Cadeiras)'],
+    ['tabela', ['Item', 'Requisito conforme ABNT', 'Atende?', 'Observação'], [...MESA, ...CADEIRA].map(r => [c(r), c(mob[r]?.texto), c(mob[r]?.atende), c(mob[r]?.obs)]), [null, null, 'L_MOBIL_ATENDE', null]],
+    ['titulo', '17-Risco Final Psicossocial'], ['texto', c(a.psicossocial_final)], ['titulo', '18-Classificação Geral do Posto de Trabalho'], ['texto', c(a.classificacao)],
+    ['titulo', '19-Conclusão'], ['texto', c(a.conclusao)],
+    ['tabela', ['Recomendação', 'Justificativa', 'Referência'], (a.recomendacoes || []).map(x => [suj(x, 'recomendacao'), suj(x, 'justificativa'), c(x.ref)]), null]);
+  return [...b, ...notas(a)];
+}
+
+export function blocosAet(a) {
+  const pos = a.posturas || {}, mob = a.mobiliario || {}, cab = ['Item', 'Requisito conforme ABNT', 'Atende?', 'Observação'];
+  const linhaMob = r => [c(numeroAet(r)), c(mob[r]?.texto), c(mob[r]?.atende), c(mob[r]?.obs)];
+  const b = [['capa', 'Análise Ergonômica do Trabalho – AET'],
+    ['titulo', '1-Identificação'], ['pares', pares(a.identificacao)], ['titulo', '2-Dados Populacionais Predominantes'], ['pares', pares(a.populacao)],
+    ['titulo', '3-Turnos'], ['texto', c(a.turnos)], ['titulo', '4-Infraestrutura'], ['texto', c(a.infraestrutura)], ['titulo', '5-Equipamentos e Mobiliários'], ['texto', c(a.equipamentos)],
+    ['titulo', '6-Descrição Tarefa (RH)'], ['texto', c(a.tarefa_rh)], ['titulo', '7-Descrição Real da Atividade'], ['texto', c(a.atividade_real)],
+    ['titulo', '8-Dados Organizacionais/Demandas'], ['tabela', ['Item', 'Sim/Não', 'Descrição'], (a.organizacao || []).map(l => l.map(c)), [null, 'L_SIMNAO', null]],
+    ['titulo', '9-Entrevista com os funcionários'], ['texto', c(a.entrevista)],
+    ['titulo', '10-Dados Ambientais - Conforto'], ['tabela', ['Agente', 'Conformidade / Resultado', 'Observação'], (a.ambientais || []).map(l => l.map(c)), null],
+    ['nota', 'A imagem não mede ruído, luz, temperatura, umidade nem velocidade do ar: valores medidos em campo.'],
+    ['titulo', '11-Processo de Trabalho, Produção e Metas'], ['pares', pares(a.processo)],
+    ['titulo', '12-Análise da Atividade'], ['tabela', ['Foto', 'Descrição da Operação', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map(x => [c(''), c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
+    ['titulo', '13-Dados Biomecânicos'], ['tabela', [...POSTURAS, 'Observação'], [[...POSTURAS.map(p => c(pos[p])), c(a.posturas_obs)]], null],
+    ['titulo', '14-Amplitudes Articulares Importantes'], ['lista', 'Articulação / Movimento', lista(AMPLITUDES, a.amplitudes, numeroAet)],
+    ['titulo', '15-Ferramentas Aplicadas'], ['tabela', ['Ferramenta', 'Referência', 'Estruturas Corporais', 'Resultados', 'Risco'], (a.ferramentas || []).map(ferr), null],
+    ['titulo', '16-Captura da(s) Ferramenta(s)'], ['nota', 'Inserir a captura da ferramenta.']];
+  for (const [t, itens, k] of [['17-Aspectos Físicos', FISICOS, 'fisicos'], ['18-Aspectos Cognitivos', COGNITIVOS, 'cognitivos'], ['19-Aspectos Organizacionais', ORGANIZACIONAIS, 'organizacionais'], ['20-Aspectos Psicossociais', PSICOSSOCIAIS, 'psicossociais']])
+    b.push(['titulo', t], ['lista', 'Item Avaliado', lista(itens, a[k], numeroAet)]);
+  const nomes = (a.ferramentas || []).map(x => c(x).texto);
+  b.push(['titulo', '21-Mobiliário e Posto de Trabalho Administrativo (Referência: ABNT NBR 13966 – Mesas e ABNT NBR 13962 – Cadeiras)'], ['tabela', cab, MESA.map(linhaMob), [null, null, 'L_MOBIL_ATENDE', null]],
+    ['titulo', '22-Cadeira (NBR 13962)'], ['tabela', cab, CADEIRA.map(linhaMob), [null, null, 'L_MOBIL_ATENDE', null]],
+    ['titulo', '23-Riscos Psicossociais'], ['texto', c(a.riscos_psicossociais)], ['titulo', '24-Classificação Geral do Posto de Trabalho'], ['texto', c(a.classificacao)],
+    ['titulo', '25-Conclusão'], ['texto', c(a.conclusao)],
+    ['tabela', ['Recomendação', 'Justificativa', 'Foto', 'Referência'], (a.recomendacoes || []).map(x => [suj(x, 'recomendacao'), suj(x, 'justificativa'), c(''), c(x.ref)]), null],
+    ['titulo', '26-Referências Técnicas e Normativas'], ['texto', { texto: referencias(nomes, Object.keys(mob).length > 0).join('\n'), obs: '', sugerido: true }]);
+  return [...b, ...notas(a)];
+}
+
+// ---------- A Claude escreve os textos (redator e revisor). Nada de foto, empresa, posto nem relato. ----------
+const ITENS = Object.fromEntries([...FISICOS, ...COGNITIVOS, ...ORGANIZACIONAIS, ...PSICOSSOCIAIS]);
+const TXT = { type: 'string' }, TIPOS = ['Medida de engenharia', 'Medida administrativa', 'Medida organizacional', 'Treinamento'];
+const obj = props => ({ type: 'object', additionalProperties: false, required: Object.keys(props), properties: props });
+const CORPO = {
+  atividade_real: TXT,
+  analise: { type: 'array', items: obj({ descricao: TXT, exigencias: TXT, exposicao: TXT }) },
+  posturas_obs: TXT,
+  itens: { type: 'array', items: obj({ item: { type: 'string', enum: Object.keys(ITENS) }, nivel: { type: 'string', enum: ['1', '2', '3', 'sem_dado'] }, obs: TXT }) },
+  classificacao: TXT,
+  conclusao: TXT,
+  recomendacoes: { type: 'array', items: obj({ recomendacao: TXT, justificativa: TXT, referencias: TXT, tipo: { type: 'string', enum: TIPOS } }) },
+  limites: { type: 'array', items: TXT },
+};
+export const ESQUEMA_AEP = obj(CORPO), ESQUEMA_REVISOR = obj({ ...CORPO, correcoes: { type: 'array', items: TXT } });
+const FRASES = Object.entries(ITENS).map(([item, l]) => `- ${item}: 1 = ${LISTAS[l][0]} | 2 = ${LISTAS[l][1]} | 3 = ${LISTAS[l][2]}`).join('\n');
+const NOMES = { AEP: 'Avaliação Ergonômica Preliminar (AEP, NR-17)', AET: 'Análise Ergonômica do Trabalho (AET, NR-17)' };
+const CONCLUSAO = {
+  AEP: 'Diga que é rascunho a ser conferido pela ergonomista e que a AET é decisão dela (NR-17, 17.3.2).',
+  AET: 'Diga que é rascunho a ser conferido pela ergonomista e que as recomendações compõem o plano de ação, com prazos e responsáveis definidos pela empresa.',
+};
+const LINHAS = { AEP: '2 a 6', AET: '3 a 10' };
+export function regras(doc = 'AEP') {
+  return `Você escreve partes de uma ${NOMES[doc]} no modelo de uma ergonomista brasileira.
+Estilo dela: português formal e técnico, terceira pessoa, frases completas e objetivas, sem exageros. Ex.: "Atividades realizadas em pé, com manuseio manual de cargas e flexão de tronco na retirada de volumes do piso."
+
+Regras que não podem ser quebradas:
+- Use só os dados recebidos. Não invente medidas, pesos, tempos, quantidades, nomes nem respostas.
+- Itens (aspectos físicos, cognitivos, organizacionais e psicossociais): escolha o nível 1, 2 ou 3 só quando os dados sustentam; senão, "sem_dado". Organizacionais e psicossociais só com resposta ou escuta informada; nunca pela imagem.
+- Itens já sugeridos pelo cálculo (em "ja_sugerido") não devem ser repetidos.
+- Não comente ângulos além dos que vieram medidos. A imagem não mede luz, ruído nem temperatura.
+- "analise": de ${LINHAS[doc]} linhas com as operações ou exigências principais; "exposicao" só se a duração foi informada, senão "A confirmar".
+- "recomendacoes": concretas, viáveis no posto, cada uma com a justificativa ligada aos dados; "referencias" com os números das linhas de "analise" (ex.: "1, 3"); "tipo" conforme a natureza da medida.
+- "classificacao": uma frase com o risco ergonômico predominante (baixo, moderado ou alto) e o motivo, coerente com as ferramentas.
+- "conclusao": 3 a 6 frases. ${CONCLUSAO[doc]}
+- Escores não foram conferidos por ergonomista: é um teste sem validade técnica ou legal.
+
+Frases de cada item (o nível escolhido vira exatamente esta frase no documento):
+${FRASES}`;
+}
+export const REVISAO = `
+
+Agora você é o revisor crítico. Recebe os dados e o rascunho de outro redator. Confira cada afirmação contra os dados.
+Corrija: o que não tem base; nível de item sem dado que o sustente; texto vago; recomendação inviável; contradição com as ferramentas.
+Devolva o rascunho final completo e, em "correcoes", uma frase por correção (lista vazia se nada mudou).`;
+
+const s = v => (typeof v === 'string' ? v.trim() : '');
+const GRUPOS = { fisicos: FISICOS, cognitivos: COGNITIVOS, organizacionais: ORGANIZACIONAIS, psicossociais: PSICOSSOCIAIS };
+// Coloca o texto da IA nos campos vazios. Medidas e escolhas já feitas nunca são trocadas.
+export function juntar(aval, ia) {
+  const a = { ...aval };
+  for (const k of ['atividade_real', 'posturas_obs', 'classificacao', 'conclusao']) if (!a[k] && s(ia[k])) a[k] = sug(s(ia[k]));
+  if (!a.analise?.length) a.analise = (ia.analise || []).filter(x => s(x.descricao)).map((x, i) => ({ descricao: sug(s(x.descricao)), exigencias: sug(s(x.exigencias)), exposicao: sug(s(x.exposicao) || 'A confirmar'), ref: String(i + 1) }));
+  for (const x of ia.itens || []) {
+    if (!(x.item in ITENS) || !['1', '2', '3'].includes(x.nivel)) continue;
+    const grupo = Object.keys(GRUPOS).find(g => GRUPOS[g].some(([r]) => r === x.item)), atual = { ...(a[grupo] || {}) };
+    if (!(x.item in atual)) { atual[x.item] = sug(LISTAS[ITENS[x.item]][+x.nivel - 1], s(x.obs)); a[grupo] = atual; }
+  }
+  if (!a.recomendacoes?.length) a.recomendacoes = (ia.recomendacoes || []).filter(x => s(x.recomendacao)).map(x => ({ recomendacao: s(x.recomendacao), justificativa: s(x.justificativa), ref: s(x.referencias), tipo: s(x.tipo), sugerido: true }));
+  const n = [...(ia.correcoes || []), ...(ia.limites || [])].map(s).filter(Boolean);
+  if (n.length) a.notas_ia = n;
+  return a;
+}
+export async function escrever(aval, contexto, chave, { doc = 'AEP', fetch = globalThis.fetch, aoAvancar = () => {}, tempo = 180000 } = {}) {
+  if (!chave?.trim()) throw new Error('falta a chave da IA.');
+  const ja = Object.fromEntries(Object.keys(GRUPOS).map(g => [g, Object.keys(aval[g] || {}).sort()]));
+  const dados = JSON.stringify({ contexto, amplitudes_medidas: Object.fromEntries(Object.entries(aval.amplitudes || {}).map(([k, v]) => [k, v.texto])),
+    ferramentas: (aval.ferramentas || []).map(f => ({ nome: f.texto, resultado: f.resultado, risco: f.risco })), ja_sugerido: ja }, null, 1);
+  const base = regras(doc), k = chave.trim();
+  aoAvancar(`A IA está escrevendo a ${doc} (redator)…`);
+  const r = await chamar({ chave: k, sistema: base, conteudo: 'Dados (JSON):\n' + dados, esquema: ESQUEMA_AEP, fetch, tempo });
+  aoAvancar(`O revisor está conferindo a ${doc}…`);
+  const f = await chamar({ chave: k, sistema: base + REVISAO, conteudo: 'Dados (JSON):\n' + dados + '\n\nRascunho (JSON):\n' + JSON.stringify(r.dados), esquema: ESQUEMA_REVISOR, fetch, tempo });
+  return juntar(aval, f.dados);
+}

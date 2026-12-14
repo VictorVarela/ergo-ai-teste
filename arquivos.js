@@ -1,0 +1,199 @@
+// Excel (.xlsx) e Word (.docx) montados no aparelho, sem biblioteca: são pacotes ZIP de XML. TESTE, sem validade.
+// Mesmo desenho de servidor-postura/documentos.py: sugeridos em amarelo, listas suspensas do modelo dela, plano de ação na AET.
+import { A_PREENCHER, AVISO, PLANO, blocos, c, planoDeAcao } from './aep.js';
+import { LISTAS } from './listas.js';
+
+// ---------- ZIP (sem compressão) ----------
+const CRC = new Uint32Array(256).map((_, n) => { let x = n; for (let k = 0; k < 8; k++) x = x & 1 ? 0xEDB88320 ^ (x >>> 1) : x >>> 1; return x >>> 0; });
+const crc32 = b => { let x = 0xFFFFFFFF; for (const v of b) x = CRC[(x ^ v) & 255] ^ (x >>> 8); return (x ^ 0xFFFFFFFF) >>> 0; };
+export function zip(arquivos) {
+  const enc = new TextEncoder(), partes = [], centrais = []; let pos = 0;
+  for (const [nome, conteudo] of arquivos) {
+    const n = enc.encode(nome), d = typeof conteudo === 'string' ? enc.encode(conteudo) : conteudo, crc = crc32(d);
+    const loc = new DataView(new ArrayBuffer(30));
+    [[0, 0x04034b50, 4], [4, 20, 2], [6, 0x0800, 2], [8, 0, 2], [10, 0, 2], [12, 0x21, 2], [14, crc, 4], [18, d.length, 4], [22, d.length, 4], [26, n.length, 2], [28, 0, 2]]
+      .forEach(([o, v, t]) => (t === 4 ? loc.setUint32(o, v, true) : loc.setUint16(o, v, true)));
+    const cen = new DataView(new ArrayBuffer(46));
+    [[0, 0x02014b50, 4], [4, 20, 2], [6, 20, 2], [8, 0x0800, 2], [10, 0, 2], [12, 0, 2], [14, 0x21, 2], [16, crc, 4], [20, d.length, 4], [24, d.length, 4], [28, n.length, 2], [42, pos, 4]]
+      .forEach(([o, v, t]) => (t === 4 ? cen.setUint32(o, v, true) : cen.setUint16(o, v, true)));
+    partes.push(new Uint8Array(loc.buffer), n, d); centrais.push(new Uint8Array(cen.buffer), n); pos += 30 + n.length + d.length;
+  }
+  const tam = centrais.reduce((t, x) => t + x.length, 0), fim = new DataView(new ArrayBuffer(22));
+  [[0, 0x06054b50, 4], [8, arquivos.length, 2], [10, arquivos.length, 2], [12, tam, 4], [16, pos, 4]].forEach(([o, v, t]) => (t === 4 ? fim.setUint32(o, v, true) : fim.setUint16(o, v, true)));
+  const tudo = [...partes, ...centrais, new Uint8Array(fim.buffer)], saida = new Uint8Array(tudo.reduce((t, x) => t + x.length, 0)); let i = 0;
+  for (const x of tudo) { saida.set(x, i); i += x.length; }
+  return saida;
+}
+const esc = t => String(t ?? '').replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>\n';
+const ROXO = '3A1F78', AMARELO = 'FFF2B3', CINZA = '8A8699';
+
+// ---------- Excel ----------
+const col = n => { let s = ''; for (n++; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
+const nomeAba = t => String(t).replace(/[\[\]:*?/\\]/g, ' ').slice(0, 31) || 'AEP';
+function estilos() {
+  const fontes = ['<font><sz val="11"/><name val="Calibri"/></font>'], fundos = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
+  const bordas = ['<border><left/><right/><top/><bottom/><diagonal/></border>', '<border>' + ['left', 'right', 'top', 'bottom'].map(l => `<${l} style="thin"><color rgb="FFD9D6E3"/></${l}>`).join('') + '<diagonal/></border>'];
+  const xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], mapa = new Map();
+  const id = (arr, x) => { let i = arr.indexOf(x); if (i < 0) { arr.push(x); i = arr.length - 1; } return i; };
+  return {
+    // e = { negrito, italico, tam, cor, fundo, borda, quebra }
+    de(e = {}) {
+      const k = JSON.stringify(e); if (mapa.has(k)) return mapa.get(k);
+      const f = id(fontes, `<font>${e.negrito ? '<b/>' : ''}${e.italico ? '<i/>' : ''}<sz val="${e.tam || 11}"/>${e.cor ? `<color rgb="FF${e.cor}"/>` : ''}<name val="Calibri"/></font>`);
+      const p = e.fundo ? id(fundos, `<fill><patternFill patternType="solid"><fgColor rgb="FF${e.fundo}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
+      xfs.push(`<xf numFmtId="0" fontId="${f}" fillId="${p}" borderId="${e.borda ? 1 : 0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${e.quebra ? '<alignment vertical="top" wrapText="1"/>' : ''}</xf>`);
+      mapa.set(k, xfs.length - 1); return xfs.length - 1;
+    },
+    xml: () => XML + '<styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main">'
+      + `<fonts count="${fontes.length}">${fontes.join('')}</fonts><fills count="${fundos.length}">${fundos.join('')}</fills><borders count="${bordas.length}">${bordas.join('')}</borders>`
+      + '<cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>'
+      + `<cellXfs count="${xfs.length}">${xfs.join('')}</cellXfs><cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles></styleSheet>`,
+  };
+}
+// Uma planilha: células por linha, mesclagens, larguras, alturas, painel congelado e validações (listas).
+function planilha() {
+  const linhas = new Map(), alturas = new Map(), mescla = [], valid = new Map();
+  return {
+    cel(l, cc, texto, st) { if (!linhas.has(l)) linhas.set(l, new Map()); linhas.get(l).set(cc, { texto, st }); },
+    altura(l, h) { alturas.set(l, Math.max(alturas.get(l) || 0, h)); },
+    mesclar(l, c1, c2) { mescla.push(`${col(c1 - 1)}${l}:${col(c2 - 1)}${l}`); },
+    validar(nome, ref) { if (!valid.has(nome)) valid.set(nome, []); valid.get(nome).push(ref); },
+    xml({ larguras, congelar, deitada = false }) {
+      const rows = [...linhas.keys(), ...alturas.keys()].filter((x, i, a) => a.indexOf(x) === i).sort((a, b) => a - b).map(l => {
+        const cs = [...(linhas.get(l) || new Map())].sort((a, b) => a[0] - b[0]).map(([cc, { texto, st }]) => {
+          const r = `${col(cc - 1)}${l}`; return texto === '' || texto == null ? `<c r="${r}" s="${st}"/>` : `<c r="${r}" s="${st}" t="inlineStr"><is><t xml:space="preserve">${esc(texto)}</t></is></c>`;
+        }).join('');
+        return `<row r="${l}"${alturas.has(l) ? ` ht="${alturas.get(l)}" customHeight="1"` : ''}>${cs}</row>`;
+      }).join('');
+      const [cc, ll] = congelar || [0, 0], painel = !congelar ? '' : `<pane${cc ? ` xSplit="${cc}"` : ''} ySplit="${ll}" topLeftCell="${col(cc)}${ll + 1}" activePane="${cc ? 'bottomRight' : 'bottomLeft'}" state="frozen"/>`;
+      return XML + '<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">'
+        + '<sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>' + `<sheetViews><sheetView workbookViewId="0">${painel}</sheetView></sheetViews><sheetFormatPr defaultRowHeight="15"/>`
+        + (larguras ? `<cols>${larguras.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join('')}</cols>` : '')
+        + `<sheetData>${rows}</sheetData>`
+        + (mescla.length ? `<mergeCells count="${mescla.length}">${mescla.map(m => `<mergeCell ref="${m}"/>`).join('')}</mergeCells>` : '')
+        + (valid.size ? `<dataValidations count="${valid.size}">${[...valid].map(([n, refs]) => `<dataValidation type="list" allowBlank="1" showErrorMessage="1" sqref="${refs.join(' ')}"><formula1>${n}</formula1></dataValidation>`).join('')}</dataValidations>` : '')
+        + '<pageMargins left="0.7" right="0.7" top="0.75" bottom="0.75" header="0.3" footer="0.3"/>' + `<pageSetup paperSize="9" orientation="${deitada ? 'landscape' : 'portrait'}" fitToWidth="1" fitToHeight="0"/></worksheet>`;
+    },
+  };
+}
+// Altura aproximada para o texto quebrado caber (o Excel não recalcula ao abrir).
+const linhasDe = (t, larg) => String(t || '').split('\n').reduce((n, x) => n + Math.max(1, Math.ceil(x.length / Math.max(larg * 1.1, 1))), 0);
+
+export function xlsx(a) {
+  const st = estilos(), ws = planilha(), LARG = [44, 60, 22, 40, 14, 14], aba = nomeAba(a.aba || 'AEP');
+  const base = { borda: true, quebra: true };
+  let linha = 1;
+  const escreve = (cc, campo, { negrito = false, lista = null, larg = LARG[cc - 1] } = {}) => {
+    ws.cel(linha, cc, campo.texto, st.de({ ...base, negrito, fundo: campo.sugerido ? AMARELO : null }));
+    if (lista) ws.validar(lista, `${col(cc - 1)}${linha}`);
+    ws.altura(linha, 15 * linhasDe(campo.texto, larg));
+  };
+  const cabecalho = nomes => { nomes.forEach((n, i) => ws.cel(linha, i + 1, n, st.de({ negrito: true, cor: 'FFFFFF', fundo: ROXO, quebra: true }))); ws.altura(linha, 15 * Math.max(...nomes.map((n, i) => linhasDe(n, LARG[i])))); linha++; };
+  for (const [tipo, ...r] of blocos(a)) {
+    if (tipo === 'capa') {
+      ws.cel(linha++, 1, r[0], st.de({ negrito: true, tam: 16, cor: ROXO }));
+      ws.cel(linha, 1, AVISO, st.de({ italico: true, cor: CINZA, quebra: true })); ws.mesclar(linha, 1, 4); ws.altura(linha, 32); linha++;
+    } else if (tipo === 'titulo') { linha++; ws.cel(linha++, 1, r[0], st.de({ negrito: true, tam: 12, cor: ROXO })); }
+    else if (tipo === 'nota') ws.cel(linha++, 1, r[0], st.de({ italico: true, tam: 9, cor: CINZA }));
+    else if (tipo === 'pares') for (const [rot, v] of r[0]) { escreve(1, c(rot), { negrito: true }); escreve(2, v); linha++; }
+    else if (tipo === 'texto') {
+      const v = r[0].texto ? r[0] : { ...r[0], texto: A_PREENCHER };
+      escreve(1, v, { larg: 166 }); for (let k = 2; k <= 4; k++) ws.cel(linha, k, '', st.de({ ...base, fundo: v.sugerido ? AMARELO : null })); ws.mesclar(linha, 1, 4);
+      ws.altura(linha, Math.max(30, 15 * r[0].texto.split('\n').reduce((t, x) => t + Math.floor(x.length / 150) + 1, 0))); linha++;
+    } else if (tipo === 'lista') {
+      cabecalho([r[0], 'Situação (selecionar)', '', 'Observação']); ws.mesclar(linha - 1, 2, 3);
+      for (const [rot, v, nome] of r[1]) {
+        escreve(1, c(rot), { negrito: true }); escreve(2, v, { lista: nome, larg: 82 }); ws.cel(linha, 3, '', st.de({ ...base, fundo: v.sugerido ? AMARELO : null })); ws.mesclar(linha, 2, 3);
+        escreve(4, { texto: v.obs, obs: '', sugerido: v.sugerido && !!v.obs }); linha++;
+      }
+    } else if (tipo === 'tabela') {
+      const [nomes, lns, cols] = r; cabecalho(nomes);
+      for (const ln of lns.length ? lns : [nomes.map(() => c(''))]) { ln.forEach((campo, i) => escreve(i + 1, campo, { lista: cols?.[i] })); linha++; }
+    }
+  }
+  const abas = [[aba, ws.xml({ larguras: LARG, congelar: [0, 2] })]];
+  if (a.doc === 'AET') abas.push([nomeAba('Plano de Ação.' + (a.aba || 'AET')), abaPlano(a, st)]);
+  // Aba escondida com as listas do modelo dela; cada lista vira um nome usado nas validações.
+  const ls = planilha(), nomes = Object.keys(LISTAS).sort(), definidos = [];
+  nomes.forEach((n, i) => { ls.cel(1, i + 1, n, 0); LISTAS[n].forEach((o, j) => ls.cel(j + 2, i + 1, o, 0)); definidos.push(`<definedName name="${n}">Listas!$${col(i)}$2:$${col(i)}$${LISTAS[n].length + 1}</definedName>`); });
+  abas.push(['Listas', ls.xml({}), true]);
+  const arqs = [
+    ['[Content_Types].xml', XML + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+      + '<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>'
+      + abas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('') + '</Types>'],
+    ['_rels/.rels', XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', XML + '<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><bookViews><workbookView activeTab="0"/></bookViews><sheets>'
+      + abas.map(([n, , oculta], i) => `<sheet name="${esc(n)}" sheetId="${i + 1}"${oculta ? ' state="hidden"' : ''} r:id="rId${i + 1}"/>`).join('') + `</sheets><definedNames>${definidos.join('')}</definedNames></workbook>`],
+    ['xl/_rels/workbook.xml.rels', XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">'
+      + abas.map((_, i) => `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')
+      + `<Relationship Id="rId${abas.length + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>`],
+    ...abas.map(([, x], i) => [`xl/worksheets/sheet${i + 1}.xml`, x]),
+    ['xl/styles.xml', st.xml()],
+  ];
+  return zip(arqs);
+}
+function abaPlano(a, st) {
+  const ps = planilha(), LARG = [6, 18, 22, 40, 40, 12, 44, 44, 14, 12, 12, 18, 14, 16, 30];
+  ps.cel(2, 1, 'PLANO DE AÇÃO - PROGRAMA DE ERGONOMIA (AET ' + (a.aba || '') + ')', st.de({ negrito: true, tam: 14, cor: ROXO }));
+  ps.cel(3, 1, AVISO, st.de({ italico: true, cor: CINZA }));
+  PLANO.forEach((n, i) => ps.cel(4, i + 1, n.toUpperCase(), st.de({ negrito: true, cor: 'FFFFFF', fundo: ROXO, quebra: true })));
+  ps.altura(4, 45);
+  const lns = planoDeAcao(a);
+  (lns.length ? lns : [{}]).forEach((ln, k) => PLANO.forEach((n, i) => {
+    const campo = c(ln[n]); ps.cel(5 + k, i + 1, campo.texto, st.de({ borda: true, quebra: true, fundo: campo.sugerido ? AMARELO : null })); ps.altura(5 + k, 15 * linhasDe(campo.texto, LARG[i]));
+  }));
+  return ps.xml({ larguras: LARG, congelar: [1, 4], deitada: true });
+}
+
+// ---------- Word ----------
+const A4 = { w: 11906, h: 16838 }, MARGEM = 1440;
+function run(campo, { negrito = false, italico = false, vazio = A_PREENCHER, tam = null } = {}) {
+  const t = campo.texto || vazio, pr = (negrito ? '<w:b/>' : '') + (italico ? '<w:i/>' : '') + (!campo.texto ? `<w:color w:val="${CINZA}"/>` : '') + (tam ? `<w:sz w:val="${tam * 2}"/>` : '') + (campo.sugerido ? '<w:highlight w:val="yellow"/>' : '');
+  if (!t) return '';
+  return String(t).split('\n').map((x, i) => `<w:r>${pr ? `<w:rPr>${pr}</w:rPr>` : ''}${i ? '<w:br/>' : ''}<w:t xml:space="preserve">${esc(x)}</w:t></w:r>`).join('');
+}
+const par = (corpo, pPr = '') => `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ''}${corpo}</w:p>`;
+function tabela(nomes, linhas, { preencher = [], largura = A4.w - 2 * MARGEM, tam = null } = {}) {
+  const w = Math.floor(largura / nomes.length), cel = x => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr>${par(x)}</w:tc>`;
+  const borda = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(l => `<w:${l} w:val="single" w:sz="4" w:space="0" w:color="auto"/>`).join('');
+  const cab = `<w:tr><w:trPr><w:tblHeader/></w:trPr>${nomes.map(n => cel(run(c(n), { negrito: true, vazio: '', tam }))).join('')}</w:tr>`;
+  const corpo = (linhas.length ? linhas : [nomes.map(() => c(''))]).map(ln => `<w:tr>${ln.map((campo, i) => cel(run(campo, { vazio: preencher.includes(i) ? A_PREENCHER : '', tam }))).join('')}</w:tr>`).join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${borda}</w:tblBorders><w:tblLook w:val="04A0"/></w:tblPr><w:tblGrid>${nomes.map(() => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${cab}${corpo}</w:tbl>`;
+}
+const secao = (deitada, margem = MARGEM) => (deitada
+  ? `<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="${A4.h}" w:h="${A4.w}" w:orient="landscape"/><w:pgMar w:top="${MARGEM}" w:right="${margem}" w:bottom="${MARGEM}" w:left="${margem}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>`
+  : `<w:sectPr><w:pgSz w:w="${A4.w}" w:h="${A4.h}"/><w:pgMar w:top="${MARGEM}" w:right="${MARGEM}" w:bottom="${MARGEM}" w:left="${MARGEM}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>`);
+
+export function docx(a) {
+  const corpo = [];
+  for (const [tipo, ...r] of blocos(a)) {
+    if (tipo === 'capa') corpo.push(par(run(c(r[0]), { vazio: '' }), '<w:pStyle w:val="Title"/>'), par(run({ texto: AVISO, sugerido: true }, { italico: true })));
+    else if (tipo === 'titulo') corpo.push(par(run(c(r[0]), { vazio: '' }), '<w:pStyle w:val="Heading2"/>'));
+    else if (tipo === 'nota') corpo.push(par(run(c(r[0]), { italico: true, vazio: '' })));
+    else if (tipo === 'pares') corpo.push(tabela(['Campo', 'Valor'], r[0].map(([rot, v]) => [{ ...c(rot), sugerido: false }, v]), { preencher: [1] }), par(''));
+    else if (tipo === 'texto') corpo.push(par(run(r[0])));
+    else if (tipo === 'lista') corpo.push(tabela([r[0], 'Situação', 'Observação'], r[1].map(([rot, v]) => [c(rot), v, { texto: v.obs, obs: '', sugerido: v.sugerido && !!v.obs }]), { preencher: [1] }), par(''));
+    else if (tipo === 'tabela') corpo.push(tabela(r[0], r[1]), par(''));
+  }
+  let fim = secao(false);
+  if (a.doc === 'AET') {
+    corpo.push(par('', secao(false)));
+    const cols = PLANO.filter(n => !['Setor', 'Posto de Trabalho/Função ou Cargo', 'Foto', 'Book de Evidências'].includes(n)), margem = 850;
+    corpo.push(par(run(c('Plano de Ação - Programa de Ergonomia'), { vazio: '' }), '<w:pStyle w:val="Heading2"/>'),
+      tabela(cols, planoDeAcao(a).map(ln => cols.map(n => c(ln[n]))), { largura: A4.h - 2 * margem, tam: 8 }), par(''));
+    fim = secao(true, margem);
+  }
+  const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"';
+  const estilo = (id, nome, tam, extra = '') => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nome}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/>${extra}</w:pPr><w:rPr><w:b/><w:color w:val="${ROXO}"/><w:sz w:val="${tam * 2}"/></w:rPr></w:style>`;
+  return zip([
+    ['[Content_Types].xml', XML + '<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/>'
+      + '<Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/></Types>'],
+    ['_rels/.rels', XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>'],
+    ['word/_rels/document.xml.rels', XML + '<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/></Relationships>'],
+    ['word/styles.xml', XML + `<w:styles ${W}><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Calibri" w:hAnsi="Calibri" w:eastAsia="Calibri" w:cs="Calibri"/><w:sz w:val="20"/><w:szCs w:val="20"/><w:lang w:val="pt-BR"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:after="80"/></w:pPr></w:pPrDefault></w:docDefaults>`
+      + '<w:style w:type="paragraph" w:default="1" w:styleId="Normal"><w:name w:val="Normal"/><w:qFormat/></w:style>'
+      + estilo('Title', 'Title', 20) + estilo('Heading2', 'heading 2', 13, '<w:outlineLvl w:val="1"/>') + '</w:styles>'],
+    ['word/document.xml', XML + `<w:document ${W}><w:body>${corpo.join('')}${fim}</w:body></w:document>`],
+  ]);
+}

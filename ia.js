@@ -41,7 +41,7 @@ Devolva o parecer final já corrigido e, em "correcoes", uma frase por correçã
 ${NORMAS}
 ${REGRAS}`;
 
-async function chamar({ chave, sistema, conteudo, esquema, fetch, tempo }) {
+export async function chamar({ chave, sistema, conteudo, esquema, fetch, tempo }) {
   let r;
   try {
     r = await fetch(API, { method: 'POST', signal: AbortSignal.timeout(tempo),
