@@ -377,7 +377,7 @@ $('parar').onclick = () => { cancelar = true; envio?.abort(); $('trabTxt').textC
 $('pos').oninput = e => ir(e.target.value); $('lado').onchange = mostrar; $('seg').onchange = grafico;
 addEventListener('resize', grafico);
 // ---------- Formulários e resultados ----------
-const IDENT = [['empresa', 'Empresa'], ['setor', 'Setor'], ['posto', 'Posto de trabalho'], ['atividade', 'O que a pessoa faz', 1], ['avaliador', 'Quem está avaliando']];
+const IDENT = [['empresa', 'Empresa'], ['setor', 'Setor'], ['posto', 'Posto de trabalho ou GHE'], ['atividade', 'O que a pessoa faz', 1], ['avaliador', 'Quem está avaliando']];
 const CHECK = [
   ['pausas', '17.4 Organização do trabalho', 'O ritmo e as pausas são compatíveis com a tarefa?', 'Rever ritmo e pausas com os trabalhadores.'],
   ['cargas', '17.5 Cargas', 'O peso e a forma de carregar são compatíveis com quem faz a tarefa?', 'Reduzir o peso ou usar meio mecânico para mover a carga.'],
@@ -442,7 +442,7 @@ function montarIdent() {
   const muda = () => { editando = null; montarIdent(); acharArea(); montarIdent(); lembrar(); };
   campo(c, 'id_empresa', 'Empresa', lista(cadastro.empresas), val, 'id_empresa', muda);
   campo(c, 'id_setor', 'Setor', lista(emp?.setores), val, 'id_setor', muda).disabled = !emp;
-  campo(c, 'id_posto', 'Posto de trabalho', lista(set?.postos), val, 'id_posto', muda).disabled = !set;
+  campo(c, 'id_posto', 'Posto de trabalho ou GHE', lista(set?.postos), val, 'id_posto', muda).disabled = !set;
   campo(c, 'id_area', 'Tipo de trabalho', [['', 'Escolha'], ...Object.entries(AREAS).map(([k, a]) => [k, a.nome])], val, 'id_area', mudarArea);
   c.append(no('p', { className: 'ajuda', id: 'areaDica' }));
   campo(c, 'id_atividade', 'O que a pessoa faz', 1, val, 'id_atividade', () => { val.id_mexeu = !!val.id_atividade.trim(); }, 'Vem do cadastro. Para falar em vez de digitar, toque no microfone do teclado.');
@@ -1017,7 +1017,7 @@ $('iaGuardar').onclick = () => {
 };
 $('iaApagar').onclick = () => { localStorage.removeItem(IA_CHAVE); $('iaTxt').textContent = 'Chave apagada deste aparelho.'; iaPintar(); };
 iaPintar();
-// No PC, carrega os mesmos módulos do app do celular (outros métodos, avaliação da NR-17 e parecer da IA).
+// Fora do app do celular, carrega os mesmos módulos dele (outros métodos, avaliação da NR-17 e parecer da IA).
 async function carregarMais() {
   if (mais || olhar) return;
   try {
@@ -1109,6 +1109,6 @@ if (/Android/i.test(navigator.userAgent)) {
 }
 if (navigator.serviceWorker && isSecureContext) {
   $('semNet').textContent = 'Guardando o app neste aparelho para usar sem internet…';
-  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 15.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 16.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
