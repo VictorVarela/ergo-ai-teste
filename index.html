@@ -155,6 +155,9 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <p class="sec" id="opTxt" role="status"></p>
  <div id="aepBox" hidden><h2>AEP e AET no modelo da ergonomista</h2>
  <p class="sec">Gera a AEP ou a AET em Excel e em Word, no formato da ergonomista. A AET sai com a aba do plano de ação. O que o app mediu ou a IA escreveu sai em amarelo, para ela conferir e corrigir. As fotos entram com o rosto borrado: o momento avaliado e as fotos do posto, na ordem, na coluna "Foto" da análise da atividade (as que sobrarem vão para o registro fotográfico). Com a chave da IA guardada (em "Parecer dos agentes de IA", logo abaixo), a Claude escreve os textos; sem a chave, saem só as medidas. Para a IA vão os mesmos dados do parecer: sem fotos, empresa, posto, quem avaliou nem relatos.</p>
+ <h3>Ferramentas no documento</h3>
+ <p class="sec">Marque as ferramentas que entram na AEP ou na AET. Vêm marcadas as indicadas para o tipo de trabalho e as que você começou a preencher. Ferramenta incompleta entra dizendo o que falta.</p>
+ <div class="bloco" id="ferrEsc"></div>
  <p><button id="aepGerar" class="prim">Gerar AEP (Excel e Word)</button> <button id="aetGerar" class="prim">Gerar AET (Excel e Word)</button></p>
  <p class="sec" id="aepTxt" role="status"></p></div>
  <h2>Relatório</h2>
@@ -418,7 +421,7 @@ function tela(n) {
   telaAtual = n; $('imgs').hidden = !quadros.length; $('semImg').hidden = !!quadros.length; if (n === 2) sugerir();
   $('inicio').hidden = n !== 1; $('res').hidden = n !== 2; $('fim').hidden = n !== 3;
   document.querySelectorAll('nav button').forEach(b => +b.dataset.ir === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); }
+  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); montarFerr(); }
 }
 function falha(t) { $('falha').textContent = t; $('falha').hidden = !t; }
 function liberar(s) { document.querySelectorAll('nav button').forEach(b => { if (b.dataset.ir !== '1') b.disabled = !s; }); }
@@ -1043,11 +1046,38 @@ async function carregarMais() {
 }
 // ---------- Operações do posto: cada foto ou vídeo medido é uma operação ----------
 const nomeOp = n => ($('opNome').value.trim() || 'Operação ' + n);
-function nioshAtual() { const x = mais ? metodosExtras().find(([k]) => k === 'niosh') : null; return x ? parseFloat(String(x[2].escore).replace(',', '.')) || null : null; }
+// Índice do NIOSH para o documento; "acima do limite" (uma condição passa do limite do método) vai como 100.
+function nioshAtual() { if (!mais) return null; const r = resExtra('niosh'); return r.valor == null ? null : isFinite(r.valor) ? r.valor : 100; }
+// ---------- Ferramentas que a ergonomista quer no documento ----------
+const ESTRUTURAS = { niosh: 'Coluna lombar', strain: 'Mãos e punhos', rosa: 'Pescoço, ombros, costas, mãos e punhos' };
+const ROT_ESCORE = { niosh: 'Índice de levantamento ', strain: 'Índice ', rosa: 'Pontuação ' };
+function ferramentasPossiveis() {
+  const l = Object.keys(metodos || {}).filter(n => n !== 'OWAS').map(n => ({ nome: n, k: n, status: () => 'Pontuação ' + escore(metodos[n]) }));
+  if (mais) for (const [k, x] of Object.entries(mais.EXTRAS)) if (k !== 'tlx') l.push({ nome: x.nome, k, extra: true, status: () => { const r = resExtra(k); return r.escore != null ? (ROT_ESCORE[k] || '') + r.escore : r.fora ? 'Não se aplica a esta tarefa' : 'Incompleto: faltam ' + (r.faltam || []).join(', '); } });
+  return l;
+}
+function ferrMarcada(f) {
+  const v = val['fe_' + f.nome]; if (v === '1' || v === '0') return v === '1';
+  const ind = (indicados()?.metodos || []).filter(k => k !== 'OWAS'), comecou = f.extra && Object.values(dadosExtra(f.k)).some(Boolean);
+  if (ind.length || ferramentasPossiveis().some(x => x.extra && Object.values(dadosExtra(x.k)).some(Boolean))) return ind.includes(f.k) || comecou;
+  return f.nome === 'REBA'; // sem indicação: ela usa mais o REBA
+}
+function montarFerr() {
+  const l = ferramentasPossiveis(); $('ferrEsc').hidden = !l.length;
+  $('ferrEsc').replaceChildren(...l.map(f => { const ch = no('input', { type: 'checkbox', checked: ferrMarcada(f), onchange: () => { val['fe_' + f.nome] = ch.checked ? '1' : '0'; } });
+    return no('label', { className: 'ck' }, ch, f.nome + ' — ', no('span', { className: 'ajuda' }, f.status())); }));
+}
+// O que vai para o documento: os nomes escolhidos e o resultado das ferramentas que não são RULA nem REBA.
+function escolhaAtual() {
+  const l = ferramentasPossiveis(); if (!l.length) return {};
+  const marc = l.filter(ferrMarcada);
+  return { escolhidas: marc.map(f => f.nome), outras: marc.filter(f => f.extra).map(f => { const r = resExtra(f.k);
+    return { texto: f.nome, resultado: r.escore != null ? f.status() + ': ' + r.leitura + '.' : f.status() + '.', risco: r.escore != null ? ({ 1: 'Baixo', 2: 'Moderado', 3: 'Alto' }[r.prob] || '') : '', estruturas: ESTRUTURAS[f.k] || '' }; }) };
+}
 // A operação em avaliação agora, se já tem medida (imagem ou ângulos). Com calcular, devolve com o resumo dos escores.
 function opAtual(calcular = false) {
   const tem = (ident && quadros.length) || medidos.length; if (!tem) return null;
-  const o = { nome: nomeOp(operacoes.length + 1), fatos: { ...fatos }, niosh_il: nioshAtual(), analise: quadros.length ? ident : null, quadro: quadros.length ? momento ?? atual : null };
+  const o = { nome: nomeOp(operacoes.length + 1), fatos: { ...fatos }, niosh_il: nioshAtual(), ...escolhaAtual(), analise: quadros.length ? ident : null, quadro: quadros.length ? momento ?? atual : null };
   return calcular ? { ...o, resumo: metodos ? Object.entries(metodos).filter(([n]) => n !== 'OWAS').map(([n, m]) => n + ' ' + escore(m)).join(', ') : '' } : o;
 }
 function pintarOps() {
@@ -1081,9 +1111,8 @@ async function gerarAEP(doc = 'AEP') {
     const ops = [...operacoes, ...(atualOp ? [await opAtual(true)] : [])];
     const chave = localStorage.getItem(IA_CHAVE) || '', q = quadros[momento ?? atual];
     $('aepTxt').textContent = chave ? 'A IA está escrevendo a ' + doc + ' (um redator e um revisor). Leva de 1 a 3 minutos…' : 'Gerando a ' + doc + ' só com as medidas (não há chave da IA guardada)…';
-    const niosh = mais ? metodosExtras().find(([k]) => k === 'niosh') : null;
     // As fotos (já com o rosto borrado) vão só para o documento, nunca para a IA.
-    const corpo = { fatos, documento: doc, analise: q ? ident : null, quadro: q ? momento ?? atual : null, fotos: fotos.map(f => ({ id: f.id, legenda: f.legenda })), operacoes: ops.map(({ resumo, ...o }) => o), escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: niosh ? parseFloat(String(niosh[2].escore).replace(',', '.')) || null : null,
+    const corpo = { fatos, documento: doc, analise: q ? ident : null, quadro: q ? momento ?? atual : null, fotos: fotos.map(f => ({ id: f.id, legenda: f.legenda })), operacoes: ops.map(({ resumo, ...o }) => o), escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: atualOp ? nioshAtual() : null, ...(atualOp ? escolhaAtual() : {}),
       identificacao: { empresa: val.id_empresa || '', setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '', avaliador: val.id_avaliador || '', tipo: area().nome },
       contexto: !chave ? {} : { ...(!atualOp ? { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '' } : mais ? dadosIA(q) : { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q) }),
         ...(ops.length >= 2 ? { operacoes: ops.map((o, i) => ({ n: i + 1, nome: o.nome, respostas: o.fatos, metodos: o.resumo })) } : {}) } };
@@ -1168,6 +1197,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 22.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 23.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

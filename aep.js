@@ -84,7 +84,7 @@ export function sugerir(fatos, extras = {}) {
     fis['11.9 Posturas Extremas'] = frase('L_FIS_1_9', n, extremos.length ? 'Em alto risco: ' + [...new Set(extremos)].join('; ') + '.' : 'Nenhuma amplitude em alto risco nas medidas.');
   }
   const il = extras.niosh_il;
-  if (il != null) fis['11.11 Manuseio de Carga'] = frase('L_FIS_1_11', il <= 1 ? 1 : 3, virgula(`NIOSH: índice de levantamento ${il.toFixed(2)}.`));
+  if (il != null) fis['11.11 Manuseio de Carga'] = frase('L_FIS_1_11', il <= 1 ? 1 : 3, ilTxt(il));
   if ('repeticao' in f) fis['11.13 Repetitividade'] = frase('L_FIS_1_13', f.repeticao === 'sim' ? 2 : 1, 'Pela resposta sobre repetição (4 ou mais por minuto).');
 
   const posturas = Object.fromEntries(POSTURAS.map(p => [p, '']));
@@ -92,18 +92,25 @@ export function sugerir(fatos, extras = {}) {
   else if (f.posicao === 'sentado') posturas.Sentado = 'Sim';
   else if (f.posicao === 'ajoelhado') posturas.Ajoelhado = 'Sim';
 
+  // A ergonomista escolhe as ferramentas (escolhidas); sem escolha, RULA, REBA e o NIOSH calculado.
+  const escolhidas = extras.escolhidas ?? null, quer = n => escolhidas == null || escolhidas.includes(n);
+  const outras = (extras.outras || []).filter(x => quer(x.texto));
   const ferramentas = [];
   for (const [nome, m] of Object.entries(calcular(f))) {
-    if (nome === 'OWAS') continue; // ela não usa OWAS
+    if (nome === 'OWAS' || !quer(nome)) continue; // ela não usa OWAS
     const esc = m.min === m.max ? String(m.min) : `${m.min} a ${m.max}`;
     ferramentas.push({ ...sug(nome, ''), resultado: `Pontuação ${esc} (máx. ${m.maximo}): ${m.leitura}.`, risco: { 1: 'Baixo', 2: 'Moderado', 3: 'Alto' }[m.probabilidade],
       estruturas: nome === 'RULA' ? 'Membros superiores, pescoço e tronco' : 'Corpo inteiro' });
   }
-  if (il != null) ferramentas.push({ ...sug('NIOSH', ''), resultado: virgula(`Índice de levantamento ${il.toFixed(2)}.`), risco: il <= 1 ? 'Baixo' : il <= 3 ? 'Moderado' : 'Alto', estruturas: 'Coluna lombar' });
+  if (il != null && quer('NIOSH') && !outras.some(x => x.texto === 'NIOSH')) ferramentas.push({ ...sug('NIOSH', ''), resultado: 'Í' + ilTxt(il).slice('NIOSH: í'.length), risco: il <= 1 ? 'Baixo' : il <= 3 ? 'Moderado' : 'Alto', estruturas: 'Coluna lombar' });
+  ferramentas.push(...outras.map(x => ({ ...sug(String(x.texto ?? ''), ''), ...Object.fromEntries(['resultado', 'risco', 'estruturas'].map(k => [k, String(x[k] || '')])) })));
   return { amplitudes: amp, fisicos: fis, posturas, ferramentas };
 }
 
-export function aepInicial(ident, fatos, nioshIl = null, hoje = '') {
+// Índice de levantamento; 100 ou mais quer dizer que uma condição passa do limite do método.
+const ilTxt = il => (il >= 100 ? 'NIOSH: índice de levantamento acima do limite (uma condição passa do limite do método).' : virgula(`NIOSH: índice de levantamento ${il.toFixed(2)}.`));
+const soEscolha = e => (e && e.escolhidas != null ? { escolhidas: e.escolhidas, outras: e.outras || [] } : {});
+export function aepInicial(ident, fatos, nioshIl = null, hoje = '', escolha = null) {
   const g = k => String(ident?.[k] || '').trim(), posto = g('posto') || g('setor') || 'AEP';
   return {
     aba: posto.slice(0, 31),
@@ -112,7 +119,7 @@ export function aepInicial(ident, fatos, nioshIl = null, hoje = '') {
     tarefa_rh: '',
     organizacao: ['5.1 -Pausas', '5.2-Treinamentos', '5.3-Rodízio entre postos', '5.4-Horas Extras / Banco de Horas'].map(r => [r, '', '']),
     ambiente: ['Conforto Térmico', 'Conforto Acústico', 'Iluminamento'].map(r => [r, '']),
-    ...sugerir(fatos, nioshIl != null ? { niosh_il: nioshIl } : {}),
+    ...sugerir(fatos, { ...(nioshIl != null ? { niosh_il: nioshIl } : {}), ...soEscolha(escolha) }),
   };
 }
 
@@ -140,8 +147,8 @@ export function referencias(nomes, comMobiliario = false) {
   if (comMobiliario) r.push('ABNT NBR 13962 (cadeiras para escritório) e ABNT NBR 13966 (mesas para escritório).');
   return r.map((t, i) => `${i + 1}. ${t}`);
 }
-export function aetInicial(ident, fatos, nioshIl = null, hoje = '', escuta = {}) {
-  const a = aepInicial(ident, fatos, nioshIl, hoje), g = k => String(ident?.[k] || '').trim(), es = escuta || {};
+export function aetInicial(ident, fatos, nioshIl = null, hoje = '', escuta = {}, escolha = null) {
+  const a = aepInicial(ident, fatos, nioshIl, hoje, escolha), g = k => String(ident?.[k] || '').trim(), es = escuta || {};
   a.doc = 'AET';
   a.identificacao = [['Revisão / Versão:', 'Rev. 00'], ['Data da Coleta:', hoje], ['Nome da Empresa:', g('empresa')], ['CNPJ:', ''], ['Ramo de Atividade Econômica (CNAE):', ''],
     ['Unidade:', ''], ['Setor:', g('setor')], ['Posto de Trabalho/GHE:', g('posto')], ['Função ou Cargo:', ''], ['CBO(s):', ''], ['Ergonomista:', g('avaliador')], ['Registro Profissional (CREFITO/CRP/CREA):', '']];
@@ -191,7 +198,7 @@ function medidas(f) {
 export function aplicarOperacoes(a0, ops) {
   const a = { ...a0 }, amp = {}, fis = {}, posturas = Object.fromEntries(POSTURAS.map(p => [p, ''])), ferramentas = [], analise = [];
   ops.forEach((o, i) => {
-    const n = i + 1, s = sugerir(o.fatos || {}, o.niosh_il != null ? { niosh_il: o.niosh_il } : {}), marca = x => ({ ...x, obs: x.obs ? `Op. ${n}: ${x.obs}` : `Op. ${n}.` });
+    const n = i + 1, s = sugerir(o.fatos || {}, { ...(o.niosh_il != null ? { niosh_il: o.niosh_il } : {}), ...soEscolha(o) }), marca = x => ({ ...x, obs: x.obs ? `Op. ${n}: ${x.obs}` : `Op. ${n}.` });
     for (const [k, v] of Object.entries(s.amplitudes)) amp[k] = pior(amp[k], marca(v), LISTAS[LISTA_AMP[k]]);
     for (const [k, v] of Object.entries(s.fisicos)) fis[k] = pior(fis[k], marca(v), LISTAS[LISTA_FIS[k]]);
     for (const [p, v] of Object.entries(s.posturas)) posturas[p] = posturas[p] || v;

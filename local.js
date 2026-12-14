@@ -43,7 +43,7 @@ class FotoSumiu extends Error {}
 const b64 = b => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 export async function aep(p, chave = '', { fetch: f = globalThis.fetch, hoje = new Date().toLocaleDateString('pt-BR') } = {}) {
   const doc = p.documento === 'AET' ? 'AET' : 'AEP', ident = p.identificacao || {};
-  let a = doc === 'AET' ? aetInicial(ident, p.fatos || {}, p.niosh_il ?? null, hoje, p.escuta || {}) : aepInicial(ident, p.fatos || {}, p.niosh_il ?? null, hoje), aviso = null;
+  let a = doc === 'AET' ? aetInicial(ident, p.fatos || {}, p.niosh_il ?? null, hoje, p.escuta || {}, p) : aepInicial(ident, p.fatos || {}, p.niosh_il ?? null, hoje, p), aviso = null;
   // Fotos (já borradas): o momento avaliado, com os pontos do corpo, e as fotos do posto. Só vão para o documento, nunca para a IA.
   const legendas = [], imagens = [], foto = async (blob, q, legenda) => { imagens.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), w: q.largura, h: q.altura }); legendas.push(legenda); };
   const momento = async (id, n, legenda) => {
@@ -52,7 +52,7 @@ export async function aep(p, chave = '', { fetch: f = globalThis.fetch, hoje = n
   };
   // Duas ou mais operações: cada uma vira uma linha da análise, com a foto e as ferramentas dela.
   if ((p.operacoes || []).length >= 2) {
-    const ops = []; for (const [i, o] of p.operacoes.entries()) ops.push({ nome: o.nome, fatos: o.fatos || {}, niosh_il: o.niosh_il ?? null, foto: await momento(o.analise, o.quadro, `Op. ${i + 1} – ${String(o.nome || '').trim() || 'Operação ' + (i + 1)} (com os pontos do corpo)`) });
+    const ops = []; for (const [i, o] of p.operacoes.entries()) ops.push({ nome: o.nome, fatos: o.fatos || {}, niosh_il: o.niosh_il ?? null, escolhidas: o.escolhidas ?? null, outras: o.outras || [], foto: await momento(o.analise, o.quadro, `Op. ${i + 1} – ${String(o.nome || '').trim() || 'Operação ' + (i + 1)} (com os pontos do corpo)`) });
     a = aplicarOperacoes(a, ops);
   } else await momento(p.analise, p.quadro, 'Momento avaliado pelo app (com os pontos do corpo)');
   for (const f of p.fotos || []) { const y = f.id && await obter(f.id); if (!y?.resultado) throw new FotoSumiu(); await foto(y.jpegs[0], y.resultado.quadros[0], String(f.legenda || '').trim() || 'Foto do posto'); }
