@@ -39,9 +39,9 @@ input.t,textarea{width:100%;min-height:48px;font:inherit;font-size:16px;padding:
 .bloco{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:4px 14px 14px;margin:10px 0}
 details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary{min-height:44px;display:list-item;padding:10px 0;font-weight:600;cursor:pointer}
 .ajuda{color:var(--sec);font-size:14px;margin:4px 0 0}
-.pos{display:grid;gap:12px}.pos .im img{width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:var(--borda);display:block}.pos textarea{min-height:150px}.pos button{margin:8px 0 0}@media(min-width:640px){.pos{grid-template-columns:2fr 3fr}}
-.met{display:grid;grid-template-columns:108px 1fr;gap:0 12px;padding:14px 0;border-bottom:1px solid var(--borda)}.met:last-child{border:0;padding-bottom:0}
-.met b{font-size:16px;overflow-wrap:anywhere}.met .n{font-size:24px;font-weight:700;line-height:1.1;color:var(--roxo)}.met p{margin:2px 0 0;font-size:15px}
+.pos .im img{width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:var(--borda);display:block}.pos textarea{min-height:150px}.pos button{margin:8px 0 0}
+.met{display:grid;grid-template-columns:116px 1fr;gap:0 12px;padding:14px 0;border-bottom:1px solid var(--borda)}.met:last-child{border:0;padding-bottom:0}
+.met b{font-size:15px;overflow-wrap:anywhere}.met .n{font-size:24px;font-weight:700;line-height:1.1;color:var(--roxo)}.met p{margin:2px 0 0;font-size:15px}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.niv{font-weight:700;margin:10px 0 0}
 .fotos .agImg{display:block;min-width:0;align-self:start}.fotos .agImg img{width:100%;height:auto;max-height:none;border-radius:12px;display:block}.agImg span,.agOk{display:flex;gap:10px;align-items:flex-start;padding:10px 0}.agImg input,.agOk input{width:24px;height:24px;flex:none;margin:0}
 .fotos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fotos figure{margin:0;min-width:0}.fotos .img{aspect-ratio:4/3;border-radius:12px;background:var(--borda);display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;overflow:hidden;padding:0}
@@ -52,6 +52,28 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
 .partes{list-style:none;padding:0;margin:8px 0 0}.partes li{display:flex;gap:10px;align-items:flex-start}.partes .cor{flex:none;width:16px;height:16px;border-radius:50%;margin-top:4px}
 .conta td{vertical-align:top}.conta td:first-child{overflow-wrap:anywhere}.conta td:last-child{white-space:normal;min-width:76px}
 .barra{margin:10px 0}.barra p{margin:0 0 4px}.barra div{height:10px;border-radius:5px;background:var(--borda);overflow:hidden}.barra span{display:block;height:100%;background:var(--roxo)}
+/* Acabamento: ação principal cheia, ação secundária pequena, recado em lavanda, concluído em verde, alerta em amarelo. */
+.info{background:var(--lav);color:var(--texto);border-radius:12px;padding:12px 14px;font-size:15px;margin:12px 0}
+.ok{background:#E9F6EF;border:1px solid #1E8E5A;color:#14532D;border-radius:12px;padding:12px 14px;margin:12px 0}
+.bloco.ok{padding:14px}.ok .ajuda,.ok .sec,.ok .p{color:#14532D}.ok .p::before,.feito::before{content:'✓';display:inline-grid;place-items:center;width:26px;height:26px;margin-right:10px;border-radius:50%;background:#1E7A4D;color:#fff;font-size:16px;font-weight:700;line-height:1}
+.feito{color:#14532D;font-weight:600}
+button.leve,#perg button.leve,.fotos button.leve,.pos button.leve,.opItem button.leve{width:auto;display:inline-flex;min-height:44px;margin:4px 0 0;padding:6px 0;border:0;background:none;font-size:15px;font-weight:600;color:var(--roxo);text-decoration:underline;text-underline-offset:3px}
+.lado{display:flex;flex-wrap:wrap;gap:4px 24px;align-items:center;margin-top:8px}
+#perg .op2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#perg .op2 .op{justify-content:center;text-align:center}
+#perg .trilha{height:6px;border-radius:3px;background:var(--borda);overflow:hidden;margin:10px 0 0}#perg .trilha span{display:block;height:100%;background:var(--roxo);transition:width .3s}#perg.ok .trilha span{background:#1E7A4D}
+@media(prefers-reduced-motion:reduce){#perg .trilha span{transition:none}}
+nav{position:sticky;top:0;z-index:5;background:#FAFAFC}h2,#perg,#nr17,#docs{scroll-margin-top:64px}
+#inicio:has(#irAval:not([hidden])) #dicas{display:none}
+#inicio:has(#irAval:not([hidden])) #escolha{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#inicio:has(#irAval:not([hidden])) #escolha .arq{min-height:48px;font-size:15px;padding:8px;background:#fff;color:var(--roxo)}
+#fotos{margin-top:16px}.fotos figure{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:8px}.fotos figure>.img{border-radius:8px}.fotos .sec{font-size:14px;margin:8px 0 0}.fotos select{margin-top:6px;font-size:16px}
+@media(max-width:639px){.fotos figure:has(.chips),.fotos figure:has(div>div>select){grid-column:1/-1}.fotos figure:has(.chips)>.img,.fotos figure:has(div>div>select)>.img{aspect-ratio:16/9}}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.chips .ck{min-height:44px;padding:4px 12px;border:1px solid var(--medio);border-radius:22px;gap:8px;font-size:14px}.chips .ck input{width:18px;height:18px;margin:0}.chips .ck:has(input:checked){background:var(--lav);border-color:var(--roxo);font-weight:600}
+details.mais{margin:0 0 12px}details.mais summary{min-height:44px;padding:10px 0;font-size:15px;color:var(--roxo)}details.mais p{font-size:15px;color:var(--sec)}
+details.pos{display:block;padding:0}details.pos>summary{display:grid;grid-template-columns:88px 1fr;gap:12px;padding:10px;align-items:center;list-style:none}details.pos>summary::-webkit-details-marker{display:none}
+details.pos .mini{width:88px;height:88px;border-radius:8px;object-fit:cover;background:var(--borda);display:block}details.pos .previa{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:400;font-size:14px;color:var(--sec)}details.pos .abre{font-size:14px;color:var(--roxo);text-decoration:underline;text-underline-offset:3px}
+details.pos .niv{margin:0}details.pos .corpo{display:grid;gap:12px;padding:0 14px 14px}details.pos .corpo label{display:block;margin-bottom:10px;font-size:15px}details.pos[open] .mini,details.pos[open] .previa{display:none}details.pos[open]>summary{grid-template-columns:1fr;padding:10px 14px}details.pos[open]>summary>span{display:flex;justify-content:space-between;align-items:center}@media(min-width:640px){details.pos .corpo{grid-template-columns:2fr 3fr}}
+.fixo{position:sticky;bottom:0;z-index:4;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#FAFAFC00,#FAFAFC 30%)}.fixo button{margin:0;min-height:52px}
+#docs .bloco h3{margin:10px 0 4px;font-size:17px}#docs .bloco .prim{min-height:52px;font-size:16px}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ergo AI"><meta name="theme-color" content="#321D70">
 <meta name="robots" content="noindex">
@@ -82,7 +104,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <p class="sec" id="falaTxt" role="status"></p>
  <div id="opAviso" class="aviso" role="status" hidden></div>
  <h2>Fotos e vídeo do posto</h2>
- <p class="sec">Adicione todas as fotos de uma vez. Toda foto com pessoa tem a postura avaliada: você não precisa escolher nenhuma.</p>
+ <p class="sec">Adicione todas de uma vez. O app avalia cada foto com pessoa.</p>
  <p class="sec" id="fotosDica"></p>
  <div id="escolha">
   <label class="arq prim">Filmar ou fotografar agora<input id="cam" type="file" accept="image/*,video/*" capture="environment"></label>
@@ -105,7 +127,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <div id="semImg" class="aviso" hidden>As imagens desta avaliação não estão mais neste aparelho, mas suas respostas foram mantidas. Para incluir a imagem, envie o vídeo ou a foto de novo na Captura.</div>
  <div id="imgs">
  <div id="alertas"></div>
- <p class="aviso" id="qualFoto" hidden></p>
+ <p class="info" id="qualFoto" hidden></p>
  <canvas id="tela" role="img" aria-label="Imagem com os pontos do corpo"></canvas>
  <div id="linha" hidden><input id="pos" type="range" min="0" value="0" aria-label="Momento do vídeo"><p class="sec" id="tempo"></p></div>
  <label class="l" for="lado">Lado do corpo medido</label>
@@ -126,11 +148,11 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <div id="vistoBox" hidden><h2>Respondido pela imagem</h2><p class="ajuda">O app respondeu olhando a pose. É uma estimativa e pode errar: mude o que estiver errado.</p><div class="bloco" id="visto"></div></div>
  <div id="frLembra" hidden><button id="frIr">Adicionar foto de frente</button><p class="ajuda">O app consegue responder mais perguntas com ela.</p></div>
  <h2>Perguntas</h2>
- <p class="sec">Responda sobre a tarefa que aparece na imagem. Para outra operação do mesmo posto, guarde esta em "Operações do posto", nos Resultados, e avalie a próxima.</p>
+ <p class="sec">Responda sobre a tarefa que aparece na imagem.</p>
  <div class="bloco" id="perg" tabindex="-1" aria-live="polite"></div>
  <details class="bloco"><summary>Ver ou mudar todas as respostas</summary><div id="fatos"></div></details>
  <div id="maisBox" hidden><h2>Outros métodos</h2><p class="sec">Preencha os que combinam com o trabalho. Os indicados vêm primeiro.</p><div id="mais"></div></div>
- <h2>Verificação NR-17</h2>
+ <h2 id="nr17">Verificação NR-17</h2>
  <p class="sec">Lista curta para o teste, não cobre a norma inteira.</p>
  <div class="bloco" id="check"></div>
  <h2>Escuta dos trabalhadores</h2>
@@ -141,41 +163,46 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
  <h1>Resultados e plano de ação</h1>
  <div id="parBox" hidden><h2>Avaliação do posto</h2><div id="par"></div></div>
  <div id="posBox" hidden><h2>Postura em cada foto</h2>
- <p class="sec">Confira e corrija o texto. O que você escrever sai na AEP, na AET e no PDF, e não vai para a IA. Mudar o texto não muda a pontuação dos métodos.</p>
+ <p class="sec">Toque na foto para corrigir o texto. Ele sai nos documentos e não muda a pontuação.</p>
  <div id="posLista"></div></div>
  <h2>Métodos</h2>
  <div class="bloco" id="metodos2"></div>
- <div id="pqBox" hidden><h2>Por que deu esse resultado</h2><div id="pq"></div></div>
+ <button id="irPerg" hidden>Responder o que falta para fechar a pontuação</button>
+ <details class="bloco" id="pqBox" hidden><summary>Por que deu esse resultado</summary><div id="pq"></div></details>
  <h2>Riscos e ações</h2>
- <p class="sec">A severidade é sempre sua. A probabilidade da postura vem sugerida pelo pior caso dos métodos. A matriz é provisória.</p>
+ <p class="sec">A severidade é sempre sua. A probabilidade vem sugerida. A matriz é provisória.</p>
  <div id="fatores"></div>
  <button id="addFator">Adicionar risco</button>
  <div id="fichaFimBox" hidden><h2>Guardar para a próxima vez</h2><div class="bloco" id="fichaFim"></div></div>
- <h2>Operações do posto</h2>
- <p class="sec">Para medir outra operação do mesmo posto, com outra foto ou outro vídeo, guarde esta e avalie a próxima. A identificação, a verificação NR-17, a escuta e as fotos do posto continuam. Na AEP e na AET, cada operação vira uma linha da análise da atividade, com a foto, as medidas e os escores dela.</p>
- <div class="bloco" id="opLista"></div>
- <label for="opNome">Nome desta operação</label>
- <input id="opNome" maxlength="150" placeholder="Ex.: Retirada de caixas do piso">
- <button id="opGuardar">Guardar esta operação e avaliar a próxima</button>
- <p class="sec" id="opTxt" role="status"></p>
- <div id="aepBox" hidden><h2>AEP e AET no modelo da ergonomista</h2>
- <p class="sec">Gera a AEP ou a AET em Excel e em Word, no formato da ergonomista. A AET sai com a aba do plano de ação. O que o app mediu ou a IA escreveu sai em amarelo, para ela conferir e corrigir. Na análise da atividade, cada foto tem a sua linha, com o rosto borrado e, ao lado, a descrição, as exigências daquela postura (ângulos, faixas e REBA), a exposição e a referência. Com a chave da IA guardada (em "Parecer dos agentes de IA", logo abaixo), a Claude escreve os textos; sem a chave, saem só as medidas. Para a IA vão os mesmos dados do parecer: sem fotos, empresa, posto, quem avaliou nem relatos.</p>
- <h3>Ferramentas no documento</h3>
- <p class="sec">Marque as ferramentas que entram na AEP ou na AET. Vêm marcadas as indicadas para o tipo de trabalho e as que você começou a preencher. Ferramenta incompleta entra dizendo o que falta.</p>
- <div class="bloco" id="ferrEsc"></div>
- <p><button id="aepGerar" class="prim">Gerar AEP (Excel e Word)</button> <button id="aetGerar" class="prim">Gerar AET (Excel e Word)</button></p>
- <p class="sec" id="aepTxt" role="status"></p></div>
- <h2>Relatório</h2>
- <p class="sec">O PDF traz a avaliação, a NR-17 e tudo o que você preencheu. Sai marcado como "Teste, sem validade".</p>
- <div id="iaBox" hidden><h3>Parecer dos agentes de IA</h3>
- <p class="sec">Com uma chave da Claude, o relatório ganha o parecer de dois agentes de IA: um analisa a ergonomia e a NR-17, o outro confere e corrige. Vão pela internet: tipo de trabalho, setor, descrição da tarefa, ângulos, métodos, respostas e a avaliação acima. Não vão: fotos, empresa, posto, quem avaliou, relatos dos trabalhadores e responsáveis. Cada relatório gasta créditos da sua conta.</p>
- <label for="iaChave">Chave da IA (fica guardada só neste aparelho)</label>
- <input id="iaChave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
- <div class="duas"><button id="iaGuardar">Guardar chave</button><button id="iaApagar">Apagar chave</button></div>
- <label class="agOk" id="iaUsarRot"><input type="checkbox" id="iaUsar" checked> Incluir o parecer da IA no relatório</label>
- <p class="sec" id="iaTxt" role="status"></p></div>
- <button id="pdf" class="prim">Gerar relatório em PDF</button>
- <p class="sec" id="pdfTxt" role="status"></p>
+ <details class="bloco" id="opBox"><summary>Avaliar outra operação deste posto</summary>
+ <p class="sec">Guarde esta operação e avalie a próxima, com outras fotos ou outro vídeo. A identificação, a NR-17, a escuta e as fotos continuam. Nos documentos, cada operação vira uma linha.</p>
+ <div id="opLista"></div>
+ <label class="l" for="opNome">Nome desta operação</label>
+ <input class="t" id="opNome" maxlength="150" placeholder="Ex.: Retirada de caixas do piso">
+ <button id="opGuardar">Guardar e avaliar a próxima</button>
+ <p class="sec" id="opTxt" role="status"></p></details>
+ <div class="fixo"><button class="prim" id="irDocs">Gerar documentos</button></div>
+ <div id="docs"><h2>Documentos</h2>
+ <div class="bloco" id="aepBox" hidden><h3>AEP e AET, em Excel e Word</h3>
+ <p class="sec">No modelo da ergonomista. O que está em amarelo é para ela conferir.</p>
+ <div class="duas"><button id="aepGerar" class="prim">Gerar AEP</button><button id="aetGerar" class="prim">Gerar AET</button></div>
+ <div class="sec" id="aepTxt" role="status"></div>
+ <details class="mais"><summary>Escolher as ferramentas que entram</summary>
+ <p>Vêm marcadas as indicadas para o tipo de trabalho e as que você começou. Ferramenta incompleta entra dizendo o que falta.</p>
+ <div id="ferrEsc"></div></details></div>
+ <div class="bloco"><h3>Relatório em PDF</h3>
+ <p class="sec">A avaliação, a NR-17 e tudo o que você preencheu. Sai marcado como "Teste, sem validade".</p>
+ <button id="pdf" class="prim">Gerar PDF</button>
+ <div class="sec" id="pdfTxt" role="status"></div></div>
+ <details class="bloco" id="iaBox" hidden><summary>Textos escritos por IA <span id="iaSit"></span></summary>
+ <p class="sec">Com uma chave da Claude, a IA escreve os textos da AEP e da AET e um parecer no PDF. Sem a chave, saem só as medidas. Cada documento gasta créditos da sua conta.</p>
+ <p class="sec"><b>Vão pela internet:</b> tipo de trabalho, setor, descrição da tarefa, ângulos, métodos, respostas e a avaliação. <b>Não vão:</b> fotos, o texto que você corrigiu, empresa, posto, quem avaliou, relatos e responsáveis.</p>
+ <label class="l" for="iaChave">Chave da IA (fica guardada só neste aparelho)</label>
+ <input class="t" id="iaChave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+ <div class="lado"><button id="iaGuardar" style="width:auto;margin:0">Guardar chave</button><button id="iaApagar" class="leve">Apagar chave</button></div>
+ <label class="agOk" id="iaUsarRot"><input type="checkbox" id="iaUsar" checked> Incluir o parecer da IA no PDF</label>
+ <p class="sec" id="iaTxt" role="status"></p></details>
+ </div>
  <div id="agArea" hidden><h2>Avaliação por agentes de IA</h2>
  <p class="sec">Gera um pacote com os dados do posto e as fotos borradas. Ele não leva empresa, avaliador, escuta nem responsáveis. O envio é seu: daqui nada sai sozinho.</p>
  <button id="agPrep">Preparar pacote para os agentes</button>
@@ -273,7 +300,7 @@ async function fotosProntas() {
   await abrirMaiorRisco();
   if (ok.length) $('fotosTxt').textContent = (ok.length === 1 ? '1 foto analisada' : ok.length + ' fotos analisadas') + ': ' + gente.length + ' com pessoa' + (ok.length > gente.length ? ' e ' + (ok.length - gente.length) + ' sem pessoa' : '') + '.' + (falta ? ' Em ' + falta + (falta === 1 ? ', o app não conseguiu medir: marque a postura no cartão dela.' : ', o app não conseguiu medir: marque a postura nos cartões.') : '');
   else if (!l.length) $('fotosTxt').textContent = '';
-  const pode = ok.length > 0 || comVideo() || medidos.length > 0 || operacoes.length > 0; liberar(pode); $('irAval').hidden = !ok.length; fotos.forEach(pintarFoto); salvar();
+  const pode = ok.length > 0 || comVideo() || medidos.length > 0 || operacoes.length > 0; liberar(pode); $('irAval').hidden = !ok.length; $('fotosTxt').className = ok.length && !falta ? 'feito' : 'sec'; fotos.forEach(pintarFoto); salvar();
 }
 async function abrirMaiorRisco() {
   if (comVideo() || $('trab').hidden === false) return;
@@ -294,7 +321,7 @@ async function abrirMaiorRisco() {
 let fotos = [], numFoto = 0, filaFotos = Promise.resolve();
 function adicionarFotos(arqs) {
   const chave = a => [a.name, a.size, a.lastModified].join('|'), novas = [...arqs].filter(a => !ehVideo(a)), lista = novas.filter((a, i) => !fotos.some(f => f.chave === chave(a)) && novas.findIndex(b => chave(b) === chave(a)) === i), vagas = MAX_FOTOS - fotos.length;
-  $('fotosTxt').textContent = lista.length > vagas ? 'O limite é de ' + MAX_FOTOS + ' fotos. ' + (lista.length - Math.max(0, vagas)) + ' ficaram de fora.' : lista.length < novas.length ? 'Foto repetida não entra duas vezes.' : 'Analisando as fotos…';
+  $('fotosTxt').className = 'sec'; $('fotosTxt').textContent = lista.length > vagas ? 'O limite é de ' + MAX_FOTOS + ' fotos. ' + (lista.length - Math.max(0, vagas)) + ' ficaram de fora.' : lista.length < novas.length ? 'Foto repetida não entra duas vezes.' : 'Analisando as fotos…';
   for (const arq of lista.slice(0, Math.max(0, vagas))) {
     const f = { n: ++numFoto, arq, id: null, estado: 'espera', legenda: '', url: null, corpo: false, chave: chave(arq) }; fotos.push(f); pintarFoto(f);
     filaFotos = filaFotos.then(() => mandarFoto(f)).then(fotosProntas);
@@ -343,7 +370,8 @@ function pintarFoto(f) {
   if (f.estado.startsWith('Não deu') && !f.recusada) bts.unshift(no('button', { textContent: 'Tentar de novo', onclick: () => { apagarFoto(f); f.estado = 'espera'; pintarFoto(f); filaFotos = filaFotos.then(() => mandarFoto(f)).then(fotosProntas); } }));
   const num = numeros().get(f), semGente = f.estado === 'pronta' && !f.frente && !f.medidas, caixa = (t, marcada, muda) => no('label', { className: 'ck' }, no('input', { type: 'checkbox', checked: marcada, onchange: e => { muda(e.target.checked); f.mexida = false; avaliarFoto(f); salvar(); } }), t);
   const faltou = f.estado === 'pronta' && !f.frente && f.medidas && f.falta?.length;
-  const extra = faltou ? [no('details', { open: Object.values(f.manual || {}).some(v => v != null) }, no('summary', {}, 'Completar o que não foi medido (' + f.falta.length + ')'), posturaNaMao(f, f.falta))] : !semGente ? [] : [...(f.temPessoa ? [] : naFoto(f).map(t => caixa(t, !!f.itens?.includes(t), v => { f.itens = naFoto(f).filter(x => (x === t ? v : f.itens?.includes(x))); }))), caixa('Há uma pessoa nesta foto', !!f.temPessoa, v => { f.temPessoa = v; fotosProntas(); }), ...(f.temPessoa ? [posturaNaMao(f)] : [])];
+  const extra = faltou ? [no('details', { open: Object.values(f.manual || {}).some(v => v != null) }, no('summary', {}, 'Completar o que não foi medido (' + f.falta.length + ')'), posturaNaMao(f, f.falta))] : !semGente ? [] : [...(f.temPessoa ? [] : [no('div', { className: 'chips' }, ...naFoto(f).map(t => caixa(t, !!f.itens?.includes(t), v => { f.itens = naFoto(f).filter(x => (x === t ? v : f.itens?.includes(x))); })))]), caixa('Há uma pessoa nesta foto', !!f.temPessoa, v => { f.temPessoa = v; fotosProntas(); }), ...(f.temPessoa ? [posturaNaMao(f)] : [])];
+  bts.forEach(x => { if (x.textContent === 'Remover') x.className = 'leve'; });
   acoes.replaceChildren(...(f.aval || f.aviso ? [no('p', { className: 'sec' }, (num && f.estado === 'pronta' ? 'Foto ' + num + '. ' : '') + (f.aval || f.aviso))] : []), ...extra, ...bts);
 }
 // Avaliação de postura de cada foto do posto com pessoa. Da foto: ângulos e, no app do celular, o que a imagem mostra.
@@ -397,7 +425,7 @@ function posturasFotos() {
 }
 // ---------- Postura em cada foto, editável nos resultados ----------
 // As linhas da AEP, na mesma ordem. "dono" guarda o texto corrigido (postura) e o do app quando foi corrigido (posturaDe).
-let posVideo = {}; const imgPos = new Map();
+let posVideo = {}; const imgPos = new Map(), posAberta = new Set();
 function linhasPostura() {
   if (!textoFoto) return [];
   const atualOp = opAtual(), fp = fotoPrincipal(), ops = [...operacoes.map(o => ({ o, dono: o })), ...(atualOp ? [{ o: atualOp, dono: fp || posVideo }] : [])], varias = ops.length >= 2, l = [], ns = numeros();
@@ -415,19 +443,22 @@ function pintarPosturas() {
   if (telaAtual !== 3 || $('posLista').contains(document.activeElement) && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)) return;
   const l = linhasPostura(); $('posBox').hidden = !l.length;
   $('posLista').replaceChildren(...l.map(x => {
-    const im = no('div', { className: 'im' }), url = x.foto?.url || fotos.find(f => f.id === x.id)?.url || imgPos.get(x.id + '/' + x.quadro), por = u => im.replaceChildren(no('img', { src: u, alt: x.rotulo }));
+    const im = no('div', { className: 'im' }), url = x.foto?.url || fotos.find(f => f.id === x.id)?.url || imgPos.get(x.id + '/' + x.quadro), mini = no('img', { className: 'mini', alt: '' }), por = u => { im.replaceChildren(no('img', { src: u, alt: x.rotulo })); mini.src = u; };
     if (url) por(url); else if (x.id) pedir('/analises/' + x.id + '/quadros/' + x.quadro).then(r => r.blob()).then(b => { const u = URL.createObjectURL(b); imgPos.set(x.id + '/' + x.quadro, u); por(u); }).catch(() => im.replaceChildren('Imagem indisponível'));
-    const aviso = no('p', { className: 'ajuda' }), volta = no('button', { type: 'button', onclick: () => { delete x.dono.postura; delete x.dono.posturaDe; ta.value = x.auto; diz(); salvar(); } }, 'Voltar ao texto do app');
+    const aviso = no('p', { className: 'ajuda' }), volta = no('button', { type: 'button', className: 'leve', onclick: () => { delete x.dono.postura; delete x.dono.posturaDe; ta.value = x.auto; diz(); salvar(); } }, 'Voltar ao texto do app'), previa = no('span', { className: 'previa' }), abre = no('span', { className: 'abre' });
     // O texto de uma operação e o de uma foto têm formatos diferentes: só compara o mesmo formato.
     const op = de => de.startsWith('op|'), base = (x.foto ? '' : 'op|') + x.auto, mudou = de => !!de && op(de) === op(base) && de !== base;
-    const diz = () => { const d = x.dono; volta.hidden = !d.postura; aviso.hidden = !d.postura; aviso.textContent = mudou(d.posturaDe) ? 'Texto seu. As medidas ou respostas mudaram depois que você escreveu: confira se ainda vale.' : 'Texto seu.'; };
+    const diz = () => { const d = x.dono; previa.textContent = textoPostura(x); volta.hidden = !d.postura; aviso.hidden = !d.postura; aviso.textContent = mudou(d.posturaDe) ? 'Texto seu. As medidas ou respostas mudaram depois que você escreveu: confira se ainda vale.' : 'Texto seu.'; };
     const ta = no('textarea', { maxLength: 2000, value: textoPostura(x), 'aria-label': 'Descrição da postura, ' + x.rotulo, oninput: () => { const t = ta.value.trim(); if (t && t !== x.auto) { x.dono.postura = t; x.dono.posturaDe = base; } else { delete x.dono.postura; delete x.dono.posturaDe; } diz(); },
       onblur: () => { if (!ta.value.trim()) { ta.value = x.auto; diz(); } } });
     diz();
     const leg = x.foto && no('label', {}, 'Descrição da atividade', no('input', { className: 't', maxLength: 150, value: x.foto.legenda, oninput: e => { const f = x.foto; f.legenda = e.target.value; f.mexida = !!e.target.value.trim(); const t = $('foto' + f.n)?.querySelector('input.t'); if (t) t.value = f.legenda; } }));
-    return no('div', { className: 'bloco pos' }, im, no('div', {}, no('p', { className: 'niv' }, x.rotulo), ...(leg ? [leg] : []), no('label', {}, 'Descrição da postura', ta), aviso, volta));
+    const chave = (x.foto ? 'f' : 'o') + x.id + x.n, alta = () => { ta.style.height = Math.max(150, ta.scrollHeight + 4) + 'px'; }, dica = a => { abre.textContent = a ? 'Fechar' : 'Ver e editar'; };
+    const d = no('details', { className: 'bloco pos', open: posAberta.has(chave), ontoggle: () => { posAberta[d.open ? 'add' : 'delete'](chave); dica(d.open); if (d.open) alta(); } },
+      no('summary', {}, mini, no('span', {}, no('span', { className: 'niv' }, x.rotulo + (x.dono.postura ? ' · editada' : '')), previa, abre)),
+      no('div', { className: 'corpo' }, im, no('div', {}, ...(leg ? [leg] : []), no('label', {}, 'Descrição da postura', ta), aviso, volta)));
+    dica(d.open); if (d.open) requestAnimationFrame(alta); return d;
   }));
-  for (const t of $('posLista').querySelectorAll('textarea')) t.style.height = Math.max(150, t.scrollHeight + 4) + 'px';
 }
 async function avaliarFoto(f) {
   if (f.frente || f.estado !== 'pronta') return;
@@ -491,7 +522,7 @@ function mostrar() {
   if (lado === 'auto' && new Set(com.map(q => q.m.lado)).size > 1) av.push('A pessoa vira durante o vídeo, então o lado medido muda. Para comparar, escolha um lado abaixo.');
   $('alertas').replaceChildren(...av.map(t => { const d = document.createElement('div'); d.className = 'aviso'; d.textContent = t; return d; }));
   const fp = fotoPrincipal(), ng = fotos.filter(f => !f.frente && f.estado === 'pronta' && fatosDaFoto(f)).length;
-  $('qualFoto').hidden = !fp; $('usar').hidden = !!fp; if (fp) $('qualFoto').textContent = 'Foto ' + numeros().get(fp) + (ng > 1 ? ', a de maior risco entre as ' + ng + ' fotos com pessoa. As perguntas abaixo são sobre ela. As outras já foram avaliadas e entram nos documentos.' : '. As perguntas abaixo são sobre ela.');
+  $('qualFoto').hidden = !fp; $('usar').hidden = !!fp; if (fp) $('qualFoto').textContent = 'Foto ' + numeros().get(fp) + (ng > 1 ? ', a de maior risco entre as ' + ng + ' com pessoa. As perguntas são sobre ela. As outras já estão avaliadas e entram nos documentos.' : '. As perguntas abaixo são sobre ela.');
   const video = quadros.length > 1; $('linha').hidden = $('grafBox').hidden = !video;
   $('cab').innerHTML = video ? '<tr><th>Parte</th><th>Neste momento</th><th>Maior</th></tr>' : '<tr><th>Parte</th><th>Ângulo</th></tr>';
   $('pos').max = quadros.length - 1; if (!quadros[atual].p) atual = quadros.findIndex(q => q.p);
@@ -535,7 +566,9 @@ function grafico() {
   g.innerHTML = [mn, mx].map(v => `<line x1="${l}" x2="${W - 12}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E3E0EC"/><text x="${l - 6}" y="${Y(v) + 5}" text-anchor="end" font-size="13" fill="#5B5670">${v}°</text>`).join('') + `<text x="${W - 12}" y="${H - 5}" text-anchor="end" font-size="13" fill="#5B5670">${tempoTxt(t1)}</text><path d="${d}" fill="none" stroke="#321D70" stroke-width="2" stroke-linecap="round"/><line x1="${X(quadros[atual].t)}" x2="${X(quadros[atual].t)}" y1="${t}" y2="${H - b}" stroke="#605090" stroke-dasharray="4 3"/>`;
 }
 $('cam').onchange = $('gal').onchange = e => { receber(e.target.files); e.target.value = ''; };
-$('verPq').onclick = () => { tela(3); $('pqBox').scrollIntoView(); };
+$('verPq').onclick = () => { tela(3); $('pqBox').open = true; $('pqBox').scrollIntoView(); };
+$('irPerg').onclick = () => { tela(2); $('perg').scrollIntoView(); $('perg').focus({ preventScroll: true }); };
+$('irDocs').onclick = () => $('docs').scrollIntoView();
 $('frCam').onchange = $('frGal').onchange = e => { adicionarFrente(e.target.files); e.target.value = ''; };
 $('frIr').onclick = () => { tela(1); $('frBox').scrollIntoView({ block: 'center' }); };
 $('parar').onclick = () => { cancelar = true; envio?.abort(); $('trabTxt').textContent = 'Cancelando…'; };
@@ -581,7 +614,7 @@ function falha(t) { $('falha').textContent = t; $('falha').hidden = !t; }
 function liberar(s) { document.querySelectorAll('nav button').forEach(b => { if (b.dataset.ir !== '1') b.disabled = !s; }); }
 function zerar() {
   $('falaTxt').textContent = $('falaTxt2').textContent = '';
-  $('pdfTxt').textContent = '';
+  sit('pdfTxt', 'sec'); $('pdfTxt').textContent = '';
   fatos = {}; metodos = null; momento = null; fatores = {}; extras = 0; pulos = []; historico = []; rots = {}; ignorados = []; medidos = []; sugestoes = []; daImagem = {}; vistoOk = false;
   for (const k in val) if (!k.startsWith('id_')) delete val[k];
   montarFormularios();
@@ -645,7 +678,7 @@ function pintarMetodos(msg) {
         no('p', { className: 'sec' }, !falta ? 'Todas as respostas preenchidas.' : m.leitura.includes(' até ') ? 'Ainda em faixa. Responda às perguntas para definir.' : 'Classificação definida.')));
     }));
   }
-  $('verPq').hidden = !mais || !metodos; if (telaAtual === 3) { pintarParecer(); pintarPorque(); } pintarResExtras();
+  $('verPq').hidden = !mais || !metodos; $('irPerg').hidden = !metodos || !Object.values(metodos).some(m => m.leitura.includes(' até ')); if (telaAtual === 3) { pintarParecer(); pintarPorque(); } pintarResExtras();
 }
 // ---------- Outros métodos, indicação pelo tipo de trabalho e explicação do resultado ----------
 const dadosExtra = k => Object.fromEntries(mais.EXTRAS[k].campos.map(c => [c.id, val['x_' + k + '_' + c.id]]));
@@ -809,16 +842,20 @@ async function perguntar(meu) {
   } catch (e) { if (meu === vez) $('perg').replaceChildren(no('p', { className: 'sec' }, e.message)); }
 }
 function pintarPergunta(r) {
-  const c = campos.find(x => x.id === r.pergunta), b = $('perg'), el = [no('p', { className: 'sec' }, 'Métodos definidos: ' + r.definidos + ' de ' + r.total)];
+  const c = campos.find(x => x.id === r.pergunta), b = $('perg'), pronto = !c && r.definidos === r.total, el = [], lado = [];
   const ir2 = f => ev => { b.querySelectorAll('button').forEach(x => { x.disabled = true; }); f(); calcularJa().then(() => b.focus({ preventScroll: true })); };
+  const leve = (txt, f) => no('button', { className: 'leve', onclick: ir2(f) }, txt), trilha = no('span'); trilha.style.width = (r.total ? 100 * r.definidos / r.total : 0) + '%';
+  b.classList.toggle('ok', pronto);
   if (c) {
     el.push(no('p', { className: 'p' }, c.rotulo)); if (c.ajuda) el.push(no('p', { className: 'ajuda' }, c.ajuda));
-    const ops = c.tipo === 'numero' ? c.faixas : c.opcoes;
-    el.push(...ops.map(([v, t]) => no('button', { className: 'op', onclick: ir2(() => { historico.push(c.id); responder(c.id, v, t); }) }, t)));
-    el.push(no('button', { onclick: ir2(() => { historico.push(c.id); pulos.push(c.id); }) }, 'Não sei, pular'));
-  } else el.push(no('p', { className: 'p' }, r.definidos === r.total ? 'Pronto, é o suficiente.' : 'Não há mais perguntas.'), no('p', { className: 'ajuda' }, r.definidos === r.total ? 'O que falta responder não muda a classificação dos métodos.' : pendentes().length ? 'Confirme as sugestões acima para definir melhor a classificação.' : 'A classificação segue em faixa por causa das perguntas puladas.'));
-  if (historico.length) el.push(no('button', { onclick: ir2(() => { const id = historico.pop(); if (pulos.includes(id)) pulos = pulos.filter(x => x !== id); else responder(id, null); }) }, 'Voltar uma pergunta'));
-  if (!c && pulos.length) el.push(no('button', { onclick: ir2(() => { historico = historico.filter(x => !pulos.includes(x)); pulos = []; }) }, 'Rever as puladas'));
+    const ops = c.tipo === 'numero' ? c.faixas : c.opcoes, bs = ops.map(([v, t]) => no('button', { className: 'op', onclick: ir2(() => { historico.push(c.id); responder(c.id, v, t); }) }, t));
+    el.push(...(ops.length === 2 && ops.every(([, t]) => t.length <= 14) ? [no('div', { className: 'op2' }, ...bs)] : bs));
+    lado.push(leve('Não sei, pular', () => { historico.push(c.id); pulos.push(c.id); }));
+  } else el.push(no('p', { className: 'p' }, pronto ? 'Pronto, é o suficiente.' : 'Não há mais perguntas.'), no('p', { className: 'ajuda' }, pronto ? 'O que falta responder não muda a classificação dos métodos.' : pendentes().length ? 'Confirme as sugestões acima para definir melhor a classificação.' : 'A classificação segue em faixa por causa das perguntas puladas.'));
+  if (historico.length) lado.push(leve('Voltar uma pergunta', () => { const id = historico.pop(); if (pulos.includes(id)) pulos = pulos.filter(x => x !== id); else responder(id, null); }));
+  if (!c && pulos.length) lado.push(leve('Rever as puladas', () => { historico = historico.filter(x => !pulos.includes(x)); pulos = []; }));
+  if (!c) lado.push(no('button', { className: 'leve', onclick: () => $('nr17').scrollIntoView() }, 'Seguir para a NR-17'));
+  el.push(...(lado.length ? [no('div', { className: 'lado' }, ...lado)] : []), no('div', { className: 'trilha', 'aria-hidden': 'true' }, trilha), no('p', { className: 'ajuda' }, 'Métodos definidos: ' + r.definidos + ' de ' + r.total));
   b.replaceChildren(...el);
 }
 // ---------- Sugestões tiradas da descrição ----------
@@ -962,7 +999,8 @@ function pintarVisto() {
   $('frLembra').hidden = !olhar || !comVideo() || fotos.some(f => f.frente);
   const l = vistos(), b = $('visto'); $('vistoBox').hidden = !l.length; b.replaceChildren();
   for (const c of l) campo(b, 'v_' + c.id, c.rotulo, [['', 'Não sei'], ...c.opcoes], val, 'f_' + c.id, el => { const v = el.value || null; responder(c.id, v); if (v == null) pulos.push(c.id); pintarVisto(); calcularJa(); }, daImagem[c.id].porque);
-  if (l.length) b.append(vistoOk ? no('p', { className: 'niv', role: 'status' }, 'Conferido por você.') : no('button', { className: 'prim', onclick: () => { vistoOk = true; pintarVisto(); } }, 'Conferi as ' + l.length));
+  b.classList.toggle('ok', vistoOk && l.length > 0);
+  if (l.length) b.append(vistoOk ? no('p', { className: 'feito', role: 'status' }, 'Conferido por você.') : no('button', { className: 'prim', onclick: () => { vistoOk = true; pintarVisto(); } }, 'Conferi as ' + l.length));
 }
 // ---------- Ficha do posto: o que a imagem não mostra, guardado por tarefa neste aparelho ----------
 // Desligada: a ergonomista avalia que a ficha do posto não faz sentido no trabalho dela (14/12/2026).
@@ -1183,10 +1221,11 @@ async function prepararAgentes() {
 }
 // ---------- Parecer dos agentes de IA (só no app do aparelho) ----------
 const IA_CHAVE = 'ergo-ia-chave';
+const sit = (id, c) => { $(id).className = c; };
 function iaPintar() {
   if (!mais?.pedirParecer) return; const tem = !!localStorage.getItem(IA_CHAVE);
   $('iaBox').hidden = false; $('iaChave').value = ''; $('iaChave').placeholder = tem ? 'Chave guardada neste aparelho' : 'Cole aqui a chave (sk-ant-…)';
-  $('iaApagar').hidden = !tem; $('iaUsarRot').hidden = !tem;
+  $('iaSit').textContent = tem ? '(ligado)' : '(desligado)'; $('iaApagar').hidden = !tem; $('iaUsarRot').hidden = !tem;
 }
 function dadosIA(q) {
   return { aviso: 'Teste sem validade técnica ou legal.', tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q),
@@ -1246,9 +1285,9 @@ function opAtual(calcular = false) {
   return calcular ? { ...o, resumo: metodos ? Object.entries(metodos).filter(([n]) => n !== 'OWAS').map(([n, m]) => n + ' ' + escore(m)).join(', ') : '' } : o;
 }
 function pintarOps() {
-  $('opLista').hidden = !operacoes.length;
+  $('opLista').hidden = !operacoes.length; $('opBox').open ||= operacoes.length > 0;
   $('opLista').replaceChildren(...operacoes.map((o, i) => no('div', { className: 'opItem' }, no('p', { className: 'niv' }, (i + 1) + '. ' + o.nome), no('p', { className: 'ajuda' }, o.resumo || 'Sem escores'),
-    no('button', { onclick: () => { if (o.analise && !fotos.some(f => f.id === o.analise)) fetch('/analises/' + o.analise, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); operacoes.splice(i, 1); pintarOps(); salvar(); } }, 'Remover'))));
+    no('button', { onclick: () => { if (o.analise && !fotos.some(f => f.id === o.analise)) fetch('/analises/' + o.analise, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); operacoes.splice(i, 1); pintarOps(); salvar(); }, className: 'leve' }, 'Remover'))));
   $('opNome').placeholder = 'Ex.: Operação ' + (operacoes.length + 1) + ' – retirada de caixas do piso';
   $('opAviso').hidden = !operacoes.length;
   $('opAviso').textContent = operacoes.length ? operacoes.length + (operacoes.length === 1 ? ' operação guardada' : ' operações guardadas') + ' (' + operacoes.map(o => o.nome).join('; ') + '). Filme ou fotografe a próxima operação. Para gerar a AEP ou a AET, vá em Resultados.' : '';
@@ -1275,7 +1314,7 @@ async function gerarAEP(doc = 'AEP') {
     if (atualOp || fotos.length) { await calcularJa(); if (!metodos) throw new Error('não foi possível calcular os métodos.'); }
     const ops = [...operacoes, ...(atualOp ? [await opAtual(true)] : [])];
     const chave = localStorage.getItem(IA_CHAVE) || '', q = quadros[momento ?? atual];
-    $('aepTxt').textContent = chave ? 'A IA está escrevendo a ' + doc + ' (um redator e um revisor). Leva de 1 a 3 minutos…' : 'Gerando a ' + doc + ' só com as medidas (não há chave da IA guardada)…';
+    sit('aepTxt', 'info'); $('aepTxt').textContent = chave ? 'A IA está escrevendo a ' + doc + ' (um redator e um revisor). Leva de 1 a 3 minutos…' : 'Gerando a ' + doc + ' só com as medidas (não há chave da IA guardada)…';
     // As fotos (já com o rosto borrado) vão só para o documento, nunca para a IA.
     for (const f of fotos) await avaliarFoto(f); // refaz com as respostas atuais
     const fp = fotoPrincipal(), varias = ops.length >= 2;
@@ -1296,15 +1335,15 @@ async function gerarAEP(doc = 'AEP') {
       env.onclick = () => navigator.share({ files: fs, title: r.nome }).catch(e => { if (e.name !== 'AbortError') $('aepTxt').append(' Não deu para compartilhar: ' + e.message); });
       itens.push(env);
     }
-    $('aepTxt').replaceChildren(...itens);
-  } catch (e) { $('aepTxt').textContent = 'Não deu certo: ' + e.message; }
+    sit('aepTxt', r.aviso ? 'aviso' : 'ok'); $('aepTxt').replaceChildren(...itens);
+  } catch (e) { sit('aepTxt', 'aviso erro'); $('aepTxt').textContent = 'Não deu certo: ' + e.message; }
   finally { bs.forEach(x => { x.disabled = false; }); }
 }
 $('aepBox').hidden = false; $('aepGerar').onclick = () => gerarAEP('AEP'); $('aetGerar').onclick = () => gerarAEP('AET');
 carregarMais();
 let pdfUrl = null;
 async function baixarPdf() {
-  const b = $('pdf'); b.disabled = true; $('pdfTxt').textContent = 'Gerando…';
+  const b = $('pdf'); b.disabled = true; sit('pdfTxt', 'info'); $('pdfTxt').textContent = 'Gerando…';
   try {
     if (!ident && !medidos.length && !fotos.length) throw new Error('Comece pela foto ou pelo vídeo.');
     if (fotos.some(f => f.estado !== 'pronta')) throw new Error('há foto do posto que não terminou. Espere ou remova, na Captura.');
@@ -1331,10 +1370,10 @@ async function baixarPdf() {
     const blob = await (await pedir(comVideo() ? '/analises/' + ident + '/relatorio' : '/relatorio', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify(pedido) })).blob();
     // No iPhone, baixar direto troca a página e apaga o formulário: abre em outra aba, por toque.
     if (pdfUrl) URL.revokeObjectURL(pdfUrl); pdfUrl = URL.createObjectURL(blob);
-    $('pdfTxt').replaceChildren(pedido.iaErro ? 'Relatório pronto, sem o parecer da IA: ' + pedido.iaErro + ' ' : 'Relatório pronto.', no('a', { href: pdfUrl, target: '_blank', rel: 'noopener', className: 'arq prim', textContent: 'Abrir relatório' }));
+    sit('pdfTxt', pedido.iaErro ? 'aviso' : 'ok'); $('pdfTxt').replaceChildren(pedido.iaErro ? 'Relatório pronto, sem o parecer da IA: ' + pedido.iaErro + ' ' : 'Relatório pronto.', no('a', { href: pdfUrl, target: '_blank', rel: 'noopener', className: 'arq prim', textContent: 'Abrir relatório' }));
     const arq = new File([blob], 'ergo-ai-teste.pdf', { type: 'application/pdf' });
     if (navigator.canShare?.({ files: [arq] })) $('pdfTxt').append(no('button', { onclick: () => navigator.share({ files: [arq] }).catch(() => {}) }, 'Salvar ou enviar'));
-  } catch (e) { $('pdfTxt').textContent = 'Não deu certo: ' + e.message; }
+  } catch (e) { sit('pdfTxt', 'aviso erro'); $('pdfTxt').textContent = 'Não deu certo: ' + e.message; }
   finally { b.disabled = false; }
 }
 document.querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => tela(+b.dataset.ir); });
@@ -1365,6 +1404,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 31.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 32.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
