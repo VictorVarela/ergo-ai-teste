@@ -83,7 +83,7 @@ export function gerar(p, principal, fotos) {
       dupla.forEach((q, j) => { imagem(q.im, M + j * meia + 4, y, q.w, q.h); q.l.forEach((t, k) => escreve(t, M + j * meia + 4, y - q.h - 12 - k * 12)); }); y -= alt;
     }
   }
-  pares('Ângulos estimados', p.angulos);
+  pares('Postura em cada foto', p.posturas); pares('Ângulos estimados', p.angulos);
   if (p.metodos?.length) { titulo('Métodos (não conferidos)'); tabela(['Método', 'Escore', 'Leitura', 'Faltou informar'], p.metodos.map(m => [m.nome, m.escore, m.leitura, m.faltam.join(', ') || 'Nada']), [57, 85, 158, L - 300]); }
   const ex = p.explicacao;
   if (ex?.resumo?.length) { titulo('Por que deu esse resultado'); for (const t of ex.resumo) par('• ' + t); }

@@ -21,7 +21,7 @@ export const PARCELAS = {
   REBA: [
     ['Tronco', 'tronco', T, 1, 5, f => { const t = f.tronco; return (Math.abs(t) <= 5 ? 1 : Math.abs(t) < 20 ? 2 : t < 60 ? 3 : 4) + s(f, 'tronco_torcido', 'tronco_inclinado'); }],
     ['Pescoço', 'pescoco', P, 1, 3, f => (f.pescoco >= -5 && f.pescoco < 20 ? 1 : 2) + s(f, 'pescoco_torcido', 'pescoco_inclinado')],
-    ['Pernas', 'pernas', ['posicao', 'joelho'], 1, 4, f => (['uma', 'ajoelhado'].includes(f.posicao) ? 2 : 1) + (f.posicao === 'sentado' || f.joelho < 30 ? 0 : f.joelho < 60 ? 1 : 2)],
+    ['Pernas', 'pernas', ['posicao', 'joelho'], 1, 4, f => (['uma', 'ajoelhado', 'cocoras'].includes(f.posicao) ? 2 : 1) + (f.posicao === 'sentado' || f.joelho < 30 ? 0 : f.joelho < 60 ? 1 : 2)],
     ['Carga/ força', '', ['carga', 'choque'], 0, 3, f => (f.carga < 5 ? 0 : f.carga < 10 ? 1 : 2) + s(f, 'choque')],
     ['Ombro', 'braco', B, 1, 6, braco],
     ['Cotovelo', 'antebraco', ['antebraco'], 1, 2, ante],
@@ -32,7 +32,7 @@ export const PARCELAS = {
   OWAS: [
     ['Costas', 'tronco', T, 1, 4, f => 1 + +(Math.abs(f.tronco) >= 20) + 2 * s(f, 'tronco_torcido', 'tronco_inclinado')],
     ['Braços', 'braco', ['bracos_altura'], 1, 3, f => ({ abaixo: 1, um: 2, dois: 3 })[f.bracos_altura]],
-    ['Pernas', 'pernas', ['posicao', 'joelho'], 1, 7, f => { const d = f.joelho >= 30; return { sentado: 1, duas: d ? 4 : 2, uma: d ? 5 : 3, ajoelhado: 6, andando: 7 }[f.posicao]; }],
+    ['Pernas', 'pernas', ['posicao', 'joelho'], 1, 7, f => { const d = f.joelho >= 30; return { sentado: 1, duas: d ? 4 : 2, uma: d ? 5 : 3, cocoras: 4, ajoelhado: 6, andando: 7 }[f.posicao]; }],
     ['Carga/ força', '', ['carga'], 1, 3, f => (f.carga < 10 ? 1 : f.carga < 20 ? 2 : 3)],
   ],
 };
@@ -77,7 +77,7 @@ const ALAVANCAS = [
   ['Reduzir a flexão, a abdução e a elevação dos ombros', 'Baixar ou aproximar a zona de alcance.', { braco: [10, fora(-19.9, 19.9)], ombro_elevado: ['nao'], braco_abduzido: ['nao'], bracos_altura: ['abaixo'] }],
   ['Manter a flexão do cotovelo entre 60 e 100 graus', 'Ajustar a altura da bancada à altura do cotovelo.', { antebraco: [80, fora(60.1, 99.9)], antebraco_cruza: ['nao'] }],
   ['Manter o punho neutro, sem desvio radial ou ulnar', 'Trocar a ferramenta ou mudar a posição da peça.', { punho: ['neutro'], punho_desviado: ['nao'], punho_torcido: ['nao'] }],
-  ['Apoio bilateral dos pés, sem flexão dos joelhos', 'Elevar a área de trabalho e dar apoio firme aos pés.', { posicao: ['duas', v => ['uma', 'ajoelhado'].includes(v)], joelho: [0, v => v >= 30] }],
+  ['Apoio bilateral dos pés, sem flexão dos joelhos', 'Elevar a área de trabalho e dar apoio firme aos pés.', { posicao: ['duas', v => ['uma', 'ajoelhado', 'cocoras'].includes(v)], joelho: [0, v => v >= 30] }],
   ['Reduzir a carga/ força', 'Dividir a carga ou usar carrinho, mesa ou balancim.', { carga: [1, v => v >= 2], forca_repetida: ['nao'], choque: ['nao'] }],
   ['Melhorar a pega', 'Usar caixa com alça ou cabo melhor.', { pega: ['boa'] }],
   ['Reduzir a repetitividade e a postura estática', 'Fazer rodízio, pausas e mudança de posição.', { estatico: ['nao'], repeticao: ['nao'], repeticao_curta: ['nao'], mudanca: ['nao'] }],

@@ -30,6 +30,27 @@ function posicao(p) {
   if (todas(x => x.coxa < 40 && x.canela < 40 && x.razao > 0.6 && x.razao < 1.6)) return l.length === 2 && Math.abs(l[0].pe - l[1].pe) > 0.35 * Math.max(l[0].tam, l[1].tam) ? 'uma' : 'duas';
   return null;
 }
+// Pelas pernas em 3D: serve de costas, de frente e agachado, quando a imagem achata a coxa.
+function posicao3d(m3, p) {
+  const l = [];
+  for (const [q, j, t] of [[23, 25, 27], [24, 26, 28]]) if (Math.min(p[q].v, p[j].v, p[t].v) >= VE) l.push({ coxa: entre(sub(m3[j], m3[q]), [0, 1, 0]), canela: entre(sub(m3[t], m3[j]), [0, 1, 0]) });
+  if (!l.length) return null; const todas = f => l.every(f);
+  if (todas(x => x.canela >= 60 && x.coxa < 50)) return 'ajoelhado';
+  if (todas(x => x.coxa >= 50 && x.canela >= 25)) return 'cocoras';
+  if (todas(x => x.coxa >= 60 && x.canela < 20)) return 'sentado';
+  return todas(x => x.coxa < 40 && x.canela < 40) ? 'duas' : null;
+}
+// Quadril perto do chão com o joelho dobrado: em pé, a altura do quadril passa de uma vez o tronco. Limites provisórios, vistos em poucas fotos.
+function corpoBaixo(m3, p) {
+  const t = Math.hypot((p[11].x + p[12].x - p[23].x - p[24].x) / 2, (p[11].y + p[12].y - p[23].y - p[24].y) / 2) || 1;
+  const l = [[23, 25, 27], [24, 26, 28]].filter(([q, j, a]) => Math.min(p[q].v, p[j].v, p[a].v) >= 0.4).map(([q, j, a]) => ({ alt: (p[a].y - p[q].y) / t, joelho: 180 - entre(sub(m3[q], m3[j]), sub(m3[a], m3[j])) }));
+  return l.length && Math.max(...l.map(x => x.joelho)) >= 40 ? Math.max(...l.map(x => x.alt)) : null;
+}
+function pernasDaFoto(q) {
+  const { p, m3 } = q, ps = posicao(p); if (!m3) return ps;
+  const r = !ps || (q.obliqua && ps === 'sentado') ? posicao3d(m3, p) : ps, baixo = corpoBaixo(m3, p);
+  return baixo != null && (((r === 'duas' || r === 'uma') && baixo < 1) || (!r && baixo < 0.75)) ? 'cocoras' : r;
+}
 function alturaBracos(p) {
   const t = Math.hypot((p[11].x + p[12].x - p[23].x - p[24].x) / 2, (p[11].y + p[12].y - p[23].y - p[24].y) / 2) || 1, est = [];
   for (const [o, c] of [[11, 13], [12, 14]]) if (Math.min(p[o].v, p[c].v) >= VE) { const d = (p[c].y - p[o].y) / t; est.push(d <= 0.03 ? 1 : d >= 0.15 ? 0 : null); }
@@ -40,7 +61,7 @@ function alturaBracos(p) {
 export function olhar(quadros, i, lado) {
   const q = quadros[i], r = []; if (!q?.p) return r;
   const poe = (id, valor, porque) => { if (valor != null) r.push({ id, valor, porque }); }, { p, m3 } = q, ve = (...ns) => ns.every(n => p[n].v >= VE);
-  poe('posicao', posicao(p), 'Pela posição das pernas');
+  poe('posicao', pernasDaFoto(q), 'Pela posição das pernas');
   const ab = alturaBracos(p);
   if (ab) poe('bracos_altura', ['abaixo', 'um', 'dois'][ab.n], ab.vistos === 2 ? 'Pela altura dos dois cotovelos' : 'Só um braço aparece');
   if (m3) {

@@ -28,7 +28,7 @@ const NIOSH_CAMPOS = [
 ];
 const LC = [25, 20, 20, 15];
 function niosh(v, fatos) {
-  if (v.cond === 'nao' || ['sentado', 'ajoelhado', 'andando'].includes(fatos.posicao)) return { fora: 'O NIOSH só vale para levantar em pé e sem andar. Nesta tarefa ele não se aplica.' };
+  if (v.cond === 'nao' || ['sentado', 'ajoelhado', 'cocoras', 'andando'].includes(fatos.posicao)) return { fora: 'O NIOSH só vale para levantar em pé e sem andar. Nesta tarefa ele não se aplica.' };
   const faltam = faltando(NIOSH_CAMPOS, v); if (fatos.carga == null) faltam.unshift('Peso real da carga (em Perguntas)'); if (!fatos.pega) faltam.push('CM – Qualidade da pega (em Perguntas)');
   if (faltam.length) return { faltam };
   const L = fatos.carga, H = num(v.h), V = num(v.v), VD = num(v.vd), A = +v.a, F = num(v.f), d = +v.dur, D = Math.abs(V - VD), i = FREQ.findIndex(x => F <= x);

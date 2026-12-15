@@ -66,6 +66,7 @@ export function sugerir(fatos, extras = {}) {
   if ('braco' in f && f.braco >= 0) lados('Ombro # — Flexão', sug(faixa('L_AMP_OMBRO_FLEX', f.braco) || '', `Medido pela imagem: ${g0(f.braco)}°. Lado não separado.`));
   if ('antebraco' in f) lados('Cotovelo # — Flexão', sug(faixa('L_AMP_COTOVELO', f.antebraco) || '', `Medido pela imagem: ${g0(f.antebraco)}°. Lado não separado.`));
   if (['neutro', 'ate15'].includes(f.punho)) for (const l of ['D', 'E']) amp[`Punho ${l} — Flexão`] = sug(LISTAS.L_AMP_PUNHO_FLEXEXT[0], 'Resposta: punho até 15°.');
+  else if (f.punho === 'mais15') for (const l of ['D', 'E']) amp[`Punho ${l} — Flexão`] = sug('', 'Punho acima de 15°, em flexão ou extensão: medir para classificar.');
   // Joelho e quadril ficam para a ergonomista: a referência dela é de outra convenção. [a confirmar]
 
   const fis = {}, carga = f.carga, sim = k => f[k] === 'sim';
@@ -91,6 +92,7 @@ export function sugerir(fatos, extras = {}) {
   if (['duas', 'uma', 'andando'].includes(f.posicao)) posturas['Em Pé'] = 'Sim';
   else if (f.posicao === 'sentado') posturas.Sentado = 'Sim';
   else if (f.posicao === 'ajoelhado') posturas.Ajoelhado = 'Sim';
+  else if (f.posicao === 'cocoras') posturas['Cócoras'] = 'Sim';
 
   // A ergonomista escolhe as ferramentas (escolhidas); sem escolha, RULA, REBA e o NIOSH calculado.
   const escolhidas = extras.escolhidas ?? null, quer = n => escolhidas == null || escolhidas.includes(n);
@@ -191,12 +193,84 @@ export function planoDeAcao(a) {
 // ---------- Várias operações no mesmo posto ----------
 const LISTA_AMP = Object.fromEntries(AMPLITUDES), LISTA_FIS = Object.fromEntries(FISICOS);
 // Fica com a opção pior (as listas vão da melhor para a pior); em empate, a primeira.
-const pior = (atual, novo, l) => { const pos = x => (x && l.includes(x.texto) ? l.indexOf(x.texto) : -1); return pos(novo) > pos(atual) ? novo : atual; };
+const pior = (atual, novo, l) => { const pos = x => (x && l.includes(x.texto) ? l.indexOf(x.texto) : x && !x.texto && x.obs ? 0.5 : -1); return pos(novo) > pos(atual) ? novo : atual; };
 const num = v => typeof v === 'number';
-function medidas(f) {
-  const m = [['tronco', 'tronco'], ['pescoco', 'pescoço'], ['braco', 'braço'], ['antebraco', 'cotovelo'], ['joelho', 'joelho']].filter(([k]) => num(f[k])).map(([k, n]) => `${n} ${g0(f[k])}°`);
-  if (num(f.carga)) m.push(`carga ${f.carga} kg`.replace('.', ','));
-  return m.join(', ');
+const PERNAS = { duas: 'Postura em pé', uma: 'Postura em pé, em deslocamento ou apoio instável', andando: 'Postura em pé, em deslocamento', sentado: 'Postura sentada', ajoelhado: 'Postura ajoelhada', cocoras: 'Postura em cócoras' };
+const semNulos = f => Object.fromEntries(Object.entries(f || {}).filter(([, v]) => v != null));
+// Texto corrido da postura para "Exigências Importantes", com os termos e as faixas dela.
+export function descrever(fatos) {
+  const f = semNulos(fatos), tem = k => num(f[k]), sim = k => f[k] === 'sim', mais0 = g => Math.max(g, 0);
+  const com = (nome, g, l) => { const z = (faixa(l, mais0(g)) || '').split(' (')[0]; return `${nome} de ${g0(g)}°` + (z ? ` (${z})` : ''); }, m = [];
+  if (tem('tronco')) m.push(f.tronco < -5 ? `extensão de tronco de ${g0(-f.tronco)}°` : com('flexão de tronco', mais0(f.tronco), 'L_AMP_LOMB_FLEX'));
+  for (const [k, t] of [['tronco_torcido', 'rotação de tronco'], ['tronco_inclinado', 'flexão lateral de tronco']]) if (sim(k)) m.push(t);
+  if (tem('pescoco')) m.push(f.pescoco < -5 ? `extensão cervical de ${g0(-f.pescoco)}°` : com('flexão cervical', mais0(f.pescoco), 'L_AMP_CERV_FLEX'));
+  for (const [k, t] of [['pescoco_torcido', 'rotação cervical'], ['pescoco_inclinado', 'flexão lateral cervical']]) if (sim(k)) m.push(t);
+  if (tem('braco')) m.push(f.braco < -5 ? `extensão de ombro de ${g0(-f.braco)}°` : com('flexão de ombro', mais0(f.braco), 'L_AMP_OMBRO_FLEX'));
+  if (sim('braco_abduzido')) m.push('ombro em abdução ou rotação');
+  if (['um', 'dois'].includes(f.bracos_altura)) m.push(f.bracos_altura === 'um' ? 'elevação de um membro superior acima do ombro' : 'elevação dos membros superiores acima dos ombros');
+  if (tem('antebraco')) m.push(com('flexão de cotovelo', f.antebraco, 'L_AMP_COTOVELO'));
+  if (f.punho === 'mais15') m.push('flexão ou extensão de punho acima de 15°');
+  if (tem('joelho')) m.push(`flexão de joelho de ${g0(f.joelho)}°`);
+  if (tem('carga')) m.push(`manuseio de carga de ${f.carga} kg`.replace('.', ','));
+  const pernas = PERNAS[f.posicao] || ''; if (!m.length) return pernas ? pernas + '.' : '';
+  const l = m.length === 1 ? m[0] : m.slice(0, -1).join(', ') + ' e ' + m.at(-1);
+  return pernas ? `${pernas}, com ${l}.` : l[0].toUpperCase() + l.slice(1) + '.';
+}
+// Legenda pronta da foto, sem números: a atividade informada e o que a postura tem de mais importante.
+export function legendaPronta(fatos, feita = '') {
+  const f = semNulos(fatos), g = k => f[k] ?? 0, m = [];
+  if (g('tronco') >= 20 || g('tronco') < -5) m.push((g('tronco') < -5 ? 'extensão' : 'flexão') + (g('tronco') > 60 ? ' acentuada' : '') + ' de tronco');
+  if (f.tronco_torcido === 'sim') m.push('rotação de tronco');
+  if (g('pescoco') > 20 || g('pescoco') < -5) m.push((g('pescoco') < -5 ? 'extensão' : 'flexão') + ' cervical');
+  if (f.bracos_altura === 'dois' || f.bracos_altura === 'um') m.push(f.bracos_altura === 'dois' ? 'membros superiores acima dos ombros' : 'um membro superior acima do ombro'); else if (g('braco') > 45) m.push('elevação de ombro');
+  const p = { duas: 'em pé', uma: 'em pé, em deslocamento ou apoio instável', andando: 'em deslocamento', sentado: 'sentado', ajoelhado: 'ajoelhado', cocoras: 'em cócoras' }[f.posicao] || '', l = m.slice(0, 3), com = l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : l[0] || '';
+  const t = [p, com && (p ? 'com ' : '') + com].filter(Boolean).join(', ') || 'postura da atividade';
+  return (feita ? feita + ' – ' + t : t[0].toUpperCase() + t.slice(1)).slice(0, 150);
+}
+// RULA e REBA desta postura. Em faixa, não dá a classe de risco: a ponta de baixo tranquilizaria sem base.
+export function escores(fatos, nomes = null) {
+  const t = [];
+  for (const [nome, m] of Object.entries(calcular(semNulos(fatos)))) {
+    if (nome === 'OWAS' || (nomes != null && !nomes.includes(nome))) continue;
+    const falta = m.faltam.map(x => x[0].toLowerCase() + x.slice(1));
+    t.push(m.min === m.max ? `${nome} ${m.min} (${m.leitura.split(';')[0]}).` : `${nome} entre ${m.min} e ${m.max}; para fechar, falta responder: ` + falta.slice(0, 5).join(', ') + (falta.length > 5 ? ' e outros' : '') + '.');
+  }
+  return t.join(' ');
+}
+export const naoMedido = f => { const n = [['tronco', 'tronco'], ['pescoco', 'pescoço'], ['braco', 'ombro'], ['antebraco', 'cotovelo'], ['joelho', 'joelho']].filter(([k]) => f[k] == null).map(([, t]) => t); return n.length ? `Não medido nesta foto: ${n.join(', ')}.` : ''; };
+const SEM_PESSOA = 'Foto sem pessoa: registro do posto de trabalho.', NAO_MEDIDA = 'A preencher: há pessoa na foto, mas o app não conseguiu medir a postura.', EM_3D = 'Ângulos estimados em 3D pela foto, a conferir.', INSISTIU = 'Pessoa de difícil detecção: conferir se os pontos estão no corpo.';
+const linhaAnalise = (descricao, sugerido, partes, n, foto) => ({ descricao: { texto: descricao || 'A preencher', obs: '', sugerido }, exigencias: { texto: partes.filter(Boolean).join(' '), obs: '', sugerido: true },
+  exposicao: { texto: 'A confirmar', obs: '', sugerido: true }, ref: String(n), foto: foto ?? null });
+// Primeira linha da análise: o momento avaliado, já calculado no documento. Marca como Ref. 1 o que veio dele.
+export function linhaDoMomento(a0, x, escolha = {}) {
+  const a = { ...a0 }, troca = t => (x.em3d ? t.replace('Medido pela imagem', 'Estimado em 3D') : t);
+  for (const k of ['amplitudes', 'fisicos']) a[k] = Object.fromEntries(Object.entries(a[k] || {}).map(([r, v]) => [r, { ...v, obs: v.obs ? 'Ref. 1: ' + troca(v.obs) : 'Ref. 1.' }]));
+  a.ferramentas = (a.ferramentas || []).map(f => ({ ...f, ref: '1' }));
+  const outras = a.ferramentas.filter(f => !['RULA', 'REBA'].includes(f.texto)).map(f => `${f.texto}: ${f.resultado}`);
+  a.analise = [linhaAnalise(x.descricao, true, [descrever(x.fatos), naoMedido(x.fatos), escores(x.fatos, escolha?.escolhidas ?? null), ...outras, x.em3d && EM_3D, x.insistiu && INSISTIU], 1, x.foto)];
+  return a;
+}
+// Uma linha da análise por foto, com o que se viu DAQUELA postura. linhas: { descricao, escrita, fatos (null = sem pessoa), em3d, insistiu, foto }.
+// Amplitudes e itens de postura ficam com o pior caso, dizendo de qual linha (Ref.) veio.
+export function aplicarFotos(a0, linhas, escolha = {}) {
+  const a = { ...a0 }, analise = [...(a.analise || [])], amp = { ...a.amplitudes }, fis = { ...a.fisicos }, posturas = { ...a.posturas }, ferramentas = [...(a.ferramentas || [])], juntas = new Map();
+  let nomes = (escolha?.escolhidas || []).filter(n => ['RULA', 'REBA'].includes(n)); if (!nomes.length) nomes = ['REBA'];
+  for (const x of linhas) {
+    const n = analise.length + 1; let partes = [x.nao_medida ? NAO_MEDIDA : SEM_PESSOA];
+    if (x.fatos) {
+      partes = [descrever(x.fatos), naoMedido(x.fatos), escores(x.fatos, nomes), x.em3d && EM_3D, x.insistiu && INSISTIU];
+      const s = sugerir(x.fatos, { escolhidas: nomes });
+      for (const [de, para, l, quais] of [[s.amplitudes, amp, LISTA_AMP, null], [s.fisicos, fis, LISTA_FIS, ['11.8 Elevação de Membros Superiores', '11.9 Posturas Extremas']]])
+        for (const [k, v] of Object.entries(de)) if (!quais || quais.includes(k)) para[k] = pior(para[k], { ...v, obs: `Ref. ${n}: ` + (x.em3d ? v.obs.replace('Medido pela imagem', 'Estimado em 3D') : v.obs) }, LISTAS[l[k]]);
+      for (const [k, v] of Object.entries(s.posturas)) posturas[k] = posturas[k] || v;
+      for (const m of s.ferramentas) juntas.set(m.texto, [...(juntas.get(m.texto) || []), [n, m]]);
+    }
+    analise.push(linhaAnalise(String(x.descricao || '').trim(), !x.escrita, partes, n, x.foto));
+  }
+  const ordem = ['Baixo', 'Moderado', 'Alto'];
+  for (const [nome, ms] of juntas) ferramentas.push({ ...sug(nome, ''), ref: ms.map(([n]) => n).join(', '), estruturas: ms[0][1].estruturas, risco: ms.some(([, m]) => m.resultado.split('(')[0].includes(' a ')) ? 'A confirmar' : ordem[Math.max(...ms.map(([, m]) => ordem.indexOf(m.risco)))],
+    resultado: ms.map(([n, m]) => `Ref. ${n}: ${m.resultado}`).join('\n') });
+  return Object.assign(a, { analise, amplitudes: amp, fisicos: fis, posturas, ferramentas });
 }
 // Cada operação (nome, fatos, niosh_il, foto) vira uma linha da análise, com a foto e as ferramentas dela.
 // Amplitudes e itens físicos ficam com o pior caso entre as operações, dizendo de qual operação veio.
@@ -208,8 +282,8 @@ export function aplicarOperacoes(a0, ops) {
     for (const [k, v] of Object.entries(s.fisicos)) fis[k] = pior(fis[k], marca(v), LISTAS[LISTA_FIS[k]]);
     for (const [p, v] of Object.entries(s.posturas)) posturas[p] = posturas[p] || v;
     ferramentas.push(...s.ferramentas.map(f => ({ ...f, texto: `${f.texto} – Op. ${n}` })));
-    const exig = [medidas(o.fatos || {}), s.ferramentas.map(f => `${f.texto}: ${f.resultado}`).join('; ')].filter(Boolean).join('; ');
-    analise.push({ descricao: { texto: String(o.nome || '').trim() || `Operação ${n}`, obs: '', sugerido: false }, exigencias: { texto: exig ? exig + '.' : '', obs: '', sugerido: true },
+    const exig = [descrever(o.fatos), escores(o.fatos, o.escolhidas ?? null), ...s.ferramentas.filter(f => !['RULA', 'REBA'].includes(f.texto)).map(f => `${f.texto}: ${f.resultado}`), o.em3d && EM_3D].filter(Boolean).join(' ');
+    analise.push({ descricao: { texto: String(o.nome || '').trim() || `Operação ${n}`, obs: '', sugerido: false }, exigencias: { texto: exig, obs: '', sugerido: true },
       exposicao: { texto: 'A confirmar', obs: '', sugerido: true }, ref: String(n), foto: o.foto ?? null });
   });
   return Object.assign(a, { amplitudes: amp, fisicos: fis, posturas, ferramentas, analise });
@@ -235,8 +309,8 @@ export function blocos(a) {
     ['titulo', 'Turnos'], ['texto', c(a.turnos)], ['titulo', '3-Descrição Tarefa (RH)'], ['texto', c(a.tarefa_rh)], ['titulo', '4-Descrição da Atividade Real'], ['texto', c(a.atividade_real)],
     ['titulo', '5-Dados Organizacionais'], ['tabela', ['Item', 'Sim/Não', 'Descrição'], (a.organizacao || []).map(l => l.map(c)), [null, 'L_SIMNAO', null]],
     ['titulo', '6-Aspectos Ambientais (Conforto)'], ['pares', pares(a.ambiente)],
-    ['titulo', '7-Análise da Atividade'], ['tabela', ['Descrição da Atividade', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map(x => [c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
-    ...registro(a, new Set()),
+    ['titulo', '7-Análise da Atividade'], ['tabela', ['Foto', 'Descrição da Atividade', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map((x, i) => [foto(a, i, x), c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
+    ...registro(a, new Set((a.analise || []).map((x, i) => foto(a, i, x).foto))),
     ['titulo', 'Dados Biomecânicos'], ['tabela', [...POSTURAS, 'Obs'], [[...POSTURAS.map(p => c(pos[p])), c(a.posturas_obs)]], null],
     ['titulo', '8-Amplitudes Articulares Importantes'], ['lista', 'Articulação / Movimento', lista(AMPLITUDES, a.amplitudes)],
     ['nota', 'Faixas conforme a referência técnica da ergonomista (Ideal/Aceitável/Atenção/Alto Risco por articulação). Extensão cervical e lombar não têm tolerância de ângulo.'],
@@ -313,7 +387,7 @@ Regras que não podem ser quebradas:
 - Itens (aspectos físicos, cognitivos, organizacionais e psicossociais): escolha o nível 1, 2 ou 3 só quando os dados sustentam; senão, "sem_dado". Organizacionais e psicossociais só com resposta ou escuta informada; nunca pela imagem.
 - Itens já sugeridos pelo cálculo (em "ja_sugerido") não devem ser repetidos.
 - Não comente ângulos além dos que vieram medidos. A imagem não mede luz, ruído nem temperatura.
-- "analise": de ${LINHAS[doc]} linhas com as operações ou exigências principais; "exposicao" só se a duração foi informada, senão "A confirmar". Se os dados trazem "operacoes", a análise já tem uma linha por operação, na mesma ordem: devolva "analise" vazia e use os números das operações em "referencias".
+- "analise": de ${LINHAS[doc]} linhas com as operações ou exigências principais; "exposicao" só se a duração foi informada, senão "A confirmar". Se os dados trazem "operacoes", a análise já tem uma linha por operação, na mesma ordem: devolva "analise" vazia e use os números das operações em "referencias". Se trazem "fotos" (e não "operacoes"), as primeiras linhas da análise já são as fotos, com aqueles números: em "analise" devolva só as operações que não aparecem nelas, numeradas em seguida, e use essa numeração em "referencias".
 - "recomendacoes": concretas, viáveis no posto, cada uma com a justificativa ligada aos dados; "referencias" com os números das linhas de "analise" (ex.: "1, 3"); "tipo" conforme a natureza da medida.
 - "classificacao": uma frase com o risco ergonômico predominante (baixo, moderado ou alto) e o motivo, coerente com as ferramentas.
 - "conclusao": 3 a 6 frases. ${CONCLUSAO[doc]}
@@ -334,7 +408,8 @@ const GRUPOS = { fisicos: FISICOS, cognitivos: COGNITIVOS, organizacionais: ORGA
 export function juntar(aval, ia) {
   const a = { ...aval };
   for (const k of ['atividade_real', 'posturas_obs', 'classificacao', 'conclusao']) if (!a[k] && s(ia[k])) a[k] = sug(s(ia[k]));
-  if (!a.analise?.length) a.analise = (ia.analise || []).filter(x => s(x.descricao)).map((x, i) => ({ descricao: sug(s(x.descricao)), exigencias: sug(s(x.exigencias)), exposicao: sug(s(x.exposicao) || 'A confirmar'), ref: String(i + 1) }));
+  const n0 = a.linhas_de_fotos || 0;
+  if (!a.analise?.length || n0) a.analise = [...(a.analise || []), ...(ia.analise || []).filter(x => s(x.descricao)).map((x, i) => ({ descricao: sug(s(x.descricao)), exigencias: sug(s(x.exigencias)), exposicao: sug(s(x.exposicao) || 'A confirmar'), ref: String(n0 + i + 1), ...(n0 ? { foto: null } : {}) }))];
   for (const x of ia.itens || []) {
     if (!(x.item in ITENS) || !['1', '2', '3'].includes(x.nivel)) continue;
     const grupo = Object.keys(GRUPOS).find(g => GRUPOS[g].some(([r]) => r === x.item)), atual = { ...(a[grupo] || {}) };

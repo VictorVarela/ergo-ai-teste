@@ -12,9 +12,9 @@ const minus = t => t.replace(/[.?]$/, '').replace(/^./, c => c.toLowerCase());
         corpo: {parte: nivel}, partes: {parte: nome}, checks: [{id, cap, pergunta, resp, acao}], ouvidos, psico: [], aet,
         melhorias: [{acao}], trocas: texto, video: [{nome, pct}] } */
 export function avaliar(d) {
-  const f = d.fatos, x = d.extras, ms = Object.entries(d.metodos);
+  const f = d.fatos, x = d.extras, ms = Object.entries(d.metodos), fotos = d.fotos || [], reba = fotos.filter(t => t.min != null);
   // ---------- Nível indicado ----------
-  const certo = Math.max(...ms.map(([n, m]) => prob[n](m.min)), ...Object.values(x).map(r => r.prob || 0)), pior = Math.max(certo, ...ms.map(([n, m]) => prob[n](m.max)));
+  const certo = Math.max(...ms.map(([n, m]) => prob[n](m.min)), ...Object.values(x).map(r => r.prob || 0), ...reba.map(t => prob.REBA(t.min))), pior = Math.max(certo, ...ms.map(([n, m]) => prob[n](m.max)), ...reba.map(t => prob.REBA(t.max)));
   const aberto = certo !== pior, pesam = Object.keys(d.partes).filter(k => d.corpo[k] > 1).sort((a, b) => d.corpo[b] - d.corpo[a]);
 
   // ---------- NR-17, capítulo por capítulo ----------
@@ -74,9 +74,10 @@ export function avaliar(d) {
   // ---------- Conclusão ----------
   const conta = s => linhas.filter(l => l.sit === s).length, c = [];
   c.push(aberto ? `Risco indicado: entre ${NIVEL[certo]} e ${NIVEL[pior]}, porque faltam respostas.` : `Risco indicado: ${NIVEL[certo]}.`);
-  const todos = [...ms.map(([n, m]) => [n, faixa(m), prob[n](m.max)]), ...Object.entries(x).filter(([, r]) => r.prob).map(([k, r]) => [r.nome || k, r.escore, r.prob])], maior = todos.filter(t => t[2] === pior);
+  const todos = [...ms.map(([n, m]) => [n, faixa(m), prob[n](m.max)]), ...Object.entries(x).filter(([, r]) => r.prob).map(([k, r]) => [r.nome || k, r.escore, r.prob]), ...reba.map(t => ['REBA (foto ' + t.n + ')', faixa(t), prob.REBA(t.max)])], maior = todos.filter(t => t[2] === pior);
   c.push((aberto ? 'O pior caso vem de: ' : 'Vem de: ') + maior.map(t => t[0] + ' ' + t[1]).join(', ') + '.' + (pesam.length ? ' Partes do corpo em maior risco: ' + pesam.slice(0, 3).map(k => d.partes[k].toLowerCase()).join(', ') + '.' : ''));
   if (todos.some(t => t[2] < pior)) c.push('Os métodos não concordam entre si, porque olham coisas diferentes. Vale o pior resultado.');
+  if (fotos.length) c.push(`Posturas avaliadas também em ${fotos.length === 1 ? 'uma foto' : fotos.length + ' fotos'} do posto, uma a uma.`);
   c.push('NR-17: ' + [['nao', 'não atende em'], ['indicio', 'indício de não atender em'], ['falta', 'falta verificar em']].filter(([s]) => conta(s)).map(([s, t]) => t + ' ' + linhas.filter(l => l.sit === s).map(l => l.item).join(', ')).join('; ') + '.');
   c.push(d.aet ? 'Análise ergonômica do trabalho (AET): quem avaliou decidiu "' + d.aet.toLowerCase() + '".' : certo === 3 || conta('nao') + conta('indicio') >= 3
     ? 'Há motivo para considerar uma análise ergonômica do trabalho (AET), pelo 17.3.2. A decisão cabe ao profissional.' : 'Por estes dados, não apareceu motivo claro para uma análise ergonômica do trabalho (AET). Conferir também queixas no PCMSO e acidentes (17.3.2, "c" e "d").');
@@ -91,6 +92,6 @@ export function avaliar(d) {
   if (d.psico.length) poe('Depois', 'Levar os fatores psicossociais ao inventário de riscos.', 'NR-1, 1.5.3.1.4');
   if (conta('falta')) poe('Para concluir', 'Verificar no local: ' + linhas.filter(l => l.sit === 'falta').map(l => l.titulo.toLowerCase()).join('; ') + '.', 'NR-17');
   if (aberto) poe('Para concluir', 'Responder às perguntas que faltam no app.', 'O resultado ainda está em faixa');
-  return { nivel: aberto ? 'entre ' + NIVEL[certo] + ' e ' + NIVEL[pior] : NIVEL[certo], certo, pior, conclusao: c, nr17: linhas, fazer: fazer.sort((a, b) => ['Primeiro', 'Depois', 'Para concluir'].indexOf(a.quando) - ['Primeiro', 'Depois', 'Para concluir'].indexOf(b.quando)),
+  return { nivel: aberto ? 'entre ' + NIVEL[certo] + ' e ' + NIVEL[pior] : NIVEL[certo], certo, pior, posturas: fotos.map(t => ({ rotulo: 'Foto ' + t.n, valor: t.texto })), conclusao: c, nr17: linhas, fazer: fazer.sort((a, b) => ['Primeiro', 'Depois', 'Para concluir'].indexOf(a.quando) - ['Primeiro', 'Depois', 'Para concluir'].indexOf(b.quando)),
     aviso: 'Avaliação automática, feita por regras do app a partir da imagem e das respostas. Ninguém revisou. Precisa ser conferida por profissional.' };
 }

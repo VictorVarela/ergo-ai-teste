@@ -31,7 +31,7 @@ const CALC = {
     const t = f.tronco, g = f.pescoco, k = f.joelho;
     const tronco = (Math.abs(t) <= 5 ? 1 : Math.abs(t) < 20 ? 2 : t < 60 ? 3 : 4) + s(f, 'tronco_torcido', 'tronco_inclinado');
     const pescoco = (g >= -5 && g < 20 ? 1 : 2) + s(f, 'pescoco_torcido', 'pescoco_inclinado');
-    const pernas = (['uma', 'ajoelhado'].includes(f.posicao) ? 2 : 1) + (f.posicao === 'sentado' ? 0 : k < 30 ? 0 : k < 60 ? 1 : 2);
+    const pernas = (['uma', 'ajoelhado', 'cocoras'].includes(f.posicao) ? 2 : 1) + (f.posicao === 'sentado' ? 0 : k < 30 ? 0 : k < 60 ? 1 : 2);
     return REBA_A[(pescoco - 1) * 5 + tronco - 1][pernas - 1];
   },
   reba_carga: f => (f.carga < 5 ? 0 : f.carga < 10 ? 1 : 2) + s(f, 'choque'),
@@ -41,7 +41,7 @@ const CALC = {
   owas(f) {
     const costas = 1 + +(Math.abs(f.tronco) >= 20) + 2 * s(f, 'tronco_torcido', 'tronco_inclinado');
     const bracos = { abaixo: 1, um: 2, dois: 3 }[f.bracos_altura], fl = f.joelho >= 30;
-    const pernas = { sentado: 1, duas: fl ? 4 : 2, uma: fl ? 5 : 3, ajoelhado: 6, andando: 7 }[f.posicao];
+    const pernas = { sentado: 1, duas: fl ? 4 : 2, uma: fl ? 5 : 3, cocoras: 4, ajoelhado: 6, andando: 7 }[f.posicao];
     return OWAS[(costas - 1) * 3 + bracos - 1][(pernas - 1) * 3 + (f.carga < 10 ? 0 : f.carga < 20 ? 1 : 2)];
   },
 };
@@ -81,7 +81,7 @@ export function calcular(fatos) {
   for (const [nome, m] of Object.entries(METODOS)) {
     const vs = [...m.calculo(f)], min = Math.min(...vs), max = Math.max(...vs);
     const ids = new Set(m.partes.flatMap(p => PARTES[p]).filter(i => !REDUTORES.has(i)));
-    if (f.posicao === 'sentado' || (nome === 'OWAS' && ['ajoelhado', 'andando'].includes(f.posicao))) ids.delete('joelho');
+    if (f.posicao === 'sentado' || (nome === 'OWAS' && ['ajoelhado', 'cocoras', 'andando'].includes(f.posicao))) ids.delete('joelho');
     saida[nome] = {
       min, max, maximo: m.maximo,
       faltam: [...ids].filter(i => !(i in f)).map(i => POR_ID[i].rotulo.replace(/\?$/, '')),
@@ -133,7 +133,7 @@ function porMinuto(c) {
   m = new RegExp(`${N}\\s+\\w+\\s+(?:por|ao|a cada|no)\\s+(minuto|hora)`).exec(c);
   return m ? num(m[1]) / (m[2] === 'hora' ? 60 : 1) : null;
 }
-const POSICOES = [['sentado', /\bsentad[oa]/], ['ajoelhado', /\bajoelhad[oa]/], ['duas', /\bem pe\b|\bde pe\b/], ['andando', /\b(andando|anda|caminha|caminhando)\b/], ['uma', /\b(numa|em 1|em so 1) perna\b/]];
+const POSICOES = [['sentado', /\bsentad[oa]/], ['ajoelhado', /\bajoelhad[oa]/], ['cocoras', /\b(agachad[oa]|agacha|cocoras)\b/], ['duas', /\bem pe\b|\bde pe\b/], ['andando', /\b(andando|anda|caminha|caminhando)\b/], ['uma', /\b(numa|em 1|em so 1) perna\b/]];
 
 export function extrair(texto) {
   const achados = new Map();

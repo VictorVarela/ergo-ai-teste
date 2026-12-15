@@ -1,5 +1,5 @@
 // Pose, rostos e leitura de foto e vídeo, tudo neste aparelho.
-import { LIMIAR, medir } from './angulos.js';
+import { LIMIAR, medir, medir3d } from './angulos.js';
 import { borrar, comVizinhos, doCorpo, naImagem } from './rostos.js';
 
 const MAX_S = 60, MAX_Q = 120, PASSO = 0.5, LADO = 960, LADO_ROSTO = 1920;
@@ -34,10 +34,19 @@ export async function abrirImagem(blob) {
   const url = URL.createObjectURL(blob), img = new Image(); img.src = url;
   try { await img.decode(); return img; } catch { throw new Aviso('Não foi possível abrir esta foto.'); } finally { setTimeout(() => URL.revokeObjectURL(url), 2000); }
 }
-async function quadro(det, fonte, w0, h0, t) {
+// A margem cinza ajuda quando a pessoa ocupa quase toda a foto.
+function achar(det, c, margem = 0) {
+  const mw = Math.round(c.width * margem), mh = Math.round(c.height * margem); let k = c;
+  if (margem) { k = document.createElement('canvas'); k.width = c.width + 2 * mw; k.height = c.height + 2 * mh; const y = k.getContext('2d'); y.fillStyle = '#808080'; y.fillRect(0, 0, k.width, k.height); y.drawImage(c, mw, mh); }
+  const r = det.pose.detect(k), poses = r.landmarks.map((l, n) => Object.assign(l.map(q => ({ x: q.x * k.width - mw, y: q.y * k.height - mh, v: q.visibility ?? 0 })), { m3: r.worldLandmarks?.[n]?.map(q => [q.x, q.y, q.z]) || null })); r.close?.();
+  if (margem) k.width = k.height = 0;
+  return poses;
+}
+async function quadro(det, fonte, w0, h0, t, insistir = false) {
   const f = Math.min(1, LADO / Math.max(w0, h0)), c = document.createElement('canvas'); c.width = Math.round(w0 * f); c.height = Math.round(h0 * f);
   const x = c.getContext('2d'); x.drawImage(fonte, 0, 0, c.width, c.height);
-  const r = det.pose.detect(c), poses = r.landmarks.map((l, n) => Object.assign(l.map(q => ({ x: q.x * c.width, y: q.y * c.height, v: q.visibility ?? 0 })), { m3: r.worldLandmarks?.[n]?.map(q => [q.x, q.y, q.z]) || null })); r.close?.();
+  let poses = achar(det, c), insistiu = false;
+  for (const margem of insistir ? [0.25, 0.5] : []) { if (poses.length) break; poses = achar(det, c, margem).filter(p => [11, 12, 23, 24].every(i => p[i].v >= LIMIAR)); insistiu = poses.length > 0; }
   const area = p => { const xs = p.map(q => q.x), ys = p.map(q => q.y); return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)); };
   poses.sort((a, b) => area(b) - area(a));
   // Rostos na imagem grande: os do fundo somem quando ela é reduzida.
@@ -45,7 +54,7 @@ async function quadro(det, fonte, w0, h0, t) {
   gr.getContext('2d').drawImage(fonte, 0, 0, gr.width, gr.height);
   const circulos = [...naImagem(det.rosto, gr, gr.width, gr.height).map(k => k.map(v => v * f / g)), ...poses.map(doCorpo)];
   gr.width = gr.height = 0;
-  const q = { t, largura: c.width, altura: c.height, pessoas: poses.length, pontos: poses[0] || null, circulos, jpeg: await paraJpeg(c, 0.92) };
+  const q = { t, largura: c.width, altura: c.height, pessoas: poses.length, pontos: poses[0] || null, insistiu, circulos, jpeg: await paraJpeg(c, 0.92) };
   c.width = c.height = 0; return q; // ainda SEM borrão
 }
 async function borrarTodos(qs) {
@@ -59,7 +68,7 @@ async function borrarTodos(qs) {
 // tipo: foto | posto | video
 export async function analisar(blob, tipo, progresso, cancelada) {
   const det = await carregar(), qs = []; let cortado = false;
-  if (tipo !== 'video') { const img = await abrirImagem(blob); qs.push(await quadro(det, img, img.naturalWidth, img.naturalHeight, 0)); }
+  if (tipo !== 'video') { const img = await abrirImagem(blob); qs.push(await quadro(det, img, img.naturalWidth, img.naturalHeight, 0, true)); }
   else {
     const url = URL.createObjectURL(blob), el = document.createElement('video'); el.muted = el.playsInline = true; el.preload = 'auto';
     el.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;pointer-events:none'; document.body.append(el);
@@ -77,11 +86,11 @@ export async function analisar(blob, tipo, progresso, cancelada) {
     } finally { URL.revokeObjectURL(url); el.remove(); trava?.release?.().catch?.(() => {}); }
   }
   if (!qs.length) throw new Aviso('Não foi possível ler as imagens deste arquivo.');
-  if (tipo !== 'posto' && !qs.some(q => q.pontos)) throw new Aviso('Nenhum corpo foi encontrado. Tente com o corpo inteiro na imagem, de perfil e com boa luz.');
+  if (tipo !== 'posto' && !qs.some(q => q.pontos)) throw new Aviso('Nenhum corpo foi encontrado. Tente com o corpo inteiro na imagem e boa luz.');
   await borrarTodos(qs);
   return {
     jpegs: qs.map(q => q.jpeg),
-    resultado: { video: tipo === 'video', cortado, quadros: qs.map(q => ({ t: q.t, largura: q.largura, altura: q.altura, pessoas: q.pessoas, pontos: q.pontos?.map(p => [p.x, p.y, p.v]) || null, m3: q.pontos?.m3?.map(p => p.map(v => Math.round(v * 1e4) / 1e4)) || null, medidas: q.pontos ? { auto: medir(q.pontos), direito: medir(q.pontos, 'direito'), esquerdo: medir(q.pontos, 'esquerdo') } : null })) },
+    resultado: { video: tipo === 'video', cortado, quadros: qs.map(q => ({ t: q.t, largura: q.largura, altura: q.altura, pessoas: q.pessoas, insistiu: q.insistiu, medidas3d: q.pontos?.m3 ? { auto: medir3d(q.pontos.m3, q.pontos), direito: medir3d(q.pontos.m3, q.pontos, 'direito'), esquerdo: medir3d(q.pontos.m3, q.pontos, 'esquerdo') } : null, pontos: q.pontos?.map(p => [p.x, p.y, p.v]) || null, m3: q.pontos?.m3?.map(p => p.map(v => Math.round(v * 1e4) / 1e4)) || null, medidas: q.pontos ? { auto: medir(q.pontos), direito: medir(q.pontos, 'direito'), esquerdo: medir(q.pontos, 'esquerdo') } : null })) },
   };
 }
 export async function comPontos(jpeg, q) {

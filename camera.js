@@ -10,7 +10,7 @@ export async function abrirCamera(modo) {
   const caixa = document.createElement('div'); caixa.style.cssText = 'display:flex;flex-direction:column;height:100%;box-sizing:border-box;padding:12px;padding-bottom:max(12px,env(safe-area-inset-bottom))';
   v.muted = v.playsInline = v.autoplay = true; v.style.cssText = 'flex:1;min-height:0;width:100%;object-fit:contain';
   tempo.setAttribute('role', 'status'); tempo.style.cssText = 'margin:8px 0 0;text-align:center';
-  tempo.textContent = modo === 'video' ? 'De perfil, corpo inteiro. Até 60 segundos.' : 'Enquadre e toque em Tirar foto.';
+  tempo.textContent = modo === 'video' ? 'Corpo inteiro na imagem. Até 60 segundos.' : 'Enquadre e toque em Tirar foto.';
   ok.type = sair.type = 'button'; ok.textContent = modo === 'video' ? 'Começar a gravar' : 'Tirar foto'; sair.textContent = 'Cancelar';
   ok.style.cssText = 'background:#fff;color:#321D70;border-color:#fff'; sair.style.cssText = 'background:transparent;color:#fff;border-color:#fff';
   caixa.append(v, tempo, ok, sair); d.append(caixa); document.body.append(d);

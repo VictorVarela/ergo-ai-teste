@@ -85,7 +85,7 @@ const linhasDe = (t, larg) => String(t || '').split('\n').reduce((n, x) => n + M
 // imagens: [{ jpeg: Uint8Array, w, h }] na ordem de a.fotos (já com o rosto borrado).
 const escala = (w, h, maxW, maxH) => { const f = Math.min(maxW / w, maxH / h, 1); return [Math.max(1, Math.round(w * f)), Math.max(1, Math.round(h * f))]; };
 export function xlsx(a, imagens = []) {
-  const st = estilos(), ws = planilha(), LARG = [44, 60, 22, 40, 14, 14], aba = nomeAba(a.aba || 'AEP');
+  const st = estilos(), ws = planilha(), LARG = [44, 40, 56, 40, 14, 14], aba = nomeAba(a.aba || 'AEP');
   const base = { borda: true, quebra: true };
   let linha = 1;
   const escreve = (cc, campo, { negrito = false, lista = null, larg = LARG[cc - 1] } = {}) => {
@@ -104,12 +104,12 @@ export function xlsx(a, imagens = []) {
     else if (tipo === 'pares') for (const [rot, v] of r[0]) { escreve(1, c(rot), { negrito: true }); escreve(2, v); linha++; }
     else if (tipo === 'texto') {
       const v = r[0].texto ? r[0] : { ...r[0], texto: A_PREENCHER };
-      escreve(1, v, { larg: 166 }); for (let k = 2; k <= 4; k++) ws.cel(linha, k, '', st.de({ ...base, fundo: v.sugerido ? AMARELO : null })); ws.mesclar(linha, 1, 4);
+      escreve(1, v, { larg: 180 }); for (let k = 2; k <= 4; k++) ws.cel(linha, k, '', st.de({ ...base, fundo: v.sugerido ? AMARELO : null })); ws.mesclar(linha, 1, 4);
       ws.altura(linha, Math.max(30, 15 * r[0].texto.split('\n').reduce((t, x) => t + Math.floor(x.length / 150) + 1, 0))); linha++;
     } else if (tipo === 'lista') {
       cabecalho([r[0], 'Situação (selecionar)', '', 'Observação']); ws.mesclar(linha - 1, 2, 3);
       for (const [rot, v, nome] of r[1]) {
-        escreve(1, c(rot), { negrito: true }); escreve(2, v, { lista: nome, larg: 82 }); ws.cel(linha, 3, '', st.de({ ...base, fundo: v.sugerido ? AMARELO : null })); ws.mesclar(linha, 2, 3);
+        escreve(1, c(rot), { negrito: true }); escreve(2, v, { lista: nome, larg: 96 }); ws.cel(linha, 3, '', st.de({ ...base, fundo: v.sugerido ? AMARELO : null })); ws.mesclar(linha, 2, 3);
         escreve(4, { texto: v.obs, obs: '', sugerido: v.sugerido && !!v.obs }); linha++;
       }
     } else if (tipo === 'tabela') {
@@ -173,11 +173,11 @@ function run(campo, { negrito = false, italico = false, vazio = A_PREENCHER, tam
 }
 const par = (corpo, pPr = '') => `<w:p>${pPr ? `<w:pPr>${pPr}</w:pPr>` : ''}${corpo}</w:p>`;
 function tabela(nomes, linhas, { preencher = [], largura = A4.w - 2 * MARGEM, tam = null, figura = () => '' } = {}) {
-  const w = Math.floor(largura / nomes.length), cel = x => `<w:tc><w:tcPr><w:tcW w:w="${w}" w:type="dxa"/></w:tcPr>${par(x)}</w:tc>`;
+  const comFoto = nomes[0] === 'Foto', ws = nomes.map((_, i) => Math.floor(comFoto && nomes.length === 5 ? largura * [0.31, 0.18, 0.26, 0.12, 0.13][i] : largura / nomes.length)), cel = (x, i) => `<w:tc><w:tcPr><w:tcW w:w="${ws[i]}" w:type="dxa"/></w:tcPr>${par(x)}</w:tc>`;
   const borda = ['top', 'left', 'bottom', 'right', 'insideH', 'insideV'].map(l => `<w:${l} w:val="single" w:sz="4" w:space="0" w:color="auto"/>`).join('');
-  const cab = `<w:tr><w:trPr><w:tblHeader/></w:trPr>${nomes.map(n => cel(run(c(n), { negrito: true, vazio: '', tam }))).join('')}</w:tr>`;
-  const corpo = (linhas.length ? linhas : [nomes.map(() => c(''))]).map(ln => `<w:tr>${ln.map((campo, i) => cel(run(campo, { vazio: preencher.includes(i) ? A_PREENCHER : '', tam }) + (campo.foto != null ? figura(campo.foto, w / 567) : ''))).join('')}</w:tr>`).join('');
-  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/><w:tblBorders>${borda}</w:tblBorders><w:tblLook w:val="04A0"/></w:tblPr><w:tblGrid>${nomes.map(() => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${cab}${corpo}</w:tbl>`;
+  const cab = `<w:tr><w:trPr><w:tblHeader/></w:trPr>${nomes.map((n, i) => cel(run(c(n), { negrito: true, vazio: '', tam }), i)).join('')}</w:tr>`;
+  const corpo = (linhas.length ? linhas : [nomes.map(() => c(''))]).map(ln => `<w:tr>${ln.map((campo, i) => cel(run(campo, { vazio: preencher.includes(i) ? A_PREENCHER : '', tam }) + (campo.foto != null ? figura(campo.foto, ws[i] / 567) : ''), i)).join('')}</w:tr>`).join('');
+  return `<w:tbl><w:tblPr><w:tblW w:w="5000" w:type="pct"/>${comFoto ? '<w:tblLayout w:type="fixed"/>' : ''}<w:tblBorders>${borda}</w:tblBorders><w:tblLook w:val="04A0"/></w:tblPr><w:tblGrid>${ws.map(w => `<w:gridCol w:w="${w}"/>`).join('')}</w:tblGrid>${cab}${corpo}</w:tbl>`;
 }
 const secao = (deitada, margem = MARGEM) => (deitada
   ? `<w:sectPr><w:type w:val="nextPage"/><w:pgSz w:w="${A4.h}" w:h="${A4.w}" w:orient="landscape"/><w:pgMar w:top="${MARGEM}" w:right="${margem}" w:bottom="${MARGEM}" w:left="${margem}" w:header="708" w:footer="708" w:gutter="0"/></w:sectPr>`
