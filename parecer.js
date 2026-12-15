@@ -36,11 +36,11 @@ export function avaliar(d) {
 
   { // 17.4 Organização do trabalho
     const provas = [], notas = [], acoes = [];
-    if (x.strain?.prob >= 2) { provas.push('Strain Index ' + x.strain.escore + ': ' + x.strain.leitura + '.'); acoes.push(x.strain.acao); }
+    if (x.strain?.prob >= 2) { provas.push('Moore & Garg (Strain Index) ' + x.strain.escore + ': ' + x.strain.leitura + '.'); acoes.push(x.strain.acao); }
     if (f.estatico === 'sim') { notas.push('Postura parada por mais de 1 minuto.'); acoes.push('Prever pausas e mudança de posição.'); }
     if (f.repeticao === 'sim' || f.repeticao_curta === 'sim') { notas.push('Movimento repetido.'); acoes.push('Avaliar rodízio e pausas.'); }
     for (const v of d.video.filter(v => v.pct >= 50)) notas.push(v.nome + ' em ' + v.pct + '% do vídeo.');
-    if (x.tlx) notas.push('Carga mental (NASA-TLX): ' + x.tlx.escore + '; ' + x.tlx.leitura + '.');
+    if (x.tlx) notas.push('Carga de trabalho percebida (NASA TLX): ' + x.tlx.escore + '; ' + x.tlx.leitura + '.');
     if (d.psico.length) { notas.push('Fatores psicossociais relatados: ' + d.psico.join('; ') + '.'); acoes.push('Levar os fatores psicossociais ao inventário de riscos (NR-1, 1.5.3.1.4).'); }
     cap('17.4', 'Organização do trabalho', ['17.4'], { provas, notas, acoes, conferir: provas.length || notas.length ? 'Conferir as medidas e pausas previstas em 17.4.3.1 e 17.4.3.2.' : '' });
   }
@@ -63,7 +63,7 @@ export function avaliar(d) {
   }
   { // 17.7 Máquinas e ferramentas
     const provas = [], notas = [], acoes = [];
-    if (d.corpo.punho === 3) { provas.push('Punho muito dobrado ou desviado.'); acoes.push('Trocar a ferramenta ou mudar a posição da peça.'); } else if (d.corpo.punho === 2) { notas.push('Punho fora da posição reta.'); acoes.push('Trocar a ferramenta ou mudar a posição da peça.'); }
+    if (d.corpo.punho === 3) { provas.push('Punho em flexão ou extensão acentuada, ou em desvio radial ou ulnar.'); acoes.push('Trocar a ferramenta ou mudar a posição da peça.'); } else if (d.corpo.punho === 2) { notas.push('Punho fora da posição neutra.'); acoes.push('Trocar a ferramenta ou mudar a posição da peça.'); }
     if (f.choque === 'sim') { notas.push('Choque ou força brusca.'); acoes.push('Rever a ferramenta para evitar tranco.'); }
     cap('17.7', 'Máquinas e ferramentas', ['17.7'], { provas, notas, acoes });
   }

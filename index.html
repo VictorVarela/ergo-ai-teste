@@ -91,7 +91,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
   <label class="arq">Escolher da galeria<input id="gal" type="file" accept="image/*,video/*"></label>
  </div>
  <div id="frBox" hidden><h2>Foto de frente (opcional)</h2>
-  <p class="sec">A mesma pessoa, na mesma tarefa e postura, de frente ou de costas. Ajuda a ver inclinação para o lado, torção e braço aberto.</p>
+  <p class="sec">A mesma pessoa, na mesma tarefa e postura, de frente ou de costas. Ajuda a ver flexão lateral, rotação e abdução do ombro.</p>
   <div id="frFoto" class="fotos"></div>
   <div class="duas"><label class="arq">Tirar foto<input id="frCam" type="file" accept="image/*" capture="environment"></label><label class="arq">Escolher foto<input id="frGal" type="file" accept="image/*"></label></div>
   <p class="sec" id="frTxt" role="status"></p></div>
@@ -194,7 +194,7 @@ const LIMIAR = 0.6;
 const $ = id => document.getElementById(id);
 let mais = { ...explicar, EXTRAS, INDICADOS, avaliar, pedirParecer }; // no app do celular: outros métodos e explicação do resultado
 let olhar = olharTudo, pareceFrente = ehFrente; // o app do celular responde às perguntas de postura pela imagem
-const SEG = { tronco: 'Tronco', pescoco: 'Pescoço (bruto)', braco: 'Braço', antebraco: 'Antebraço (dobra)', joelho: 'Joelho (dobra)' };
+const SEG = { tronco: 'Tronco', pescoco: 'Pescoço (bruto)', braco: 'Ombro (flexão)', antebraco: 'Cotovelo (flexão)', joelho: 'Joelho (flexão)' };
 const OSSOS = [[11,12],[11,13],[13,15],[12,14],[14,16],[11,23],[12,24],[23,24],[23,25],[25,27],[24,26],[26,28]];
 const PONTOS = [0,7,8,11,12,13,14,15,16,23,24,25,26,27,28];
 let quadros = [], atual = 0, cancelar = false, cortado = false, envio = null, ident = null, pediu = 0;
@@ -659,7 +659,7 @@ function explicacaoPdf() {
   const p = mais.parcelas(fatos), tabelas = [];
   for (const [n, m] of Object.entries(metodos)) tabelas.push({ titulo: 'Como o ' + n + ' chegou a ' + escore(m), cab: ['Parte', 'O que foi considerado', 'De onde veio', n === 'OWAS' ? 'Código' : 'Pontos'], linhas: p[n].map(x => [x.nome, parteTxt(x), [...new Set(x.ids.map(origem))].join(', ') || 'não informado', pontosTxt(n, x)]), nota: mais.COMO[n] });
   for (const [k, x] of Object.entries(mais.EXTRAS)) { const r = resExtra(k); if (r.escore == null || k === 'tlx') continue; tabelas.push({ titulo: 'Como o ' + x.nome + ' chegou a ' + r.escore, cab: ['Fator', 'O que foi considerado', 'De onde veio', 'Efeito'], linhas: r.passos.map(s => [s.nome, s.visto, 'resposta sua', s.efeito]), nota: r.porque + ' ' + r.avisos.join(' ') }); }
-  const t = resExtra('tlx'); if (t.escore != null) tabelas.push({ titulo: 'Como o NASA-TLX chegou a ' + t.escore, tlx: true, cab: ['Fator', 'Resposta', 'De onde veio', ''], linhas: t.passos.map(s => [s.nome, s.visto, 'trabalhador', '']), nota: t.porque });
+  const t = resExtra('tlx'); if (t.escore != null) tabelas.push({ titulo: 'Como o NASA TLX chegou a ' + t.escore, tlx: true, cab: ['Fator', 'Resposta', 'De onde veio', ''], linhas: t.passos.map(s => [s.nome, s.visto, 'trabalhador', '']), nota: t.porque });
   const ele = t => t.replace(/resposta sua/g, 'quem avaliou'); for (const t of tabelas) t.linhas = t.linhas.map(l => l.map(ele));
   return { resumo: [...resumoPorque(), ...confianca().map(ele), ...exposicaoVideo().filter(x => x.pct > 0).map(x => x.nome + ': ' + x.pct + '% do tempo filmado.')], tabelas };
 }
@@ -803,7 +803,7 @@ function aplicarArea() {
   const l = [['Tarefa', '"' + a.tarefa + '"'], ['Posição', a.posicao === 'Sentado.' ? '"Sentado." ou "Em pé, nas duas pernas."' : '"Em pé, nas duas pernas." ou "Sentado."']];
   if (!a.semCarga) l.push(['Peso', '"A carga pesa 3 quilos."'], ['Pega', '"Pega boa.", "Pega razoável." ou "Pega ruim."']);
   l.push(['Ritmo', '"Repete 6 vezes por minuto."']); if (a.parado) l.push(['Parado', '"' + a.parado + '"']);
-  l.push(['Tronco e pescoço', '"Tronco torcido." ou "Tronco e pescoço sem torcer."'], ['Para o lado', '"Tronco inclinado para o lado." ou "Tronco e pescoço sem inclinar para o lado."'], ['Ombros e braços', '"Ombro baixo." ou "Ombro elevado." Depois, "Braços abaixo do ombro." ou "Braços acima do ombro."'], ['Punho', '"Punho reto." ou "Punho dobrado mais de 15 graus."']);
+  l.push(['Tronco e pescoço', '"Tronco em rotação." ou "Tronco e pescoço sem rotação."'], ['Flexão lateral', '"Tronco em flexão lateral." ou "Tronco e pescoço sem flexão lateral."'], ['Ombros e braços', '"Ombro baixo." ou "Ombro elevado." Depois, "Braços abaixo do ombro." ou "Braços acima do ombro."'], ['Punho', '"Punho neutro." ou "Punho em flexão acima de 15 graus."']);
   if (!a.semCarga) l.push(['Tranco', '"Sem tranco." ou "Dá tranco."']);
   $('rotLista').replaceChildren(...l.map(([n, t]) => no('li', {}, no('b', {}, n + ': '), t)));
   pintarCamposExtras(); montarFicha(); pintarSugestoes(); if (metodos) calcularJa();
@@ -963,7 +963,7 @@ async function continuar(d) {
 }
 function usarMomento() {
   const q = quadros[atual]; if (!q?.p) return falha('Neste momento o corpo não foi encontrado. Escolha outro.'); falha(''); momento = atual; medidos = Object.entries(SEG).map(([k, r]) => ({ rotulo: r, valor: fmt(q.m.angulos[k]) }));
-  const rot = { tronco: 'Inclinação do tronco', braco: 'Elevação do braço', antebraco: 'Dobra do cotovelo', joelho: 'Dobra do joelho' };
+  const rot = { tronco: 'Flexão do tronco', braco: 'Flexão do ombro', antebraco: 'Flexão do cotovelo', joelho: 'Flexão do joelho' };
   for (const k of Object.keys(rot)) { const a = q.m.obliqua ? null : q.m.angulos[k]; fatos[k] = a == null ? null : Math.round(a); val['f_' + k] = fatos[k] ?? ''; const el = $('f_' + k); if (el) { el.value = val['f_' + k]; el.removeAttribute('aria-invalid'); el.style.borderColor = ''; } }
   $('usado').textContent = (quadros.length > 1 ? 'Em uso: momento ' + tempoTxt(q.t) + '. ' : '') + (q.m.obliqua ? 'A imagem não está de perfil, então preencha os ângulos à mão.' : 'Tronco, braço, cotovelo e joelho medidos foram para os métodos. O pescoço você preenche.');
   responderPelaImagem();
@@ -1225,6 +1225,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 25.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 26.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

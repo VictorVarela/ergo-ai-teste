@@ -71,7 +71,7 @@ export function sugerir(fatos, extras = {}) {
   const fis = {}, carga = f.carga, sim = k => f[k] === 'sim';
   if (carga != null || 'forca_repetida' in f) {
     const n = (carga || 0) >= 10 || sim('forca_repetida') ? 3 : (carga || 0) >= 3 ? 2 : 1;
-    fis['11.3 Força Aplicada'] = frase('L_FIS_1_3', n, carga != null ? `Peso ou força informado: ${carga} kg.` : '');
+    fis['11.3 Força Aplicada'] = frase('L_FIS_1_3', n, carga != null ? `Carga/ força informada: ${carga} kg.` : '');
   }
   const alto = f.bracos_altura === 'dois' || (f.braco ?? 0) > 90;
   if ('bracos_altura' in f || 'braco' in f) {
@@ -143,7 +143,7 @@ const REF_FERRAMENTAS = {
   'Liberty Mutual': 'Snook, S. H.; Ciriello, V. M. (1991). The design of manual handling tasks: revised tables of maximum acceptable weights and forces. Ergonomics, 34(9):1197-1213. ISO 11228-2:2007.',
   'OCRA': 'Colombini, D.; Occhipinti, E. et al. Método OCRA para análise e a prevenção do risco por movimentos repetitivos. São Paulo: LTr, 2008; atualização do Checklist OCRA, EPM, 2013.',
   'ERGOS': 'ENSIDESA (1989). La valoración de la Carga Mental según el método ERGOS. Empresa Nacional de Siderurgia.',
-  'NASA-TLX': 'Hart, S. G.; Staveland, L. E. (1988). Development of NASA-TLX. Advances in Psychology, 52:139-183.',
+  'NASA TLX': 'Hart, S. G.; Staveland, L. E. (1988). Development of NASA TLX. Advances in Psychology, 52:139-183.',
 };
 export function numeroAet(rotulo) { const m = rotulo.match(/^(\d+)\./); return m ? (NUM_AET[m[1]] || m[1]) + rotulo.slice(m[1].length) : rotulo; }
 export function referencias(nomes, comMobiliario = false) {
