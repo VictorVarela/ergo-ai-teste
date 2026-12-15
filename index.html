@@ -659,7 +659,7 @@ function explicacaoPdf() {
   const p = mais.parcelas(fatos), tabelas = [];
   for (const [n, m] of Object.entries(metodos)) tabelas.push({ titulo: 'Como o ' + n + ' chegou a ' + escore(m), cab: ['Parte', 'O que foi considerado', 'De onde veio', n === 'OWAS' ? 'Código' : 'Pontos'], linhas: p[n].map(x => [x.nome, parteTxt(x), [...new Set(x.ids.map(origem))].join(', ') || 'não informado', pontosTxt(n, x)]), nota: mais.COMO[n] });
   for (const [k, x] of Object.entries(mais.EXTRAS)) { const r = resExtra(k); if (r.escore == null || k === 'tlx') continue; tabelas.push({ titulo: 'Como o ' + x.nome + ' chegou a ' + r.escore, cab: ['Fator', 'O que foi considerado', 'De onde veio', 'Efeito'], linhas: r.passos.map(s => [s.nome, s.visto, 'resposta sua', s.efeito]), nota: r.porque + ' ' + r.avisos.join(' ') }); }
-  const t = resExtra('tlx'); if (t.escore != null) tabelas.push({ titulo: 'Como o NASA TLX chegou a ' + t.escore, tlx: true, cab: ['Fator', 'Resposta', 'De onde veio', ''], linhas: t.passos.map(s => [s.nome, s.visto, 'trabalhador', '']), nota: t.porque });
+  const t = resExtra('tlx'); if (t.escore != null) tabelas.push({ titulo: 'Como o NASA TLX chegou a ' + t.escore, tlx: true, cab: ['Fator', 'Peso × Taxa', 'De onde veio', 'Índice individual'], linhas: t.passos.map(s => [s.nome, s.visto, 'trabalhador', s.efeito]), nota: t.porque });
   const ele = t => t.replace(/resposta sua/g, 'quem avaliou'); for (const t of tabelas) t.linhas = t.linhas.map(l => l.map(ele));
   return { resumo: [...resumoPorque(), ...confianca().map(ele), ...exposicaoVideo().filter(x => x.pct > 0).map(x => x.nome + ': ' + x.pct + '% do tempo filmado.')], tabelas };
 }
@@ -1177,7 +1177,7 @@ async function baixarPdf() {
       explicacao: explicacaoPdf(),
       avaliacao: mais ? parecer() : null,
       escuta: ESCUTA.map(([k, r]) => ({ rotulo: r, valor: val['e_' + k] || (k === 'aet' ? 'Ainda não decidido' : '') })),
-      fatores: listaFatores().filter(g => g.fator?.trim()).slice(0, 60).map(g => ({ fator: g.fator, origem: g.origem.slice(0, 200), severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao, responsavel: g.resp, prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' })),
+      fatores: listaFatores().filter(g => g.fator?.trim()).slice(0, 60).map(g => ({ fator: g.fator, origem: g.origem.slice(0, 600), severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao, responsavel: g.resp, prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' })),
       limitacoes: [...(vistos().length ? [vistos().length + ' respostas de postura foram estimadas pela imagem, ' + (vistoOk ? 'e conferidas por quem avaliou: ' : 'SEM conferência: ') + vistos().map(c => c.rotulo.replace('?', '')).join(', ') + '.'] : []), ...(q ? [] : ['As imagens não estavam mais disponíveis quando este relatório foi gerado.']), ...[...$('alertas').children].map(x => x.textContent), 'O vídeo foi analisado por amostras, e só um momento alimenta os métodos.', 'O pescoço não desconta a postura neutra.', 'Escores em faixa indicam respostas faltando.'],
       quadro: momento,
       fotos: fotos.map(f => ({ id: f.id, legenda: f.legenda })),
@@ -1225,6 +1225,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 26.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 27.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

@@ -63,19 +63,32 @@ const JSI = [
   { id: 'hwp', rotulo: 'Postura Mão e Punho', opcoes: op('Muito boa: neutro', 'Boa: próximo ao neutro', 'Razoável: não neutro', 'Ruim: desvio nítido', 'Muito ruim: desvio próximo do máximo'), m: [1, 1, 1.5, 2, 3], acao: 'Mudar a ferramenta ou a peça para manter o punho reto.' },
   { id: 'sw', rotulo: 'Ritmo de Trabalho', opcoes: op('Muito lento: ≤ 80%', 'Lento: 81 - 90%', 'Razoável: 91 - 100%', 'Rápido: 101 - 115%', 'Muito rápido: > 115%'), m: [1, 1, 1, 1.5, 2], acao: 'Reduzir a velocidade exigida.' },
   { id: 'dd', rotulo: 'Duração da tarefa por dia (em horas)', opcoes: op('< 1', '1 - 2', '2 - 4', '4 - 8', '≥ 8'), m: [.25, .5, .75, 1, 1.5], acao: 'Dividir a tarefa entre mais pessoas.' },
-].map(c => (c.opcoes ? { ...c, opcoes: [...VAZIO, ...c.opcoes] } : c));
+];
+// Como na planilha: cada fator é respondido para o lado esquerdo e para o direito, e cada lado tem seu índice.
+const LADOS = [['e', 'esquerdo'], ['d', 'direito']];
+const JSI_CAMPOS = JSI.flatMap(c => LADOS.map(([s, lado], i) => ({ id: c.id + '_' + s, rotulo: c.rotulo + ' – ' + lado, ...(i ? {} : { secao: c.rotulo }), ...(c.ajuda ? { ajuda: c.ajuda } : {}), ...(c.opcoes ? { opcoes: [...VAZIO, ...c.opcoes] } : {}) })));
+function ladoStrain(v, s, lado) {
+  const r = c => v[c.id + '_' + s], vazio = c => (c.opcoes ? (r(c) ?? '') === '' : num(r(c)) === null), n = num(v['em_' + s]);
+  const faltam = JSI.filter(vazio).map(c => c.rotulo.replace(/ \(.*/, '') + ' – ' + lado);
+  if (faltam.length) return { lado, faltam, nada: faltam.length === JSI.length };
+  const m = JSI.map(c => ({ c, visto: c.opcoes ? c.opcoes[+r(c)][1] : br(n, 0) + ' por minuto', x: c.m ? c.m[+r(c)] : v['de_' + s] === '5' ? 3 : n < 4 ? .5 : n <= 8 ? 1 : n <= 14 ? 1.5 : n < 20 ? 2 : 3 }));
+  const si = m.reduce((t, k) => t * k.x, 1);
+  return { lado, m, si, g: si <= 3 ? 1 : si < 7 ? 2 : 3 };
+}
 function strain(v) {
-  const faltam = faltando(JSI, v); if (faltam.length) return { faltam };
-  const n = num(v.em);
-  const m = JSI.map(c => ({ c, x: c.m ? c.m[+v[c.id]] : v.de === '5' ? 3 : n < 4 ? .5 : n <= 8 ? 1 : n <= 14 ? 1.5 : n < 20 ? 2 : 3 }));
-  const si = m.reduce((t, k) => t * k.x, 1), g = si <= 3 ? 1 : si < 7 ? 2 : 3, pior = m.filter(k => k.x > 1).sort((a, b) => b.x - a.x);
+  const l = LADOS.map(([s, lado]) => ladoStrain(v, s, lado)), usados = l.filter(x => !x.nada);
+  if (!usados.length) return { faltam: ['as respostas do lado esquerdo, do direito ou dos dois'] };
+  const faltam = usados.flatMap(x => x.faltam || []); if (faltam.length) return { faltam };
+  const p = usados.reduce((a, b) => (b.si > a.si ? b : a)), pior = p.m.filter(k => k.x > 1).sort((a, b) => b.x - a.x), de = ' (lado ' + p.lado + ')';
+  const NIVEL = ['trabalho seguro', 'trabalho pode apresentar riscos para membros superiores', 'trabalho perigoso; apresenta riscos'];
   return {
-    valor: si, escore: br(si), prob: g, acao: g === 1 ? '' : pior.slice(0, 2).map(k => k.c.acao).join(' '),
-    leitura: ['trabalho seguro', 'trabalho pode apresentar riscos para membros superiores', 'trabalho perigoso; apresenta riscos'][g - 1],
-    porque: 'O índice multiplica seis fatores. Acima de 1, o fator aumenta o risco; abaixo de 1, diminui. Até 3: trabalho seguro. De 3 a 7: pode apresentar riscos para membros superiores. 7 ou mais: trabalho perigoso.',
-    passos: [...m].sort((a, b) => b.x - a.x).map(k => ({ nome: k.c.rotulo, visto: k.c.opcoes ? k.c.opcoes.find(o => o[0] === v[k.c.id])[1] : br(n, 0) + ' por minuto', efeito: 'multiplica por ' + String(k.x).replace('.', ',') })),
-    seMudar: pior.slice(0, 3).map(k => ({ acao: k.c.acao, de: br(si), para: br(si / k.x) })),
-    avisos: ['As respostas de força, punho e velocidade são opinião de quem avalia.'],
+    valor: p.si, lados: Object.fromEntries(usados.map(x => [x.lado, x.si])), prob: p.g, acao: p.g === 1 ? '' : pior.slice(0, 2).map(k => k.c.acao).join(' '),
+    escore: usados.map(x => x.lado + ' ' + br(x.si, 2)).join(' e '),
+    leitura: usados.length === 2 && usados[0].g === usados[1].g ? 'nos dois lados, ' + NIVEL[p.g - 1] : usados.map(x => 'lado ' + x.lado + ', ' + NIVEL[x.g - 1]).join('; '),
+    porque: 'Cada lado tem o seu índice: a multiplicação dos seis fatores. Acima de 1, o fator aumenta o risco; abaixo de 1, diminui. Até 3: trabalho seguro. De 3 a 7: pode apresentar riscos para membros superiores. 7 ou mais: trabalho perigoso. O nível de risco usa o lado com o maior índice.',
+    passos: usados.flatMap(x => x.m.map(k => ({ nome: k.c.rotulo + ' – ' + x.lado, visto: k.visto, efeito: 'multiplica por ' + String(k.x).replace('.', ',') }))),
+    seMudar: pior.slice(0, 3).map(k => ({ acao: k.c.acao + de, de: br(p.si, 2), para: br(p.si / k.x, 2) })),
+    avisos: [...(usados.length === 1 ? ['Só o lado ' + p.lado + ' foi avaliado.'] : []), 'As respostas de força, punho e velocidade são opinião de quem avalia.'],
   };
 }
 
@@ -88,13 +101,20 @@ const TLX = [
   { id: 'e', rotulo: 'Esforço/ Empenho (EF)', ajuda: 'Quanto de esforço, físico ou mental, é necessário para o resultado. 0 Baixo, 100 Alto' },
   { id: 'r', rotulo: 'Frustração (FR)', ajuda: 'Insegurança, desânimo, irritação, estresse ou aborrecimento na jornada. 0 Baixa, 100 Alta' },
 ].map(c => ({ ...c, opcoes: ESC }));
+// Os 15 pares, na ordem da planilha. O peso é quantas vezes a demanda foi escolhida.
+const CURTO = { m: 'Demanda mental', f: 'Demanda física', t: 'Demanda temporal', d: 'Performance', e: 'Esforço', r: 'Frustração' };
+const PARES = ['mf', 'tf', 'tr', 'tm', 'df', 'te', 'dm', 'rf', 'dr', 'rm', 'ef', 'de', 'em', 'td', 'er'].map((p, i) => ({
+  id: 'p' + (i + 1), rotulo: `${i + 1}. ${CURTO[p[0]]} X ${CURTO[p[1]]}`, opcoes: [['', 'Não respondido'], ...[...p].map(x => [x, CURTO[x]])],
+  ...(i ? {} : { secao: '1. Comparação de escalas: escolha, entre cada par, a exigência predominante no trabalho' }),
+}));
+const TLX_CAMPOS = [...PARES, ...TLX.map((c, i) => (i ? c : { ...c, secao: '2. Classificação: escolha a magnitude de cada fator no dia de trabalho' }))];
 function tlx(v) {
-  const faltam = faltando(TLX, v); if (faltam.length) return { faltam };
-  const n = TLX.map(c => ({ c, x: +v[c.id] * 10 })).sort((a, b) => b.x - a.x), t = n.reduce((s, k) => s + k.x, 0) / 6;
+  const faltam = faltando(TLX_CAMPOS, v); if (faltam.length) return { faltam: faltam.length > 5 ? [faltam.length + ' respostas'] : faltam };
+  const n = TLX.map(c => { const peso = PARES.filter(p => v[p.id] === c.id).length, taxa = +v[c.id] * 10; return { c, peso, taxa, x: peso * taxa }; }).sort((a, b) => b.x - a.x), t = n.reduce((s, k) => s + k.x, 0) / 15;
   return {
-    valor: t, escore: br(t, 0) + ' de 100', prob: null, acao: '', leitura: 'maior carga em: ' + n.slice(0, 2).map(k => k.c.rotulo).join(' e '),
-    porque: 'É a média das seis respostas, de 0 a 100. O método não tem um corte oficial entre baixo e alto, então o app não dá um nível de risco. Use para comparar tarefas e conversar com a equipe.',
-    passos: n.map(k => ({ nome: k.c.rotulo, visto: k.x + ' de 100', efeito: '' })), seMudar: [], avisos: ['A resposta de uma pessoa não representa o grupo.'],
+    valor: t, escore: br(t) + ' de 100', prob: null, acao: '', leitura: t ? 'maior carga em: ' + n.slice(0, 2).filter(k => k.x).map(k => k.c.rotulo).join(' e ') : 'nenhuma carga percebida',
+    porque: 'Carga de trabalho percebida – Índice global: a soma de peso × taxa das seis demandas, dividida por 15. O peso é quantas vezes a demanda foi escolhida nos 15 pares; a taxa é a nota de 0 a 100. O método não tem um corte oficial entre baixo e alto, então o app não dá um nível de risco.',
+    passos: n.map(k => ({ nome: k.c.rotulo, visto: `peso ${k.peso} × taxa ${k.taxa} = ${k.x}`, efeito: br(k.x / 15) })), seMudar: [], avisos: ['A resposta de uma pessoa não representa o grupo.'],
   };
 }
 
@@ -162,12 +182,12 @@ export const EXTRAS = {
   niosh: { nome: 'NIOSH', titulo: 'NIOSH: Limite de Peso Recomendado (LPR) e Índice de Levantamento (IL)', serve: 'Calcula o LPR e o IL do levantamento manual de cargas.', campos: NIOSH_CAMPOS, calcular: niosh, estruturas: 'Coluna lombar', rotuloEscore: 'Índice de levantamento (IL) ',
     ref: 'Waters, T. R.; Putz-Anderson, V.; Garg, A.; Fine, L. J. (1993). Revised NIOSH equation for the design and evaluation of manual lifting tasks. Ergonomics, 36(7):749-776. Applications manual for the revised NIOSH lifting equation, 1994. ISO/TR 12295:2014. ISO 11228-1:2003.',
     info: 'Limite de peso recomendado = constante × fatores de distância, altura, percurso, giro, frequência, pega, uma mão (0,6) e equipe (0,85 para duas pessoas; 0,5 para três). Constante: 25 kg homens e 20 kg mulheres de 18 a 45 anos; 20 e 15 kg fora dessa idade; 23 kg se não informado. Índice = peso ÷ limite. Até 0,85: nenhum risco. Até 1: muito baixo. Até 2: baixo. Até 3: significativo. 3 ou mais: elevado.' },
-  strain: { nome: 'Moore & Garg (Strain Index)', titulo: 'Índice de Moore & Garg - Strain Index', serve: 'Avalia o risco de distúrbios nas extremidades distais dos membros superiores (mão e punho).', campos: JSI, calcular: strain, estruturas: 'Mãos e punhos', rotuloEscore: 'Strain Index Score (IS) ',
+  strain: { nome: 'Moore & Garg (Strain Index)', titulo: 'Índice de Moore & Garg - Strain Index', serve: 'Avalia o risco de distúrbios nas extremidades distais dos membros superiores (mão e punho).', campos: JSI_CAMPOS, calcular: strain, estruturas: 'Mãos e punhos', rotuloEscore: 'Strain Index Score (IS) ',
     ref: 'Moore, J. S.; Garg, A. (1995). The Strain Index: a proposed method to analyze jobs for risk of distal upper extremity disorders. American Industrial Hygiene Association Journal, 56(5):443-458.',
-    info: 'IS = Intensidade do Esforço × Duração do Esforço × Frequência do Esforço × Postura Mão e Punho × Ritmo de Trabalho × Duração da tarefa por dia. Até 3: trabalho seguro. De 3 a 7: pode apresentar riscos para membros superiores. 7 ou mais: trabalho perigoso.' },
-  tlx: { nome: 'NASA TLX', titulo: 'NASA TLX (Task Load Index): carga de trabalho percebida', serve: 'Quem responde é a pessoa que faz o trabalho, sem dizer o nome.', campos: TLX, calcular: tlx,
+    info: 'Calculado para o lado esquerdo e para o direito; dá para preencher só um. IS = Intensidade do Esforço × Duração do Esforço × Frequência do Esforço × Postura Mão e Punho × Ritmo de Trabalho × Duração da tarefa por dia. Até 3: trabalho seguro. De 3 a 7: pode apresentar riscos para membros superiores. 7 ou mais: trabalho perigoso.' },
+  tlx: { nome: 'NASA TLX', titulo: 'NASA TLX (Task Load Index): carga de trabalho percebida', serve: 'Quem responde é a pessoa que faz o trabalho, sem dizer o nome.', campos: TLX_CAMPOS, calcular: tlx,
     ref: 'Hart, S. G.; Staveland, L. E. (1988). Development of NASA-TLX (Task Load Index). Advances in Psychology, 52:139-183.',
-    info: 'Média de seis notas de 0 a 100. Não tem corte oficial entre baixo e alto: serve para comparar tarefas.' },
+    info: 'Índice global = soma de (peso × taxa) ÷ 15. O peso vem da escolha entre 15 pares de demandas; a taxa é a nota de 0 a 100. Não tem corte oficial entre baixo e alto: serve para comparar tarefas.' },
   ...NOVAS,
 };
 // Métodos indicados por tipo de trabalho, do mais para o menos importante. Proposta a conferir pelo ergonomista.
