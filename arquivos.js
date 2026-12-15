@@ -58,7 +58,7 @@ function planilha() {
     imgs,
     imagem(l, cc, i, w, h) { imgs.push({ l, cc, i, w, h }); this.altura(l, Math.round(h * 0.75) + 6); },
     cel(l, cc, texto, st) { if (!linhas.has(l)) linhas.set(l, new Map()); linhas.get(l).set(cc, { texto, st }); },
-    altura(l, h) { alturas.set(l, Math.max(alturas.get(l) || 0, h)); },
+    altura(l, h) { alturas.set(l, Math.min(409, Math.max(alturas.get(l) || 0, h))); } /* 409: o máximo do Excel */,
     mesclar(l, c1, c2) { mescla.push(`${col(c1 - 1)}${l}:${col(c2 - 1)}${l}`); },
     validar(nome, ref) { if (!valid.has(nome)) valid.set(nome, []); valid.get(nome).push(ref); },
     xml({ larguras, congelar, deitada = false }) {

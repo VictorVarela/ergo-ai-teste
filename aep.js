@@ -406,7 +406,8 @@ Regras que não podem ser quebradas:
 - Itens (aspectos físicos, cognitivos, organizacionais e psicossociais): escolha o nível 1, 2 ou 3 só quando os dados sustentam; senão, "sem_dado". Organizacionais e psicossociais só com resposta ou escuta informada; nunca pela imagem.
 - Itens já sugeridos pelo cálculo (em "ja_sugerido") não devem ser repetidos.
 - Não comente ângulos além dos que vieram medidos. A imagem não mede luz, ruído nem temperatura.
-- "analise": de ${LINHAS[doc]} linhas com as operações ou exigências principais; "exposicao" só se a duração foi informada, senão "A confirmar". Se os dados trazem "operacoes", a análise já tem uma linha por operação, na mesma ordem: devolva "analise" vazia e use os números das operações em "referencias". Se trazem "fotos" (e não "operacoes"), as primeiras linhas da análise já são as fotos, com aqueles números: em "analise" devolva só as operações que não aparecem nelas, numeradas em seguida, e use essa numeração em "referencias".
+- "analise": de ${LINHAS[doc]} linhas com as operações ou exigências principais; "exposicao" só se a duração foi informada, senão "A confirmar". Se os dados trazem "operacoes", a análise já tem uma linha por operação, na mesma ordem: devolva "analise" vazia e use os números das operações em "referencias". Se trazem "fotos" (e não "operacoes"), a análise já tem uma linha por foto, com aqueles números: devolva "analise" vazia, conte em "atividade_real" o que a pessoa faz e não aparece nas fotos, e use só os números das fotos em "referencias".
+- "posturas_obs": até 200 caracteres, com a postura que predomina. Não repita os ângulos de cada foto.
 - "recomendacoes": concretas, viáveis no posto, cada uma com a justificativa ligada aos dados; "referencias" com os números das linhas de "analise" (ex.: "1, 3"); "tipo" conforme a natureza da medida.
 - "classificacao": uma frase com o risco ergonômico predominante (baixo, moderado ou alto) e o motivo, coerente com as ferramentas.
 - "conclusao": 3 a 6 frases. ${CONCLUSAO[doc]}
@@ -424,17 +425,21 @@ Devolva o rascunho final completo e, em "correcoes", uma frase por correção (l
 const s = v => (typeof v === 'string' ? v.trim() : '');
 const GRUPOS = { fisicos: FISICOS, cognitivos: COGNITIVOS, organizacionais: ORGANIZACIONAIS, psicossociais: PSICOSSOCIAIS };
 // Coloca o texto da IA nos campos vazios. Medidas e escolhas já feitas nunca são trocadas.
+// Com fotos, a referência só cita linha que existe.
+const refsDaIA = (t, n0) => { const l = t.match(/\d+/g) || []; if (!n0 || l.every(n => +n <= n0)) return t;
+  return /\d\s*(a|-|–)\s*\d/.test(t) ? t.replace(/\d+/g, n => String(Math.min(+n, n0))) : l.filter(n => +n <= n0).join(', '); };
 export function juntar(aval, ia) {
   const a = { ...aval };
   for (const k of ['atividade_real', 'posturas_obs', 'classificacao', 'conclusao']) if (!a[k] && s(ia[k])) a[k] = sug(s(ia[k]));
   const n0 = a.linhas_de_fotos || 0;
-  if (!a.analise?.length || n0) a.analise = [...(a.analise || []), ...(ia.analise || []).filter(x => s(x.descricao)).map((x, i) => ({ descricao: sug(s(x.descricao).replace(/^\d+[.)]\s*/, '')), exigencias: sug(s(x.exigencias)), exposicao: sug(s(x.exposicao) || 'A confirmar'), ref: String(n0 + i + 1), ...(n0 ? { foto: null } : {}) }))];
+  // Com fotos, a tabela tem só as fotos: a IA não acrescenta linha.
+  if (!a.analise?.length) a.analise = (ia.analise || []).filter(x => s(x.descricao)).map((x, i) => ({ descricao: sug(s(x.descricao).replace(/^\d+[.)]\s*/, '')), exigencias: sug(s(x.exigencias)), exposicao: sug(s(x.exposicao) || 'A confirmar'), ref: String(i + 1) }));
   for (const x of ia.itens || []) {
     if (!(x.item in ITENS) || !['1', '2', '3'].includes(x.nivel)) continue;
     const grupo = Object.keys(GRUPOS).find(g => GRUPOS[g].some(([r]) => r === x.item)), atual = { ...(a[grupo] || {}) };
     if (!(x.item in atual)) { atual[x.item] = sug(LISTAS[ITENS[x.item]][+x.nivel - 1], s(x.obs)); a[grupo] = atual; }
   }
-  if (!a.recomendacoes?.length) a.recomendacoes = (ia.recomendacoes || []).filter(x => s(x.recomendacao)).map(x => ({ recomendacao: s(x.recomendacao), justificativa: s(x.justificativa), ref: s(x.referencias), tipo: s(x.tipo), sugerido: true }));
+  if (!a.recomendacoes?.length) a.recomendacoes = (ia.recomendacoes || []).filter(x => s(x.recomendacao)).map(x => ({ recomendacao: s(x.recomendacao), justificativa: s(x.justificativa), ref: refsDaIA(s(x.referencias), n0), tipo: s(x.tipo), sugerido: true }));
   const n = [...(ia.correcoes || []), ...(ia.limites || [])].map(s).filter(Boolean);
   if (n.length) a.notas_ia = n;
   return a;
