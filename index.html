@@ -74,6 +74,22 @@ details.pos .mini{width:88px;height:88px;border-radius:8px;object-fit:cover;back
 details.pos .niv{margin:0}details.pos .corpo{display:grid;gap:12px;padding:0 14px 14px}details.pos .corpo label{display:block;margin-bottom:10px;font-size:15px}details.pos[open] .mini,details.pos[open] .previa{display:none}details.pos[open]>summary{grid-template-columns:1fr;padding:10px 14px}details.pos[open]>summary>span{display:flex;justify-content:space-between;align-items:center}@media(min-width:640px){details.pos .corpo{grid-template-columns:2fr 3fr}}
 .fixo{position:sticky;bottom:0;z-index:4;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#FAFAFC00,#FAFAFC 30%)}.fixo button{margin:0;min-height:52px}
 #docs .bloco h3{margin:10px 0 4px;font-size:17px}#docs .bloco .prim{min-height:52px;font-size:16px}
+/* Resultados no PC: painel com 3 blocos por linha. No celular, uma coluna. */
+#kpis,#irDocs2{display:none}
+@media(min-width:1000px){
+body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
+#fim .topo{display:flex;align-items:center;justify-content:space-between;gap:24px}#irDocs2{display:flex;width:auto;min-height:48px;margin:0;font-size:16px;padding:10px 24px}#fim .fixo{display:none}
+#kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0 0}
+#kpis div{background:#fff;border:1px solid var(--borda);border-left:5px solid var(--cor,var(--borda));border-radius:12px;padding:10px 14px}#kpis p{margin:0;font-size:14px;color:var(--sec)}#kpis .v{font-size:22px;font-weight:700;line-height:1.25;color:var(--texto)}
+#fim h2{margin:24px 0 8px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}.g3>*{margin:0}.g3>.larga,.g3>h2,.g3>details.pos[open]{grid-column:1/-1}.g3>.dupla{grid-column:span 2}.g3>.alto{align-self:stretch}
+#fim .bloco{font-size:15px}
+#fatores textarea{min-height:76px;font-size:15px}#fatores .bloco{align-self:stretch}#fatores label.l{margin:8px 0 2px;font-size:14px}#fatores :is(input,select){min-height:44px;font-size:15px;padding:6px 10px}
+#metodos2{background:none;border:0;padding:0}#metodos2 .met{background:#fff;border:1px solid var(--borda)!important;border-radius:12px;padding:12px 14px!important;align-self:stretch;align-content:start;grid-template-columns:1fr;gap:4px}#metodos2>details[open]>.g3in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+#pq>.bloco{margin:0}#pq .mapa{max-height:340px}
+#fim details.pos[open] .corpo{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
+#addFator,#irPerg,#novo,#opGuardar,#agPrep{width:auto;padding-inline:24px}#novo{margin-top:24px}
+#fatores+#addFator{margin-top:12px}#opBox{margin-top:24px}}
 </style><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="apple-touch-icon.png"><link rel="icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Ergo AI"><meta name="theme-color" content="#321D70">
 <meta name="robots" content="noindex">
@@ -160,18 +176,19 @@ details.pos .niv{margin:0}details.pos .corpo{display:grid;gap:12px;padding:0 14p
  <button class="prim" data-ir="3">Ver resultados</button>
 </section>
 <section id="fim" hidden>
- <h1>Resultados e plano de ação</h1>
+ <div class="topo"><h1>Resultados e plano de ação</h1><button class="prim" id="irDocs2">Gerar documentos</button></div>
+ <div id="kpis"></div>
  <div id="parBox" hidden><h2>Avaliação do posto</h2><div id="par"></div></div>
  <div id="posBox" hidden><h2>Postura em cada foto</h2>
  <p class="sec">Toque na foto para corrigir o texto. Ele sai nos documentos e não muda a pontuação.</p>
- <div id="posLista"></div></div>
+ <div id="posLista" class="g3"></div></div>
  <h2>Métodos</h2>
- <div class="bloco" id="metodos2"></div>
+ <div class="bloco g3" id="metodos2"></div>
  <button id="irPerg" hidden>Responder o que falta para fechar a pontuação</button>
- <details class="bloco" id="pqBox" hidden><summary>Por que deu esse resultado</summary><div id="pq"></div></details>
+ <details class="bloco" id="pqBox" hidden><summary>Por que deu esse resultado</summary><div id="pq" class="g3"></div></details>
  <h2>Riscos e ações</h2>
  <p class="sec">A severidade é sempre sua. A probabilidade vem sugerida. A matriz é provisória.</p>
- <div id="fatores"></div>
+ <div id="fatores" class="g3"></div>
  <button id="addFator">Adicionar risco</button>
  <div id="fichaFimBox" hidden><h2>Guardar para a próxima vez</h2><div class="bloco" id="fichaFim"></div></div>
  <details class="bloco" id="opBox"><summary>Avaliar outra operação deste posto</summary>
@@ -182,7 +199,7 @@ details.pos .niv{margin:0}details.pos .corpo{display:grid;gap:12px;padding:0 14p
  <button id="opGuardar">Guardar e avaliar a próxima</button>
  <p class="sec" id="opTxt" role="status"></p></details>
  <div class="fixo"><button class="prim" id="irDocs">Gerar documentos</button></div>
- <div id="docs"><h2>Documentos</h2>
+ <div id="docs" class="g3"><h2>Documentos</h2>
  <div class="bloco" id="aepBox" hidden><h3>AEP e AET, em Excel e Word</h3>
  <p class="sec">No modelo da ergonomista. O que está em amarelo é para ela conferir.</p>
  <div class="duas"><button id="aepGerar" class="prim">Gerar AEP</button><button id="aetGerar" class="prim">Gerar AET</button></div>
@@ -568,7 +585,7 @@ function grafico() {
 $('cam').onchange = $('gal').onchange = e => { receber(e.target.files); e.target.value = ''; };
 $('verPq').onclick = () => { tela(3); $('pqBox').open = true; $('pqBox').scrollIntoView(); };
 $('irPerg').onclick = () => { tela(2); $('perg').scrollIntoView(); $('perg').focus({ preventScroll: true }); };
-$('irDocs').onclick = () => $('docs').scrollIntoView();
+$('irDocs').onclick = $('irDocs2').onclick = () => $('docs').scrollIntoView();
 $('frCam').onchange = $('frGal').onchange = e => { adicionarFrente(e.target.files); e.target.value = ''; };
 $('frIr').onclick = () => { tela(1); $('frBox').scrollIntoView({ block: 'center' }); };
 $('parar').onclick = () => { cancelar = true; envio?.abort(); $('trabTxt').textContent = 'Cancelando…'; };
@@ -695,8 +712,8 @@ function cartoes(cartaoBase) {
   }
   const ind = indicados(); if (!ind) return Object.values(prontos).filter(c => !c.dataset.vazio);
   const resto = Object.keys(prontos).filter(k => !ind.metodos.includes(k) && !prontos[k].dataset.vazio);
-  return [no('p', { className: 'ajuda' }, 'Indicados para ' + area().nome.toLowerCase() + '. ' + ind.porque), ...ind.metodos.map(k => prontos[k]),
-    ...(resto.length ? [no('details', {}, no('summary', {}, 'Outros métodos calculados (' + resto.length + ')'), ...resto.map(k => prontos[k]))] : [])];
+  return [no('p', { className: 'ajuda larga' }, 'Indicados para ' + area().nome.toLowerCase() + '. ' + ind.porque), ...ind.metodos.map(k => prontos[k]),
+    ...(resto.length ? [no('details', { className: 'larga' }, no('summary', {}, 'Outros métodos calculados (' + resto.length + ')'), no('div', { className: 'g3in' }, ...resto.map(k => prontos[k])))] : [])];
 }
 function pintarCamposExtras() {
   if (!mais) return;
@@ -770,12 +787,22 @@ function parecer() {
     ouvidos: parseInt(val.e_ouvidos, 10) || 0, psico: (val.e_psico || '').split('\n').map(t => t.trim()).filter(Boolean), aet: val.e_aet || '', melhorias: m.juntas, video: exposicaoVideo(), fotos: posturasFotos() });
 }
 const CORES_SIT = { nao: '#C62828', indicio: '#A84300', falta: '#5B5670', sim: '#2E7D32', na: '#5B5670' };
+// Números do alto da tela, só em tela larga. A cor repete o que está escrito.
+function pintarKpis(r) {
+  const COR = ['#5B5670', '#1E8E5A', '#C98A00', '#C62828'], conta = s => r.nr17.filter(l => l.sit === s).length, ok = fotos.filter(f => f.estado === 'pronta'), nao = conta('nao'), ind = conta('indicio'), falta = conta('falta');
+  const k = (nome, v, obs, cor) => { const d = no('div', {}, no('p', {}, nome), no('p', { className: 'v' }, v), no('p', {}, obs)); if (cor) d.style.setProperty('--cor', cor); return d; };
+  $('kpis').replaceChildren(k('Risco indicado', r.nivel[0].toUpperCase() + r.nivel.slice(1), 'a conferir por profissional', COR[r.pior]),
+    ...Object.entries(metodos).map(([n, m]) => k(n, escore(m), m.leitura.split(';')[0])),
+    k('NR-17', nao ? nao + (nao > 1 ? ' não atendem' : ' não atende') : ind ? ind + ' com indício' : falta ? falta + ' a verificar' : 'Sem pendência', [nao && ind ? ind + ' com indício' : '', falta && (nao || ind) ? falta + ' a verificar' : ''].filter(Boolean).join(', ') || 'itens da lista curta', nao ? COR[3] : ind ? COR[2] : falta ? COR[0] : COR[1]),
+    ...(ok.length ? [k('Fotos', ok.length, ok.filter(f => f.medidas || f.temPessoa).length + ' com pessoa')] : []));
+}
 function pintarParecer() {
   pintarPosturas();
   if (!mais) return; $('parBox').hidden = !metodos; if (!metodos) return; const r = parecer();
   const passo = q => { const l = r.fazer.filter(x => x.quando === q); return l.length ? [no('p', { className: 'niv' }, q), no('ul', {}, ...l.map(x => no('li', {}, x.oque, no('span', { className: 'ajuda' }, ' (' + x.porque + ')'))))] : []; };
-  $('par').replaceChildren(no('div', { className: 'bloco' }, ...r.conclusao.map((t, i) => no('p', i ? {} : { className: 'niv' }, t)), no('p', { className: 'ajuda' }, r.aviso)),
-    no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'O que fazer'), ...['Primeiro', 'Depois', 'Para concluir'].flatMap(passo)),
+  $('par').className = 'g3'; pintarKpis(r);
+  $('par').replaceChildren(no('div', { className: 'bloco alto' }, ...r.conclusao.map((t, i) => no('p', i ? {} : { className: 'niv' }, t)), no('p', { className: 'ajuda' }, r.aviso)),
+    no('div', { className: 'bloco dupla alto' }, no('p', { className: 'niv' }, 'O que fazer'), ...['Primeiro', 'Depois', 'Para concluir'].flatMap(passo)),
     no('h2', {}, 'NR-17, item por item'), ...r.nr17.map(l => { const s = no('b', {}, l.situacao); s.style.color = CORES_SIT[l.sit]; return no('details', { className: 'bloco' }, no('summary', {}, l.item + ' ' + l.titulo + ': ', s), ...l.achados.map(t => no('p', {}, t)), ...(l.acao ? [no('p', {}, no('b', {}, 'O que fazer: '), l.acao)] : [])); }));
 }
 function pintarPorque() {
@@ -1404,6 +1431,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 32.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 33.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
