@@ -1,5 +1,6 @@
 // Explica o RULA, o REBA e o OWAS: pontos de cada parte, o que aconteceria se algo mudasse e o quanto dá para confiar.
-import { POR_ID, calcular } from './regras.js';
+import { POR_ID, calcular, passos } from './regras.js';
+export { calcular as calcularMetodos };
 
 const s = (f, ...ids) => +ids.some(i => f[i] === 'sim'), soma = (f, ...ids) => ids.filter(i => f[i] === 'sim').length;
 const braco = f => { const g = f.braco; return Math.max(1, Math.min(6, (g > -20 && g < 20 ? 1 : g < 45 ? 2 : g < 90 ? 3 : 4) + soma(f, 'ombro_elevado', 'braco_abduzido') - s(f, 'braco_apoiado'))); };
@@ -56,6 +57,17 @@ export function parcelas(fatos) {
     return { nome, parte, min, max, de, ate, ids: ids.filter(i => f[i] != null), falta: min === max ? [] : ids.filter(i => f[i] == null && !NULO.has(i)),
       visto: ids.filter(i => f[i] != null && f[i] !== 'nao').map(i => (f[i] === 'sim' ? POR_ID[i].rotulo.replace('?', '') : POR_ID[i].rotulo.replace('?', '') + ': ' + texto(i, f[i]).toLowerCase())) };
   })]));
+}
+// A ficha de cada ferramenta, na ordem da folha: quais itens entram e como a pontuação fecha.
+export const FICHAS = {
+  REBA: [['Tabela A: tronco, pescoço e pernas', [...T, ...P, 'posicao', 'joelho']], ['Carga/ força', ['carga', 'choque']], ['Tabela B: ombro, cotovelo e punho', [...B, 'antebraco', 'punho', 'punho_desviado', 'punho_torcido']], ['Pega', ['pega']], ['Atividade', ['estatico', 'repeticao_curta', 'mudanca']]],
+  RULA: [['Tabela A: ombro, cotovelo e punho', [...B, 'antebraco', 'antebraco_cruza', 'punho', 'punho_desviado', 'punho_torcido']], ['Tabela B: pescoço, tronco e pernas', [...P, ...T, 'posicao']], ['Músculos e força', ['estatico', 'repeticao', 'carga', 'forca_repetida', 'choque']]],
+};
+const ORDEM = { REBA: ['Tronco', 'Pescoço', 'Pernas', '=Tabela A', 'Carga/ força', '=Escore A', 'Ombro', 'Cotovelo', 'Punho', '=Tabela B', 'Pega', '=Escore B', '=Tabela C', 'Atividade', '=REBA'],
+  RULA: ['Braço', 'Antebraço', 'Punho', 'Giro do punho', '=Tabela A', 'Músculos', 'Carga/ força', '=Escore C', 'Pescoço', 'Tronco', 'Pernas', '=Tabela B', '=Escore D', '=RULA'] };
+export function conta(metodo, fatos) {
+  const p = parcelas(fatos)[metodo], t = passos(fatos)[metodo];
+  return ORDEM[metodo].map(n => { if (n[0] === '=') { const [min, max] = t[n.slice(1)]; return { nome: n.slice(1), min, max, total: true }; } const x = p.find(y => y.nome === n); return { nome: n, min: x.min, max: x.max }; });
 }
 // Peso de cada parte do corpo (RULA e REBA): 3 alto risco, 2 atenção, 1 adequada, 0 sem informação.
 export function corpo(fatos) {

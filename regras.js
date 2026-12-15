@@ -92,6 +92,16 @@ export function calcular(fatos) {
   return saida;
 }
 
+// Escores de cada tabela, na ordem do método, com a menor e a maior possibilidade. O último é o mesmo de calcular().
+export function passos(fatos) {
+  const f = limpos(fatos), v = p => [...valores(p, f)], mm = l => [Math.min(...l), Math.max(...l)], soma = (a, b) => [...new Set(a.flatMap(x => b.map(y => x + y)))];
+  const ra = v('rula_a'), rb = v('rula_b'), rx = v('rula_extra'), A = v('reba_a'), EA = soma(A, v('reba_carga')), Bt = v('reba_b'), EB = soma(Bt, v('reba_pega'));
+  return {
+    RULA: { 'Tabela A': mm(ra), 'Escore C': mm(soma(ra, rx)), 'Tabela B': mm(rb), 'Escore D': mm(soma(rb, rx)), RULA: mm([...rula(f)]) },
+    REBA: { 'Tabela A': mm(A), 'Escore A': mm(EA), 'Tabela B': mm(Bt), 'Escore B': mm(EB), 'Tabela C': mm(EA.flatMap(a => EB.map(b => REBA_C[a - 1][b - 1]))), REBA: mm([...reba(f)]) },
+  };
+}
+
 // ---------- Próxima pergunta ----------
 function situacao(f) {
   let definidos = 0, incerteza = 0;
