@@ -12,7 +12,7 @@ const minus = t => t.replace(/[.?]$/, '').replace(/^./, c => c.toLowerCase());
         corpo: {parte: nivel}, partes: {parte: nome}, checks: [{id, cap, pergunta, resp, acao}], ouvidos, psico: [], aet,
         melhorias: [{acao}], trocas: texto, video: [{nome, pct}] } */
 export function avaliar(d) {
-  const f = d.fatos, x = d.extras, ms = Object.entries(d.metodos), fotos = d.fotos || [], reba = fotos.filter(t => t.min != null);
+  const f = d.fatos, x = d.extras, ms = Object.entries(d.metodos), fotos = d.fotos || [], reba = fotos.filter(t => t.min != null && !t.principal);
   // ---------- Nível indicado ----------
   const certo = Math.max(...ms.map(([n, m]) => prob[n](m.min)), ...Object.values(x).map(r => r.prob || 0), ...reba.map(t => prob.REBA(t.min))), pior = Math.max(certo, ...ms.map(([n, m]) => prob[n](m.max)), ...reba.map(t => prob.REBA(t.max)));
   const aberto = certo !== pior, pesam = Object.keys(d.partes).filter(k => d.corpo[k] > 1).sort((a, b) => d.corpo[b] - d.corpo[a]);
@@ -77,7 +77,7 @@ export function avaliar(d) {
   const todos = [...ms.map(([n, m]) => [n, faixa(m), prob[n](m.max)]), ...Object.entries(x).filter(([, r]) => r.prob).map(([k, r]) => [r.nome || k, r.escore, r.prob]), ...reba.map(t => ['REBA (foto ' + t.n + ')', faixa(t), prob.REBA(t.max)])], maior = todos.filter(t => t[2] === pior);
   c.push((aberto ? 'O pior caso vem de: ' : 'Vem de: ') + maior.map(t => t[0] + ' ' + t[1]).join(', ') + '.' + (pesam.length ? ' Partes do corpo em maior risco: ' + pesam.slice(0, 3).map(k => d.partes[k].toLowerCase()).join(', ') + '.' : ''));
   if (todos.some(t => t[2] < pior)) c.push('Os métodos não concordam entre si, porque olham coisas diferentes. Vale o pior resultado.');
-  if (fotos.length) c.push(`Posturas avaliadas também em ${fotos.length === 1 ? 'uma foto' : fotos.length + ' fotos'} do posto, uma a uma.`);
+  if (fotos.length) c.push(`Posturas avaliadas em ${fotos.length === 1 ? 'uma foto' : fotos.length + ' fotos'} do posto${fotos.length > 1 ? ', uma a uma' : ''}.`);
   c.push('NR-17: ' + [['nao', 'não atende em'], ['indicio', 'indício de não atender em'], ['falta', 'falta verificar em']].filter(([s]) => conta(s)).map(([s, t]) => t + ' ' + linhas.filter(l => l.sit === s).map(l => l.item).join(', ')).join('; ') + '.');
   c.push(d.aet ? 'Análise ergonômica do trabalho (AET): quem avaliou decidiu "' + d.aet.toLowerCase() + '".' : certo === 3 || conta('nao') + conta('indicio') >= 3
     ? 'Há motivo para considerar uma análise ergonômica do trabalho (AET), pelo 17.3.2. A decisão cabe ao profissional.' : 'Por estes dados, não apareceu motivo claro para uma análise ergonômica do trabalho (AET). Conferir também queixas no PCMSO e acidentes (17.3.2, "c" e "d").');

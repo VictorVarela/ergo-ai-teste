@@ -1,7 +1,7 @@
 // Ângulos 2D em vista lateral (docs/ergonomia/spec.md, §4.5). Estimativa NÃO validada.
 // Pontos do MediaPipe Pose em pixels da imagem (y cresce para baixo).
 export const LIMIAR = 0.6;
-const LIMIAR_COTOVELO_3D = 0.7; // braço meio escondido sai muito errado em 3D (ex.: braços para cima vistos por trás)
+const LIMIAR_COTOVELO_3D = 0.7, LIMIAR_COTOVELO_SEM_PUNHO = 0.9; // braço meio escondido sai muito errado em 3D (ex.: braços para cima vistos por trás)
 const LADO = {
   esquerdo: { orelha: 7, ombro: 11, cotovelo: 13, punho: 15, quadril: 23, joelho: 25, tornozelo: 27 },
   direito: { orelha: 8, ombro: 12, cotovelo: 14, punho: 16, quadril: 24, joelho: 26, tornozelo: 28 },
@@ -57,7 +57,7 @@ export function medir3d(m3, p, ladoPedido = 'auto') {
   let lado = ladoPedido, braco = null; const joelhos = [];
   for (const nome of ladoPedido === 'auto' ? Object.keys(LADO) : [ladoPedido]) {
     const k = LADO[nome];
-    if (temTronco && p[k.cotovelo].v >= LIMIAR_COTOVELO_3D) {
+    if (temTronco && p[k.cotovelo].v >= (p[k.punho].v >= LIMIAR ? LIMIAR_COTOVELO_3D : LIMIAR_COTOVELO_SEM_PUNHO)) {
       const b = uni(menos(m3[k.cotovelo], m3[k.ombro])), x = esc(b, vetorial(esquerda, eixo)), y = -esc(b, eixo);
       // Braço quase todo para o lado: vale o quanto ele se afasta do tronco.
       const g = Math.hypot(x, y) >= 0.5 ? Math.atan2(x, y) * G : acos(y);

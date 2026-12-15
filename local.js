@@ -35,7 +35,7 @@ async function paraPdf(blob, q, legenda) { return { jpeg: new Uint8Array(await b
 async function relatorio(id, pedido) {
   let principal = null; const fotos = [];
   if (id) { const a = await obter(id); if (!a?.resultado) return falha(404, 'Esta análise não está mais neste aparelho.'); const q = a.resultado.quadros[pedido.quadro]; if (q) principal = await paraPdf(await comPontos(a.jpegs[pedido.quadro], q), q); }
-  for (const f of pedido.fotos || []) { const a = f.id && await obter(f.id); if (!a?.resultado) return falha(404, 'Uma das fotos não está mais neste aparelho. Remova e adicione de novo.'); fotos.push(await paraPdf(a.jpegs[0], a.resultado.quadros[0], f.legenda)); }
+  for (const f of pedido.fotos || []) { const a = f.id && await obter(f.id); if (!a?.resultado) return falha(404, 'Uma das fotos não está mais neste aparelho. Remova e adicione de novo.'); const q = a.resultado.quadros[0]; fotos.push(await paraPdf(await comPontos(a.jpegs[0], q), q, f.legenda)); }
   return new Response(gerar(pedido, principal, fotos));
 }
 // AEP ou AET no modelo da ergonomista, em Excel e Word. A IA (se houver chave) é chamada daqui; a escuta fica só no documento.
@@ -62,7 +62,7 @@ export async function aep(p, chave = '', { fetch: f = globalThis.fetch, hoje = n
     if (i != null) a = linhaDoMomento(a, { descricao: feita, fatos: p.fatos || {}, em3d: await em3d(p.analise, p.quadro), insistiu: (await obter(p.analise)).resultado.quadros[p.quadro].insistiu, foto: i }, p);
   }
   for (const f of p.fotos || []) { const y = f.id && await obter(f.id); if (!y?.resultado) throw new FotoSumiu(); const q = y.resultado.quadros[0]; await foto(f.fatos ? await comPontos(y.jpegs[0], q) : y.jpegs[0], q, [String(f.legenda || '').trim() || 'Foto do posto', String(f.avaliacao || '').trim().slice(0, 400)].filter(Boolean).join(' – '));
-    if (!f.frente) linhas.push({ descricao: String(f.legenda || '').trim() || feita, escrita: !!String(f.legenda || '').trim() && !f.automatica, nao_medida: f.nao_medida, fatos: f.fatos ?? null, em3d: f.em3d, insistiu: f.insistiu, foto: imagens.length - 1 }); }
+    if (!f.frente) linhas.push({ descricao: String(f.legenda || '').trim() || feita, escrita: !!String(f.legenda || '').trim() && !f.automatica, nao_medida: f.nao_medida, fatos: f.fatos ?? null, em3d: f.em3d, insistiu: f.insistiu, principal: !!f.principal && !varias, foto: imagens.length - 1 }); }
   let contexto = p.contexto || {};
   if (linhas.length) a = aplicarFotos(a, linhas, p);
   if (a.analise?.length && !varias) { a.linhas_de_fotos = a.analise.length; contexto = { ...contexto, fotos: a.analise.map(x => ({ n: x.ref, exigencias: x.exigencias.texto })) }; }

@@ -1,5 +1,6 @@
 // Pose, rostos e leitura de foto e vídeo, tudo neste aparelho.
 import { LIMIAR, medir, medir3d } from './angulos.js';
+import { MINIMO, coerente, ver } from './objetos.js';
 import { borrar, comVizinhos, doCorpo, naImagem } from './rostos.js';
 
 const MAX_S = 60, MAX_Q = 120, PASSO = 0.5, LADO = 960, LADO_ROSTO = 1920;
@@ -16,7 +17,9 @@ async function montar() {
   const op = async n => ({ baseOptions: { modelAssetBuffer: await ler(n), delegate: 'CPU' }, runningMode: 'IMAGE' });
   const pose = await mp.PoseLandmarker.createFromOptions(wasm, { ...await op('pose_full.task'), numPoses: 6 });
   const rosto = await mp.FaceDetector.createFromOptions(wasm, { ...await op('blaze_face_full_range.tflite'), minDetectionConfidence: 0.4 });
-  return { pose, rosto };
+  // Só carrega se alguma foto ficar sem corpo medido.
+  let obj = null; const objeto = () => obj ||= op('efficientdet_lite0.tflite').then(o => mp.ObjectDetector.createFromOptions(wasm, { ...o, scoreThreshold: MINIMO, maxResults: 25 })).catch(e => { obj = null; console.warn('Sem o detector de objetos:', e); return null; });
+  return { pose, rosto, objeto };
 }
 
 const evento = (el, nome, ms) => new Promise((ok, ruim) => {
@@ -46,7 +49,18 @@ async function quadro(det, fonte, w0, h0, t, insistir = false) {
   const f = Math.min(1, LADO / Math.max(w0, h0)), c = document.createElement('canvas'); c.width = Math.round(w0 * f); c.height = Math.round(h0 * f);
   const x = c.getContext('2d'); x.drawImage(fonte, 0, 0, c.width, c.height);
   let poses = achar(det, c), insistiu = false;
-  for (const margem of insistir ? [0.25, 0.5] : []) { if (poses.length) break; poses = achar(det, c, margem).filter(p => [11, 12, 23, 24].every(i => p[i].v >= LIMIAR)); insistiu = poses.length > 0; }
+  let nomes = [], haPessoa = poses.length > 0; const od = insistir && !poses.length && await det.objeto();
+  if (od) {
+    const v = ver(od, c), serve = p => [11, 12, 23, 24].every(i => p[i].v >= LIMIAR) && coerente(p, v.caixas); nomes = v.nomes; haPessoa = v.caixas.length > 0;
+    // Só vale onde o outro detector também viu uma pessoa, com os ombros no alto dela: primeiro no recorte, depois na foto com margem.
+    for (const [x0, y0, x1, y1] of v.caixas.slice(0, 1)) {
+      const k = document.createElement('canvas'); k.width = x1 - x0; k.height = y1 - y0; k.getContext('2d').drawImage(c, -x0, -y0);
+      for (const margem of [0, 0.25, 0.5]) if (!poses.length) poses = achar(det, k, margem).map(p => Object.assign(p.map(q => ({ x: q.x + x0, y: q.y + y0, v: q.v })), { m3: p.m3 })).filter(serve).slice(0, 1);
+      k.width = k.height = 0;
+    }
+    for (const margem of [0.25, 0.5]) if (!poses.length) poses = achar(det, c, margem).filter(serve);
+    insistiu = poses.length > 0;
+  }
   const area = p => { const xs = p.map(q => q.x), ys = p.map(q => q.y); return (Math.max(...xs) - Math.min(...xs)) * (Math.max(...ys) - Math.min(...ys)); };
   poses.sort((a, b) => area(b) - area(a));
   // Rostos na imagem grande: os do fundo somem quando ela é reduzida.
@@ -54,7 +68,7 @@ async function quadro(det, fonte, w0, h0, t, insistir = false) {
   gr.getContext('2d').drawImage(fonte, 0, 0, gr.width, gr.height);
   const circulos = [...naImagem(det.rosto, gr, gr.width, gr.height).map(k => k.map(v => v * f / g)), ...poses.map(doCorpo)];
   gr.width = gr.height = 0;
-  const q = { t, largura: c.width, altura: c.height, pessoas: poses.length, pontos: poses[0] || null, insistiu, circulos, jpeg: await paraJpeg(c, 0.92) };
+  const q = { t, largura: c.width, altura: c.height, pessoas: poses.length, pontos: poses[0] || null, insistiu, objetos: poses.length ? [] : nomes, ha_pessoa: haPessoa, circulos, jpeg: await paraJpeg(c, 0.92) };
   c.width = c.height = 0; return q; // ainda SEM borrão
 }
 async function borrarTodos(qs) {
@@ -90,7 +104,7 @@ export async function analisar(blob, tipo, progresso, cancelada) {
   await borrarTodos(qs);
   return {
     jpegs: qs.map(q => q.jpeg),
-    resultado: { video: tipo === 'video', cortado, quadros: qs.map(q => ({ t: q.t, largura: q.largura, altura: q.altura, pessoas: q.pessoas, insistiu: q.insistiu, medidas3d: q.pontos?.m3 ? { auto: medir3d(q.pontos.m3, q.pontos), direito: medir3d(q.pontos.m3, q.pontos, 'direito'), esquerdo: medir3d(q.pontos.m3, q.pontos, 'esquerdo') } : null, pontos: q.pontos?.map(p => [p.x, p.y, p.v]) || null, m3: q.pontos?.m3?.map(p => p.map(v => Math.round(v * 1e4) / 1e4)) || null, medidas: q.pontos ? { auto: medir(q.pontos), direito: medir(q.pontos, 'direito'), esquerdo: medir(q.pontos, 'esquerdo') } : null })) },
+    resultado: { video: tipo === 'video', cortado, quadros: qs.map(q => ({ t: q.t, largura: q.largura, altura: q.altura, pessoas: q.pessoas, insistiu: q.insistiu, objetos: q.objetos, ha_pessoa: q.ha_pessoa, medidas3d: q.pontos?.m3 ? { auto: medir3d(q.pontos.m3, q.pontos), direito: medir3d(q.pontos.m3, q.pontos, 'direito'), esquerdo: medir3d(q.pontos.m3, q.pontos, 'esquerdo') } : null, pontos: q.pontos?.map(p => [p.x, p.y, p.v]) || null, m3: q.pontos?.m3?.map(p => p.map(v => Math.round(v * 1e4) / 1e4)) || null, medidas: q.pontos ? { auto: medir(q.pontos), direito: medir(q.pontos, 'direito'), esquerdo: medir(q.pontos, 'esquerdo') } : null })) },
   };
 }
 export async function comPontos(jpeg, q) {

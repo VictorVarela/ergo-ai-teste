@@ -242,34 +242,42 @@ const SEM_PESSOA = 'Foto sem pessoa: registro do posto de trabalho.', NAO_MEDIDA
 const linhaAnalise = (descricao, sugerido, partes, n, foto) => ({ descricao: { texto: descricao || 'A preencher', obs: '', sugerido }, exigencias: { texto: partes.filter(Boolean).join(' '), obs: '', sugerido: true },
   exposicao: { texto: 'A confirmar', obs: '', sugerido: true }, ref: String(n), foto: foto ?? null });
 // Primeira linha da análise: o momento avaliado, já calculado no documento. Marca como Ref. 1 o que veio dele.
+function marcarRef(a0, n, em3d) {
+  const a = { ...a0 }, troca = t => (em3d ? t.replace('Medido pela imagem', 'Estimado em 3D') : t);
+  for (const k of ['amplitudes', 'fisicos']) a[k] = Object.fromEntries(Object.entries(a[k] || {}).map(([r, v]) => [r, { ...v, obs: v.obs ? `Ref. ${n}: ` + troca(v.obs) : `Ref. ${n}.` }]));
+  a.ferramentas = (a.ferramentas || []).map(f => ({ ...f, ref: String(n) })); return a;
+}
+// Ferramentas além de RULA e REBA. As incompletas ficam só na seção de ferramentas.
+const outrasProntas = a => (a.ferramentas || []).filter(f => !['RULA', 'REBA'].includes(f.texto) && !f.resultado.startsWith('Incompleto')).map(f => `${f.texto}: ${f.resultado}`);
 export function linhaDoMomento(a0, x, escolha = {}) {
-  const a = { ...a0 }, troca = t => (x.em3d ? t.replace('Medido pela imagem', 'Estimado em 3D') : t);
-  for (const k of ['amplitudes', 'fisicos']) a[k] = Object.fromEntries(Object.entries(a[k] || {}).map(([r, v]) => [r, { ...v, obs: v.obs ? 'Ref. 1: ' + troca(v.obs) : 'Ref. 1.' }]));
-  a.ferramentas = (a.ferramentas || []).map(f => ({ ...f, ref: '1' }));
-  const outras = a.ferramentas.filter(f => !['RULA', 'REBA'].includes(f.texto)).map(f => `${f.texto}: ${f.resultado}`);
+  const a = marcarRef(a0, 1, x.em3d), outras = outrasProntas(a);
   a.analise = [linhaAnalise(x.descricao, true, [descrever(x.fatos), naoMedido(x.fatos), escores(x.fatos, escolha?.escolhidas ?? null), ...outras, x.em3d && EM_3D, x.insistiu && INSISTIU], 1, x.foto)];
   return a;
 }
 // Uma linha da análise por foto, com o que se viu DAQUELA postura. linhas: { descricao, escrita, fatos (null = sem pessoa), em3d, insistiu, foto }.
 // Amplitudes e itens de postura ficam com o pior caso, dizendo de qual linha (Ref.) veio.
+// principal: a foto das perguntas, cujos resultados já estão no documento.
 export function aplicarFotos(a0, linhas, escolha = {}) {
-  const a = { ...a0 }, analise = [...(a.analise || [])], amp = { ...a.amplitudes }, fis = { ...a.fisicos }, posturas = { ...a.posturas }, ferramentas = [...(a.ferramentas || [])], juntas = new Map();
+  const pr = linhas.findIndex(x => x.principal), a = pr >= 0 ? marcarRef(a0, (a0.analise || []).length + pr + 1, linhas[pr].em3d) : { ...a0 }, outras = pr >= 0 ? outrasProntas(a) : [];
+  const analise = [...(a.analise || [])], amp = { ...a.amplitudes }, fis = { ...a.fisicos }, posturas = { ...a.posturas };
   let nomes = (escolha?.escolhidas || []).filter(n => ['RULA', 'REBA'].includes(n)); if (!nomes.length) nomes = ['REBA'];
+  // RULA e REBA de todas as posturas saem em uma linha só, com as referências.
+  const juntas = new Map((a.ferramentas || []).filter(f => nomes.includes(f.texto) && f.ref).map(f => [f.texto, [[+f.ref, f]]])), ferramentas = (a.ferramentas || []).filter(f => !juntas.has(f.texto));
   for (const x of linhas) {
     const n = analise.length + 1; let partes = [x.nao_medida ? NAO_MEDIDA : SEM_PESSOA];
     if (x.fatos) {
-      partes = [descrever(x.fatos), naoMedido(x.fatos), escores(x.fatos, nomes), x.em3d && EM_3D, x.insistiu && INSISTIU];
+      partes = [descrever(x.fatos), naoMedido(x.fatos), escores(x.fatos, nomes), ...(x.principal ? outras : []), x.em3d && EM_3D, x.insistiu && INSISTIU];
       const s = sugerir(x.fatos, { escolhidas: nomes });
       for (const [de, para, l, quais] of [[s.amplitudes, amp, LISTA_AMP, null], [s.fisicos, fis, LISTA_FIS, ['11.8 Elevação de Membros Superiores', '11.9 Posturas Extremas']]])
         for (const [k, v] of Object.entries(de)) if (!quais || quais.includes(k)) para[k] = pior(para[k], { ...v, obs: `Ref. ${n}: ` + (x.em3d ? v.obs.replace('Medido pela imagem', 'Estimado em 3D') : v.obs) }, LISTAS[l[k]]);
       for (const [k, v] of Object.entries(s.posturas)) posturas[k] = posturas[k] || v;
-      for (const m of s.ferramentas) juntas.set(m.texto, [...(juntas.get(m.texto) || []), [n, m]]);
+      for (const m of s.ferramentas) if (!(x.principal && juntas.get(m.texto)?.some(([i]) => i === n))) juntas.set(m.texto, [...(juntas.get(m.texto) || []), [n, m]]);
     }
     analise.push(linhaAnalise(String(x.descricao || '').trim(), !x.escrita, partes, n, x.foto));
   }
   const ordem = ['Baixo', 'Moderado', 'Alto'];
-  for (const [nome, ms] of juntas) ferramentas.push({ ...sug(nome, ''), ref: ms.map(([n]) => n).join(', '), estruturas: ms[0][1].estruturas, risco: ms.some(([, m]) => m.resultado.split('(')[0].includes(' a ')) ? 'A confirmar' : ordem[Math.max(...ms.map(([, m]) => ordem.indexOf(m.risco)))],
-    resultado: ms.map(([n, m]) => `Ref. ${n}: ${m.resultado}`).join('\n') });
+  for (const [nome, ms0] of juntas) { const ms = [...ms0].sort((p, q) => p[0] - q[0]); ferramentas.push({ ...sug(nome, ''), ref: ms.map(([n]) => n).join(', '), estruturas: ms[0][1].estruturas, risco: ms.some(([, m]) => m.resultado.split('(')[0].includes(' a ')) ? 'A confirmar' : ordem[Math.max(...ms.map(([, m]) => ordem.indexOf(m.risco)))] || '',
+    resultado: ms.length > 1 ? ms.map(([n, m]) => `Ref. ${n}: ${m.resultado}`).join('\n') : ms[0][1].resultado }); }
   return Object.assign(a, { analise, amplitudes: amp, fisicos: fis, posturas, ferramentas });
 }
 // Cada operação (nome, fatos, niosh_il, foto) vira uma linha da análise, com a foto e as ferramentas dela.
@@ -409,7 +417,7 @@ export function juntar(aval, ia) {
   const a = { ...aval };
   for (const k of ['atividade_real', 'posturas_obs', 'classificacao', 'conclusao']) if (!a[k] && s(ia[k])) a[k] = sug(s(ia[k]));
   const n0 = a.linhas_de_fotos || 0;
-  if (!a.analise?.length || n0) a.analise = [...(a.analise || []), ...(ia.analise || []).filter(x => s(x.descricao)).map((x, i) => ({ descricao: sug(s(x.descricao)), exigencias: sug(s(x.exigencias)), exposicao: sug(s(x.exposicao) || 'A confirmar'), ref: String(n0 + i + 1), ...(n0 ? { foto: null } : {}) }))];
+  if (!a.analise?.length || n0) a.analise = [...(a.analise || []), ...(ia.analise || []).filter(x => s(x.descricao)).map((x, i) => ({ descricao: sug(s(x.descricao).replace(/^\d+[.)]\s*/, '')), exigencias: sug(s(x.exigencias)), exposicao: sug(s(x.exposicao) || 'A confirmar'), ref: String(n0 + i + 1), ...(n0 ? { foto: null } : {}) }))];
   for (const x of ia.itens || []) {
     if (!(x.item in ITENS) || !['1', '2', '3'].includes(x.nivel)) continue;
     const grupo = Object.keys(GRUPOS).find(g => GRUPOS[g].some(([r]) => r === x.item)), atual = { ...(a[grupo] || {}) };

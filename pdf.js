@@ -78,7 +78,7 @@ export function gerar(p, principal, fotos) {
   if (fotos?.length) {
     titulo('Fotos do posto de trabalho', 240); const meia = L / 2;
     for (let i = 0; i < fotos.length; i += 2) {
-      const dupla = fotos.slice(i, i + 2).map((im, j) => { const f = Math.min((meia - 14) / im.w, 176 / im.h); return { im, w: im.w * f, h: im.h * f, l: quebrar(`Foto ${i + j + 1}. ${im.legenda || ''}`.trim(), meia - 14, 9) }; });
+      const dupla = fotos.slice(i, i + 2).map((im, j) => { const f = Math.min((meia - 14) / im.w, 176 / im.h); return { im, w: im.w * f, h: im.h * f, l: quebrar(`Foto ${p.fotos?.[i + j]?.n || i + j + 1}. ${im.legenda || ''}`.trim(), meia - 14, 9) }; });
       const alt = Math.max(...dupla.map(q => q.h + 6 + q.l.length * 12)) + 10; cabe(alt);
       dupla.forEach((q, j) => { imagem(q.im, M + j * meia + 4, y, q.w, q.h); q.l.forEach((t, k) => escreve(t, M + j * meia + 4, y - q.h - 12 - k * 12)); }); y -= alt;
     }
