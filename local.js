@@ -55,7 +55,7 @@ export async function aep(p, chave = '', { fetch: f = globalThis.fetch, hoje = n
     const ops = []; for (const [i, o] of p.operacoes.entries()) ops.push({ nome: o.nome, fatos: o.fatos || {}, niosh_il: o.niosh_il ?? null, escolhidas: o.escolhidas ?? null, outras: o.outras || [], foto: await momento(o.analise, o.quadro, `Op. ${i + 1} – ${String(o.nome || '').trim() || 'Operação ' + (i + 1)} (com os pontos do corpo)`) });
     a = aplicarOperacoes(a, ops);
   } else await momento(p.analise, p.quadro, 'Momento avaliado pelo app (com os pontos do corpo)');
-  for (const f of p.fotos || []) { const y = f.id && await obter(f.id); if (!y?.resultado) throw new FotoSumiu(); await foto(y.jpegs[0], y.resultado.quadros[0], String(f.legenda || '').trim() || 'Foto do posto'); }
+  for (const f of p.fotos || []) { const y = f.id && await obter(f.id); if (!y?.resultado) throw new FotoSumiu(); await foto(y.jpegs[0], y.resultado.quadros[0], [String(f.legenda || '').trim() || 'Foto do posto', String(f.avaliacao || '').trim().slice(0, 400)].filter(Boolean).join(' – ')); }
   if (chave.trim()) { try { a = await escrever(a, p.contexto || {}, chave, { doc, fetch: f }); } catch (e) { aviso = 'sem os textos da IA: ' + e.message; } }
   const nome = doc + ' ' + ([...(ident.posto || ident.setor || 'posto')].filter(ch => /[\p{L}\p{N} _-]/u.test(ch)).join('').slice(0, 60).trim());
   a.fotos = legendas;

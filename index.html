@@ -257,13 +257,13 @@ async function mandarFoto(f) {
     f.estado = 'Borrando rostos…'; pintarFoto(f);
     let s; for (let i = 0; i < 240; i++) { if (!fotos.includes(f)) return apagarFoto(f); s = await (await pedir('/analises/' + f.id)).json(); if (s.estado === 'erro') throw new Error(s.erro); if (s.estado === 'pronta') break; await esperar(500); }
     if (s.estado !== 'pronta') throw new Error('demorou');
-    f.corpo = !!s.resultado.quadros[0].pontos;
+    f.corpo = !!s.resultado.quadros[0].pontos; verFoto(f, s.resultado.quadros[0]);
     if (f.frente) {
       const x = s.resultado.quadros[0], p = x.pontos?.map(([a, b, v]) => ({ x: a, y: b, v }));
       f.recusada = !p || !x.m3 || !pareceFrente(p); if (f.recusada) throw new Error(p ? 'a pessoa não parece estar de frente. Remova e tire outra.' : 'o corpo não foi encontrado. Remova e tire outra.');
       f.pose = { p, m3: x.m3 };
     }
-    f.url = URL.createObjectURL(await (await pedir('/analises/' + f.id + '/quadros/0')).blob()); f.estado = 'pronta'; if (f.frente) frenteMudou();
+    f.url = URL.createObjectURL(await (await pedir('/analises/' + f.id + '/quadros/0')).blob()); f.estado = 'pronta'; if (f.frente) frenteMudou(); else await avaliarFoto(f);
   } catch (e) { f.estado = 'Não deu certo: ' + e.message; }
   if (fotos.includes(f)) pintarFoto(f); else apagarFoto(f);
 }
@@ -291,7 +291,33 @@ function pintarFoto(f) {
   const bts = [no('button', { textContent: 'Remover', 'aria-label': 'Remover esta foto', onclick: () => { fotos = fotos.filter(x => x !== f); fig.remove(); apagarFoto(f); if (f.frente) frenteMudou(); } })];
   if (f.corpo && !f.frente) bts.unshift(no('button', { textContent: 'Medir postura', onclick: () => processar(f.arq) }));
   if (f.estado.startsWith('Não deu') && !f.recusada) bts.unshift(no('button', { textContent: 'Tentar de novo', onclick: () => { apagarFoto(f); f.estado = 'espera'; pintarFoto(f); filaFotos = filaFotos.then(() => mandarFoto(f)); } }));
-  acoes.replaceChildren(...bts);
+  acoes.replaceChildren(...(f.aval || f.aviso ? [no('p', { className: 'sec' }, f.aval || f.aviso)] : []), ...bts);
+}
+// Avaliação de postura de cada foto do posto com pessoa. Da foto: ângulos e, no app do celular, o que a imagem mostra.
+// Das Perguntas vêm só carga e ritmo, que são da tarefa; pescoço, punho etc. são de outro momento e ficam em aberto (o resultado sai em faixa).
+const DA_TAREFA = ['carga', 'forca_repetida', 'choque', 'pega', 'estatico', 'repeticao', 'repeticao_curta', 'mudanca'];
+function verFoto(f, q) {
+  f.medidas = q.medidas?.auto || null; f.pessoas = q.pessoas; f.visto = {};
+  if (!olhar || !q.pontos || !f.medidas || f.medidas.obliqua) return;
+  const m = f.medidas;
+  try { for (const x of olhar([{ t: 0, p: q.pontos.map(([x, y, v]) => ({ x, y, v })), m3: q.m3 || null, angulos: m.angulos, obliqua: false }], 0, m.lado)) f.visto[x.id] = x.valor; } catch (e) { console.warn('Foto sem leitura da imagem:', e); }
+}
+async function avaliarFoto(f) {
+  if (f.frente || f.estado !== 'pronta') return;
+  let aval = '', aviso = '';
+  if (!f.medidas) aviso = 'Nenhuma pessoa encontrada nesta foto.';
+  else if (f.medidas.obliqua) aval = 'Postura não avaliada: a pessoa não está de perfil';
+  else try {
+    const fx = { ...f.visto };
+    for (const k of DA_TAREFA) if (fatos[k] != null) fx[k] = fatos[k];
+    for (const k of ['tronco', 'braco', 'antebraco', 'joelho']) { const a = f.medidas.angulos[k]; if (a != null) fx[k] = Math.round(a); }
+    const r = await (await pedir('/calcular', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify(fx) })).json();
+    const m = ferramentasPossiveis().filter(x => !x.extra && r[x.nome] && ferrMarcada(x)).map(x => x.nome);
+    const curta = t => t.split(' até ').map(x => x.split(';')[0]).join(' até ');
+    aval = 'Postura nesta foto: ' + (m.length ? m : ['REBA']).map(n => n + ' ' + escore(r[n]) + ' (' + curta(r[n].leitura) + ')').join('; ') + (f.pessoas > 1 ? '. Há mais de uma pessoa: foi avaliada a maior' : '');
+  } catch (e) { aviso = 'Não deu para avaliar a postura: ' + e.message; }
+  f.aval = aval; f.aviso = aviso;
+  if (fotos.includes(f)) pintarFoto(f);
 }
 // O servidor apaga o que fica 30 min sem uso: avisa que ainda está em uso.
 setInterval(() => { for (const i of [ident, ...fotos.filter(f => f.estado === 'pronta').map(f => f.id)]) if (i) pedir('/analises/' + i).catch(() => {}); }, 300000);
@@ -478,7 +504,7 @@ async function calcularJa() {
   clearTimeout(relogio); const meu = ++vez;
   try {
     const r = await (await pedir('/calcular', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify(fatos) })).json();
-    if (meu === vez) { metodos = r; pintarMetodos(); perguntar(meu); pintarSugestoes(); }
+    if (meu === vez) { metodos = r; pintarMetodos(); perguntar(meu); pintarSugestoes(); fotos.forEach(avaliarFoto); }
   } catch (e) { if (meu === vez) { metodos = null; pintarMetodos(e.message); } }
 }
 const escore = m => m.min === m.max ? String(m.min) : m.min + ' a ' + m.max;
@@ -902,7 +928,7 @@ function salvar() {
   const temAlgo = ident || medidos.length || fotos.some(f => f.id) || val.id_mexeu || Object.entries(val).some(([k, v]) => !k.startsWith('id_') && v !== '');
   try {
     if (!temAlgo) return localStorage.removeItem(CHAVE);
-    localStorage.setItem(CHAVE, JSON.stringify({ quando: Date.now(), val, fatos, fatores, extras, momento, atual, lado: $('lado').value, ident: quadros.length ? ident : null, cortado, fotos: fotos.filter(f => f.estado === 'pronta').map(f => ({ id: f.id, legenda: f.legenda, ...(f.frente ? { frente: true, pose: f.pose } : {}) })), pulos, historico, rots, ignorados, medidos, daImagem, vistoOk, operacoes, tela: telaAtual }));
+    localStorage.setItem(CHAVE, JSON.stringify({ quando: Date.now(), val, fatos, fatores, extras, momento, atual, lado: $('lado').value, ident: quadros.length ? ident : null, cortado, fotos: fotos.filter(f => f.estado === 'pronta').map(f => ({ id: f.id, legenda: f.legenda, medidas: f.medidas || null, pessoas: f.pessoas, visto: f.visto, ...(f.frente ? { frente: true, pose: f.pose } : {}) })), pulos, historico, rots, ignorados, medidos, daImagem, vistoOk, operacoes, tela: telaAtual }));
   } catch {}
 }
 function agendarSalvar() { clearTimeout(relSalvar); relSalvar = setTimeout(salvar, 400); }
@@ -929,7 +955,7 @@ async function continuar(d) {
   } catch {}
   let perdidas = 0;
   for (const x of d.fotos || []) try {
-    const f = { n: ++numFoto, arq: null, id: x.id, estado: 'pronta', legenda: x.legenda, url: URL.createObjectURL(await (await pedir('/analises/' + x.id + '/quadros/0')).blob()), corpo: false, frente: !!x.frente, pose: x.pose }; fotos.push(f); pintarFoto(f); if (f.frente) $('frTxt').textContent = 'Foto de frente em uso.';
+    const f = { n: ++numFoto, arq: null, id: x.id, estado: 'pronta', legenda: x.legenda, url: URL.createObjectURL(await (await pedir('/analises/' + x.id + '/quadros/0')).blob()), corpo: !!x.medidas, medidas: x.medidas || null, pessoas: x.pessoas, visto: x.visto || {}, frente: !!x.frente, pose: x.pose }; fotos.push(f); pintarFoto(f); avaliarFoto(f); if (f.frente) $('frTxt').textContent = 'Foto de frente em uso.';
   } catch { perdidas++; }
   if (perdidas) $('fotosTxt').textContent = perdidas === 1 ? 'Uma foto não está mais neste aparelho. Adicione de novo.' : perdidas + ' fotos não estão mais neste aparelho. Adicione de novo.';
   const pode = quadros.length > 0 || medidos.length > 0 || operacoes.length > 0; liberar(pode);
@@ -951,7 +977,7 @@ function listaFatores() {
     const acao = j.length ? j.map(x => x.acao).join(' ') : area().semCarga ? 'Ajustar a altura da cadeira, da mesa e da tela e prever pausas para mudar de posição.' : Math.abs(a.tronco ?? 0) >= 20 ? 'Elevar ou aproximar o ponto de trabalho para reduzir a inclinação do tronco.' : (a.braco ?? 0) >= 45 ? 'Baixar ou aproximar o que é alcançado para reduzir a elevação do braço.' : (a.joelho ?? 0) >= 45 ? 'Elevar a área de trabalho para evitar agachar.' : 'Rever o posto com os trabalhadores para reduzir esforço e postura ruim.';
     l.push({ id: 'postura', fator: 'Postura e esforço na tarefa' + (mais ? pesaTxt() : ''), origem: ms.map(([n, m]) => n + ' ' + escore(m)).join(', '), prob: String(Math.max(...ms.map(([, m]) => m.probabilidade))), acao });
   }
-  for (const [k, x, r] of metodosExtras()) if (r.prob) l.push({ id: 'm_' + k, fator: { rosa: 'Posto com computador', niosh: 'Levantamento de peso', strain: 'Esforço das mãos e punhos' }[k], origem: x.nome + ' ' + r.escore + ', ' + r.leitura, prob: String(r.prob), acao: r.acao });
+  for (const [k, x, r] of metodosExtras()) if (r.prob) l.push({ id: 'm_' + k, fator: { rosa: 'Posto com computador', niosh: 'Levantamento de peso', strain: 'Esforço das mãos e punhos' }[k] || x.titulo.split(': ').pop().replace(/^./, c => c.toUpperCase()), origem: x.nome + ' ' + r.escore + ', ' + r.leitura, prob: String(r.prob), acao: r.acao });
   for (const [k, g, , ac] of itensCheck()) if (val['c_' + k] === 'nao') l.push({ id: 'c_' + k, fator: 'Não atende: ' + itensCheck().find(x => x[0] === k)[2].replace('?', ''), origem: 'Verificação NR-17, ' + g, acao: ac });
   (val.e_psico || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 15).forEach(t => l.push({ id: 'p_' + t, fator: t.slice(0, 500), origem: 'Escuta dos trabalhadores', acao: '' }));
   for (let i = 0; i < extras; i++) l.push({ id: 'x_' + i, extra: true, fator: '', origem: 'Incluído por quem avalia', acao: '' });
@@ -1113,7 +1139,8 @@ async function gerarAEP(doc = 'AEP') {
     const chave = localStorage.getItem(IA_CHAVE) || '', q = quadros[momento ?? atual];
     $('aepTxt').textContent = chave ? 'A IA está escrevendo a ' + doc + ' (um redator e um revisor). Leva de 1 a 3 minutos…' : 'Gerando a ' + doc + ' só com as medidas (não há chave da IA guardada)…';
     // As fotos (já com o rosto borrado) vão só para o documento, nunca para a IA.
-    const corpo = { fatos, documento: doc, analise: q ? ident : null, quadro: q ? momento ?? atual : null, fotos: fotos.map(f => ({ id: f.id, legenda: f.legenda })), operacoes: ops.map(({ resumo, ...o }) => o), escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: atualOp ? nioshAtual() : null, ...(atualOp ? escolhaAtual() : {}),
+    for (const f of fotos) await avaliarFoto(f); // refaz com as respostas atuais
+    const corpo = { fatos, documento: doc, analise: q ? ident : null, quadro: q ? momento ?? atual : null, fotos: fotos.map(f => ({ id: f.id, legenda: f.legenda, avaliacao: f.aval || '' })), operacoes: ops.map(({ resumo, ...o }) => o), escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: atualOp ? nioshAtual() : null, ...(atualOp ? escolhaAtual() : {}),
       identificacao: { empresa: val.id_empresa || '', setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '', avaliador: val.id_avaliador || '', tipo: area().nome },
       contexto: !chave ? {} : { ...(!atualOp ? { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '' } : mais ? dadosIA(q) : { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q) }),
         ...(ops.length >= 2 ? { operacoes: ops.map((o, i) => ({ n: i + 1, nome: o.nome, respostas: o.fatos, metodos: o.resumo })) } : {}) } };
@@ -1198,6 +1225,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 24.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 25.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

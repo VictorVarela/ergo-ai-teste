@@ -11,19 +11,24 @@ const FM = [
   [[.95, .92, .88, .84, .79, .72, .6, .5, .42, .35, .3, .26, 0, 0, 0, 0, 0], [.95, .92, .88, .84, .79, .72, .6, .5, .42, .35, .3, .26, .23, .21, 0, 0, 0]],
   [[.85, .81, .75, .65, .55, .45, .35, .27, .22, .18, 0, 0, 0, 0, 0, 0, 0], [.85, .81, .75, .65, .55, .45, .35, .27, .22, .18, .15, .13, 0, 0, 0, 0, 0]],
 ];
-const faltando = (campos, v) => campos.filter(c => (c.opcoes ? (v[c.id] ?? '') === '' : num(v[c.id]) === null)).map(c => c.rotulo.replace(/ \(.*|\?$/g, ''));
+const faltando = (campos, v) => campos.filter(c => !c.opcional && (c.opcoes ? (v[c.id] ?? '') === '' : num(v[c.id]) === null)).map(c => c.rotulo.replace(/ \(.*|\?$/g, ''));
 
 const NIOSH_CAMPOS = [
-  { id: 'cond', rotulo: 'Levanta com as duas mãos, em pé e parada, sem carrinho?', opcoes: [['', 'Não informado'], ['sim', 'Sim'], ['nao', 'Não']] },
+  { id: 'cond', rotulo: 'Levanta em pé e parada, sem andar e sem carrinho?', opcoes: [['', 'Não informado'], ['sim', 'Sim'], ['nao', 'Não']] },
   { id: 'h', rotulo: 'Distância da carga até os tornozelos (cm)', ajuda: 'Na horizontal, do meio dos tornozelos até o meio das mãos' },
   { id: 'v', rotulo: 'Altura das mãos ao pegar (cm)', ajuda: 'Do chão até as mãos. Chão é 0, cintura é cerca de 100' },
   { id: 'vd', rotulo: 'Altura das mãos ao soltar (cm)' },
   { id: 'a', rotulo: 'Giro do corpo', opcoes: [['', 'Não informado'], ['0', 'Não gira'], ['30', 'Um pouco, 30 graus'], ['45', 'Na diagonal, 45 graus'], ['90', 'Para o lado, 90 graus'], ['135', 'Quase para trás, 135 graus']] },
   { id: 'f', rotulo: 'Levantamentos por minuto', ajuda: 'Um a cada 5 minutos ou menos: use 0,2' },
   { id: 'dur', rotulo: 'Por quanto tempo seguido', opcoes: [['', 'Não informado'], ...op('Até 1 hora, e depois um descanso maior que isso', 'Até 2 horas, e depois descanso de pelo menos um terço', 'Mais tempo, ou com pouco descanso')] },
+  // Da planilha da ergonomista (ISO 11228-1 e ISO/TR 12295): constante por sexo e idade, uma mão e levantamento em equipe.
+  { id: 'lc', rotulo: 'Quem levanta', opcional: true, ajuda: 'Em branco, usa 23 kg, a constante da equação original do NIOSH.', opcoes: [['', 'Não informado (23 kg)'], ...op('Homens de 18 a 45 anos (25 kg)', 'Mulheres de 18 a 45 anos (20 kg)', 'Homens com menos de 18 ou mais de 45 anos (20 kg)', 'Mulheres com menos de 18 ou mais de 45 anos (15 kg)')] },
+  { id: 'om', rotulo: 'Levanta com uma mão só?', opcional: true, opcoes: [['', 'Não informado (duas mãos)'], ['0', 'Não, com as duas mãos'], ['1', 'Sim, uma mão (× 0,6)']] },
+  { id: 'pm', rotulo: 'Quantas pessoas levantam juntas', opcional: true, opcoes: [['', 'Não informado (uma)'], ['0', 'Uma'], ['1', 'Duas (× 0,85)'], ['2', 'Três (× 0,5)']] },
 ];
+const LC = [25, 20, 20, 15];
 function niosh(v, fatos) {
-  if (v.cond === 'nao' || ['sentado', 'ajoelhado', 'andando'].includes(fatos.posicao)) return { fora: 'O NIOSH só vale para levantar com as duas mãos, em pé e sem andar. Nesta tarefa ele não se aplica.' };
+  if (v.cond === 'nao' || ['sentado', 'ajoelhado', 'andando'].includes(fatos.posicao)) return { fora: 'O NIOSH só vale para levantar em pé e sem andar. Nesta tarefa ele não se aplica.' };
   const faltam = faltando(NIOSH_CAMPOS, v); if (fatos.carga == null) faltam.unshift('Peso (em Perguntas)'); if (!fatos.pega) faltam.push('Pega da carga (em Perguntas)');
   if (faltam.length) return { faltam };
   const L = fatos.carga, H = num(v.h), V = num(v.v), VD = num(v.vd), A = +v.a, F = num(v.f), d = +v.dur, D = Math.abs(V - VD), i = FREQ.findIndex(x => F <= x);
@@ -35,16 +40,18 @@ function niosh(v, fatos) {
     ['Giro do corpo', 1 - .0032 * A, A ? `gira ${A} graus` : 'não gira', 'Mudar a posição da carga para não girar.'],
     ['Ritmo e duração', i < 0 ? 0 : FM[d][alto][i], `${br(F)} por minuto`, 'Reduzir o ritmo, fazer rodízio ou prever pausas.'],
     ['Pega', q, { boa: 'boa', razoavel: 'razoável', ruim: 'ruim', inaceitavel: 'inaceitável' }[fatos.pega], 'Usar caixa com alça ou pega melhor.'],
+    ...(v.om === '1' ? [['Uma mão só', .6, 'levanta com uma mão', 'Levantar com as duas mãos.']] : []),
+    ...(v.pm === '1' || v.pm === '2' ? [['Levantamento em equipe', [1, .85, .5][+v.pm], (+v.pm + 1) + ' pessoas juntas', 'Usar auxílio mecânico em vez de levantar em equipe.']] : []),
   ];
-  const limite = m.reduce((t, x) => t * x[1], 23), li = limite > 0 ? L / limite : Infinity, g = li <= 1 ? 1 : li < 3 ? 2 : 3;
+  const lc = (v.lc ?? '') === '' ? 23 : LC[+v.lc], limite = m.reduce((t, x) => t * x[1], lc), li = limite > 0 ? L / limite : Infinity, g = li <= 1 ? 1 : li < 3 ? 2 : 3;
   const ordem = m.filter(x => x[1] < .995).sort((a, b) => a[1] - b[1]);
   return {
     valor: li, escore: isFinite(li) ? br(li, 2) : 'acima do limite', prob: g, acao: g === 1 ? '' : ordem.slice(0, 2).map(x => x[3]).join(' ') || 'Reduzir o peso da carga.',
-    leitura: ['dentro do limite recomendado', 'acima do recomendado; estudar e melhorar', 'muito acima do recomendado; é preciso mudar'][g - 1],
-    porque: limite > 0 ? `A carga pesa ${br(L)} kg. Nestas condições, o recomendado é até ${br(limite)} kg. O índice é um dividido pelo outro.` : 'Uma das condições passa do limite do método, então nenhum peso é recomendado.',
+    leitura: !isFinite(li) ? 'muito acima do recomendado; é preciso mudar' : li <= .85 ? 'nenhum risco; dentro do limite recomendado' : li <= 1 ? 'risco muito baixo; dentro do limite recomendado' : li <= 2 ? 'risco baixo; acima do recomendado, estudar e melhorar' : li < 3 ? 'risco significativo; acima do recomendado, é preciso melhorar' : 'risco elevado; muito acima do recomendado, é preciso mudar',
+    porque: limite > 0 ? `A carga pesa ${br(L)} kg. Nestas condições, o recomendado é até ${br(limite)} kg (partindo de ${lc} kg). O índice é um dividido pelo outro.` : 'Uma das condições passa do limite do método, então nenhum peso é recomendado.',
     passos: ordem.map(x => ({ nome: x[0], visto: x[2], efeito: x[1] === 0 ? 'fora do limite' : `tira ${Math.round((1 - x[1]) * 100)}% do limite` })),
     seMudar: isFinite(li) ? ordem.slice(0, 3).map(x => ({ acao: x[3], de: br(li, 2), para: br(li * x[1], 2) })) : [],
-    avisos: [...(H > 60 ? ['A carga é pega a mais de 60 cm do corpo. Se não for eventual, a NR-17 (17.5.2.1) proíbe.'] : []), 'O cálculo usa o momento de pegar. Se soltar a carga for mais difícil, o risco pode ser maior.', 'O limite de 23 kg não muda por sexo ou idade neste teste.'],
+    avisos: [...(H > 60 ? ['A carga é pega a mais de 60 cm do corpo. Se não for eventual, a NR-17 (17.5.2.1) proíbe.'] : []), 'O cálculo usa o momento de pegar. Se soltar a carga for mais difícil, o risco pode ser maior.', ...((v.lc ?? '') === '' ? ['Sem dizer quem levanta, o cálculo parte de 23 kg (NIOSH original). A planilha usa 25 ou 20 kg conforme sexo e idade.'] : [])],
   };
 }
 
@@ -152,8 +159,8 @@ export const EXTRAS = {
     ref: 'Sonne, M.; Villalta, D. L.; Andrews, D. M. (2012). Development and evaluation of an office ergonomic checklist: ROSA – Rapid Office Strain Assessment. Applied Ergonomics, 43(1):98-108.',
     info: 'Três notas: cadeira; tela e telefone; mouse e teclado. Vale a maior, de 1 a 10. Até 4: risco baixo. 5 ou mais: é preciso agir.' },
   niosh: { nome: 'NIOSH', titulo: 'NIOSH: levantar peso', serve: 'Diz qual peso é recomendado nas condições da tarefa.', campos: NIOSH_CAMPOS, calcular: niosh, estruturas: 'Coluna lombar', rotuloEscore: 'Índice de levantamento ',
-    ref: 'Waters, T. R.; Putz-Anderson, V.; Garg, A.; Fine, L. J. (1993). Revised NIOSH equation for the design and evaluation of manual lifting tasks. Ergonomics, 36(7):749-776.',
-    info: 'Limite de peso recomendado = 23 kg × fatores de distância, altura, percurso, giro, frequência e pega. Índice de levantamento = peso ÷ limite. Até 1: aceitável. De 1 a 3: risco aumentado. Acima de 3: alto.' },
+    ref: 'Waters, T. R.; Putz-Anderson, V.; Garg, A.; Fine, L. J. (1993). Revised NIOSH equation for the design and evaluation of manual lifting tasks. Ergonomics, 36(7):749-776. Applications manual for the revised NIOSH lifting equation, 1994. ISO/TR 12295:2014. ISO 11228-1:2003.',
+    info: 'Limite de peso recomendado = constante × fatores de distância, altura, percurso, giro, frequência, pega, uma mão (0,6) e equipe (0,85 para duas pessoas; 0,5 para três). Constante: 25 kg homens e 20 kg mulheres de 18 a 45 anos; 20 e 15 kg fora dessa idade; 23 kg se não informado. Índice = peso ÷ limite. Até 0,85: nenhum risco. Até 1: muito baixo. Até 2: baixo. Até 3: significativo. 3 ou mais: elevado.' },
   strain: { nome: 'Moore & Garg (Strain Index)', titulo: 'Moore & Garg (Strain Index): mãos e punhos', serve: 'Mede o risco de lesão por força e repetição das mãos.', campos: JSI, calcular: strain, estruturas: 'Mãos e punhos', rotuloEscore: 'Índice ',
     ref: 'Moore, J. S.; Garg, A. (1995). The Strain Index: a proposed method to analyze jobs for risk of distal upper extremity disorders. American Industrial Hygiene Association Journal, 56(5):443-458.',
     info: 'Multiplica seis fatores: força, tempo de esforço, esforços por minuto, postura do punho, velocidade e horas por dia. Até 3: provavelmente seguro. De 3 a 7: risco aumentado. 7 ou mais: provavelmente perigoso.' },
