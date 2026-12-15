@@ -39,8 +39,9 @@ input.t,textarea{width:100%;min-height:48px;font:inherit;font-size:16px;padding:
 .bloco{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:4px 14px 14px;margin:10px 0}
 details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary{min-height:44px;display:list-item;padding:10px 0;font-weight:600;cursor:pointer}
 .ajuda{color:var(--sec);font-size:14px;margin:4px 0 0}
-.met{display:grid;grid-template-columns:84px 1fr;gap:0 12px;padding:14px 0;border-bottom:1px solid var(--borda)}.met:last-child{border:0;padding-bottom:0}
-.met b{font-size:17px;-webkit-hyphens:auto;hyphens:auto;overflow-wrap:anywhere}.met .n{font-size:24px;font-weight:700;line-height:1.1;color:var(--roxo)}.met p{margin:2px 0 0;font-size:15px}
+.pos{display:grid;gap:12px}.pos .im img{width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:var(--borda);display:block}.pos textarea{min-height:150px}.pos button{margin:8px 0 0}@media(min-width:640px){.pos{grid-template-columns:2fr 3fr}}
+.met{display:grid;grid-template-columns:108px 1fr;gap:0 12px;padding:14px 0;border-bottom:1px solid var(--borda)}.met:last-child{border:0;padding-bottom:0}
+.met b{font-size:16px;overflow-wrap:anywhere}.met .n{font-size:24px;font-weight:700;line-height:1.1;color:var(--roxo)}.met p{margin:2px 0 0;font-size:15px}
 .duas{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.niv{font-weight:700;margin:10px 0 0}
 .fotos .agImg{display:block;min-width:0;align-self:start}.fotos .agImg img{width:100%;height:auto;max-height:none;border-radius:12px;display:block}.agImg span,.agOk{display:flex;gap:10px;align-items:flex-start;padding:10px 0}.agImg input,.agOk input{width:24px;height:24px;flex:none;margin:0}
 .fotos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fotos figure{margin:0;min-width:0}.fotos .img{aspect-ratio:4/3;border-radius:12px;background:var(--borda);display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;overflow:hidden;padding:0}
@@ -139,6 +140,9 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
 <section id="fim" hidden>
  <h1>Resultados e plano de ação</h1>
  <div id="parBox" hidden><h2>Avaliação do posto</h2><div id="par"></div></div>
+ <div id="posBox" hidden><h2>Postura em cada foto</h2>
+ <p class="sec">Confira e corrija o texto. O que você escrever sai na AEP, na AET e no PDF, e não vai para a IA. Mudar o texto não muda a pontuação dos métodos.</p>
+ <div id="posLista"></div></div>
  <h2>Métodos</h2>
  <div class="bloco" id="metodos2"></div>
  <div id="pqBox" hidden><h2>Por que deu esse resultado</h2><div id="pq"></div></div>
@@ -391,6 +395,40 @@ function posturasFotos() {
   return fotos.flatMap(f => { const fx = !f.frente && f.estado === 'pronta' && fatosDaFoto(f); if (!fx) return [];
     return [{ n: ns.get(f), principal: f.id === ident, texto: [textoFoto.descrever(fx), textoFoto.naoMedido(fx), textoFoto.escores(fx, ['REBA']), !f.medidas ? 'Postura marcada por quem avaliou.' : f.medidas.obliqua ? 'Ângulos estimados em 3D, a conferir.' : ''].filter(Boolean).join(' '), min: f.reba?.min, max: f.reba?.max }]; });
 }
+// ---------- Postura em cada foto, editável nos resultados ----------
+// As linhas da AEP, na mesma ordem. "dono" guarda o texto corrigido (postura) e o do app quando foi corrigido (posturaDe).
+let posVideo = {}; const imgPos = new Map();
+function linhasPostura() {
+  if (!textoFoto) return [];
+  const atualOp = opAtual(), fp = fotoPrincipal(), ops = [...operacoes.map(o => ({ o, dono: o })), ...(atualOp ? [{ o: atualOp, dono: fp || posVideo }] : [])], varias = ops.length >= 2, l = [], ns = numeros();
+  const oblq = (id, q) => fotos.find(f => f.id === id)?.medidas?.obliqua ?? (id === ident ? quadros[q]?.m?.obliqua : undefined);
+  if (varias) ops.forEach(({ o, dono }, i) => { dono.em3d ??= oblq(o.analise, o.quadro); l.push({ n: i + 1, rotulo: 'Operação ' + (i + 1) + ': ' + o.nome, id: o.analise, quadro: o.quadro, dono, auto: textoFoto.textoDaLinha({ ...o, em3d: oblq(o.analise, o.quadro) ?? dono.em3d, operacao: true }) }); });
+  else if (comVideo() && atualOp) l.push({ n: 1, rotulo: 'Foto 1: momento do vídeo', id: ident, quadro: atualOp.quadro, dono: posVideo, auto: textoFoto.textoDaLinha({ ...atualOp, em3d: oblq(ident, atualOp.quadro) }) });
+  const e = escolhaAtual();
+  for (const f of fotos) if (!f.frente && f.estado === 'pronta' && !(varias && daOperacao(f))) { const fx = fatosDaFoto(f);
+    l.push({ n: ns.get(f), rotulo: 'Foto ' + ns.get(f), id: f.id, quadro: 0, foto: f, dono: f, gente: !!fx || !!f.temPessoa, auto: textoFoto.textoDaLinha({ fatos: fx, escolhidas: e.escolhidas, outras: f === fp ? e.outras : [], em3d: f.medidas?.obliqua, insistiu: f.insistiu, nao_medida: f.temPessoa }) }); }
+  return l;
+}
+const textoPostura = x => x.dono.postura || x.auto;
+function pintarPosturas() {
+  // Não redesenha embaixo de quem está escrevendo.
+  if (telaAtual !== 3 || $('posLista').contains(document.activeElement) && /^(TEXTAREA|INPUT)$/.test(document.activeElement.tagName)) return;
+  const l = linhasPostura(); $('posBox').hidden = !l.length;
+  $('posLista').replaceChildren(...l.map(x => {
+    const im = no('div', { className: 'im' }), url = x.foto?.url || fotos.find(f => f.id === x.id)?.url || imgPos.get(x.id + '/' + x.quadro), por = u => im.replaceChildren(no('img', { src: u, alt: x.rotulo }));
+    if (url) por(url); else if (x.id) pedir('/analises/' + x.id + '/quadros/' + x.quadro).then(r => r.blob()).then(b => { const u = URL.createObjectURL(b); imgPos.set(x.id + '/' + x.quadro, u); por(u); }).catch(() => im.replaceChildren('Imagem indisponível'));
+    const aviso = no('p', { className: 'ajuda' }), volta = no('button', { type: 'button', onclick: () => { delete x.dono.postura; delete x.dono.posturaDe; ta.value = x.auto; diz(); salvar(); } }, 'Voltar ao texto do app');
+    // O texto de uma operação e o de uma foto têm formatos diferentes: só compara o mesmo formato.
+    const op = de => de.startsWith('op|'), base = (x.foto ? '' : 'op|') + x.auto, mudou = de => !!de && op(de) === op(base) && de !== base;
+    const diz = () => { const d = x.dono; volta.hidden = !d.postura; aviso.hidden = !d.postura; aviso.textContent = mudou(d.posturaDe) ? 'Texto seu. As medidas ou respostas mudaram depois que você escreveu: confira se ainda vale.' : 'Texto seu.'; };
+    const ta = no('textarea', { maxLength: 2000, value: textoPostura(x), 'aria-label': 'Descrição da postura, ' + x.rotulo, oninput: () => { const t = ta.value.trim(); if (t && t !== x.auto) { x.dono.postura = t; x.dono.posturaDe = base; } else { delete x.dono.postura; delete x.dono.posturaDe; } diz(); },
+      onblur: () => { if (!ta.value.trim()) { ta.value = x.auto; diz(); } } });
+    diz();
+    const leg = x.foto && no('label', {}, 'Descrição da atividade', no('input', { className: 't', maxLength: 150, value: x.foto.legenda, oninput: e => { const f = x.foto; f.legenda = e.target.value; f.mexida = !!e.target.value.trim(); const t = $('foto' + f.n)?.querySelector('input.t'); if (t) t.value = f.legenda; } }));
+    return no('div', { className: 'bloco pos' }, im, no('div', {}, no('p', { className: 'niv' }, x.rotulo), ...(leg ? [leg] : []), no('label', {}, 'Descrição da postura', ta), aviso, volta));
+  }));
+  for (const t of $('posLista').querySelectorAll('textarea')) t.style.height = Math.max(150, t.scrollHeight + 4) + 'px';
+}
 async function avaliarFoto(f) {
   if (f.frente || f.estado !== 'pronta') return;
   let aval = '', aviso = '';
@@ -439,7 +477,7 @@ async function soFala(arq) {
   } catch (e) { $('falaTxt').textContent = e.message; }
   finally { envio = null; b.value = ''; b.disabled = false; if (id) fetch('/analises/' + id, { method: 'DELETE', headers: cab }).catch(() => {}); }
 }
-function limpar() { for (const q of quadros) if (q.img) URL.revokeObjectURL(q.img.src); quadros = []; atual = 0; deFoto = false; if (ident && !fotos.some(f => f.id === ident)) fetch('/analises/' + ident, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); ident = null; }
+function limpar() { for (const q of quadros) if (q.img) URL.revokeObjectURL(q.img.src); quadros = []; atual = 0; deFoto = false; posVideo = {}; if (ident && !fotos.some(f => f.id === ident)) fetch('/analises/' + ident, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); ident = null; }
 function voltar() { limpar(); momento = null; liberar(medidos.length > 0 || operacoes.length > 0 || fotos.some(f => f.estado === 'pronta')); $('trab').hidden = true; $('escolha').hidden = $('dicas').hidden = false; tela(1); }
 
 function mostrar() {
@@ -536,7 +574,7 @@ function tela(n) {
   telaAtual = n; $('imgs').hidden = !quadros.length; $('semImg').hidden = !!quadros.length; if (n === 2) sugerir();
   $('inicio').hidden = n !== 1; $('res').hidden = n !== 2; $('fim').hidden = n !== 3;
   document.querySelectorAll('nav button').forEach(b => +b.dataset.ir === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); montarFerr(); }
+  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); montarFerr(); pintarPosturas(); }
   if (n === 2 && quadros[atual]?.p) mostrar(); $('semImg').hidden ||= fotos.length > 0;
 }
 function falha(t) { $('falha').textContent = t; $('falha').hidden = !t; }
@@ -700,11 +738,11 @@ function parecer() {
 }
 const CORES_SIT = { nao: '#C62828', indicio: '#A84300', falta: '#5B5670', sim: '#2E7D32', na: '#5B5670' };
 function pintarParecer() {
+  pintarPosturas();
   if (!mais) return; $('parBox').hidden = !metodos; if (!metodos) return; const r = parecer();
   const passo = q => { const l = r.fazer.filter(x => x.quando === q); return l.length ? [no('p', { className: 'niv' }, q), no('ul', {}, ...l.map(x => no('li', {}, x.oque, no('span', { className: 'ajuda' }, ' (' + x.porque + ')'))))] : []; };
   $('par').replaceChildren(no('div', { className: 'bloco' }, ...r.conclusao.map((t, i) => no('p', i ? {} : { className: 'niv' }, t)), no('p', { className: 'ajuda' }, r.aviso)),
     no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'O que fazer'), ...['Primeiro', 'Depois', 'Para concluir'].flatMap(passo)),
-    ...(r.posturas.length ? [no('h2', {}, 'Postura em cada foto'), ...r.posturas.map(x => no('div', { className: 'bloco' }, no('p', { className: 'niv' }, x.rotulo), no('p', {}, x.valor)))] : []),
     no('h2', {}, 'NR-17, item por item'), ...r.nr17.map(l => { const s = no('b', {}, l.situacao); s.style.color = CORES_SIT[l.sit]; return no('details', { className: 'bloco' }, no('summary', {}, l.item + ' ' + l.titulo + ': ', s), ...l.achados.map(t => no('p', {}, t)), ...(l.acao ? [no('p', {}, no('b', {}, 'O que fazer: '), l.acao)] : [])); }));
 }
 function pintarPorque() {
@@ -1020,7 +1058,7 @@ function salvar() {
   const temAlgo = ident || medidos.length || fotos.some(f => f.id) || val.id_mexeu || Object.entries(val).some(([k, v]) => !k.startsWith('id_') && v !== '');
   try {
     if (!temAlgo) return localStorage.removeItem(CHAVE);
-    localStorage.setItem(CHAVE, JSON.stringify({ quando: Date.now(), val, fatos, fatores, extras, momento, atual, lado: $('lado').value, ident: quadros.length ? ident : null, cortado, fotos: fotos.filter(f => f.estado === 'pronta').map(f => ({ id: f.id, legenda: f.legenda, medidas: f.medidas || null, m3d: f.m3d, insistiu: f.insistiu, mexida: f.mexida, itens: f.itens, vistos: f.vistos, manual: f.manual, op: f.op, chave: f.chave, temPessoa: f.temPessoa, pessoas: f.pessoas, visto: f.visto, ...(f.frente ? { frente: true, pose: f.pose } : {}) })), pulos, historico, rots, ignorados, medidos, daImagem, vistoOk, operacoes, tela: telaAtual }));
+    localStorage.setItem(CHAVE, JSON.stringify({ quando: Date.now(), val, fatos, fatores, extras, momento, atual, lado: $('lado').value, ident: quadros.length ? ident : null, cortado, fotos: fotos.filter(f => f.estado === 'pronta').map(f => ({ id: f.id, legenda: f.legenda, medidas: f.medidas || null, m3d: f.m3d, insistiu: f.insistiu, mexida: f.mexida, itens: f.itens, vistos: f.vistos, manual: f.manual, postura: f.postura, posturaDe: f.posturaDe, op: f.op, chave: f.chave, temPessoa: f.temPessoa, pessoas: f.pessoas, visto: f.visto, ...(f.frente ? { frente: true, pose: f.pose } : {}) })), pulos, historico, rots, ignorados, medidos, daImagem, vistoOk, operacoes, posVideo, tela: telaAtual }));
   } catch {}
 }
 function agendarSalvar() { clearTimeout(relSalvar); relSalvar = setTimeout(salvar, 400); }
@@ -1043,11 +1081,11 @@ async function continuar(d) {
   if (cadastro) montarIdent(); montarFormularios(); pintarVisto();
   if (d.ident) try {
     const s = await (await pedir('/analises/' + d.ident)).json();
-    if (s.resultado) { ident = d.ident; carregarQuadros(s.resultado); $('lado').value = d.lado || 'auto'; momento = d.momento; atual = Math.min(d.atual || 0, quadros.length - 1); }
+    if (s.resultado) { ident = d.ident; carregarQuadros(s.resultado); $('lado').value = d.lado || 'auto'; momento = d.momento; posVideo = d.posVideo || {}; atual = Math.min(d.atual || 0, quadros.length - 1); }
   } catch {}
   let perdidas = 0;
   for (const x of d.fotos || []) try {
-    const f = { n: ++numFoto, arq: null, id: x.id, estado: 'pronta', legenda: x.legenda, url: URL.createObjectURL(await (await pedir('/analises/' + x.id + '/quadros/0')).blob()), corpo: !!x.medidas, medidas: x.medidas || null, m3d: x.m3d || null, insistiu: !!x.insistiu, mexida: x.mexida ?? !!x.legenda, itens: x.itens, vistos: x.vistos || [], manual: x.manual, op: x.op, chave: x.chave, temPessoa: x.temPessoa, pessoas: x.pessoas, visto: x.visto || {}, frente: !!x.frente, pose: x.pose }; fotos.push(f); pintarFoto(f); await avaliarFoto(f); if (f.frente) $('frTxt').textContent = 'Foto de frente em uso.';
+    const f = { n: ++numFoto, arq: null, id: x.id, estado: 'pronta', legenda: x.legenda, url: URL.createObjectURL(await (await pedir('/analises/' + x.id + '/quadros/0')).blob()), corpo: !!x.medidas, medidas: x.medidas || null, m3d: x.m3d || null, insistiu: !!x.insistiu, mexida: x.mexida ?? !!x.legenda, itens: x.itens, vistos: x.vistos || [], manual: x.manual, postura: x.postura, posturaDe: x.posturaDe, op: x.op, chave: x.chave, temPessoa: x.temPessoa, pessoas: x.pessoas, visto: x.visto || {}, frente: !!x.frente, pose: x.pose }; fotos.push(f); pintarFoto(f); await avaliarFoto(f); if (f.frente) $('frTxt').textContent = 'Foto de frente em uso.';
   } catch { perdidas++; }
   if (perdidas) $('fotosTxt').textContent = perdidas === 1 ? 'Uma foto não está mais neste aparelho. Adicione de novo.' : perdidas + ' fotos não estão mais neste aparelho. Adicione de novo.';
   // Avaliação salva na versão antiga: a foto escolhida no início ficava fora da lista, e às vezes repetida nela.
@@ -1218,7 +1256,7 @@ function pintarOps() {
 async function guardarOperacao() {
   $('opTxt').textContent = '';
   if (!opAtual()) { $('opTxt').textContent = 'Ainda não há foto ou vídeo medido nesta operação.'; return; }
-  await calcularJa(); operacoes.push(opAtual(true)); for (const f of fotos) f.op = true;
+  await calcularJa(); const dono = fotoPrincipal() || posVideo; operacoes.push({ ...await opAtual(true), postura: dono.postura, em3d: quadros[momento ?? atual]?.m?.obliqua }); posVideo = {}; for (const f of fotos) f.op = true;
   // A imagem fica no servidor (ou no aparelho) para entrar nos documentos: só solta a referência.
   ident = null; $('opNome').value = '';
   fatos = {}; metodos = null; momento = null; pulos = []; historico = []; rots = {}; ignorados = []; medidos = []; sugestoes = []; daImagem = {}; vistoOk = false;
@@ -1241,7 +1279,7 @@ async function gerarAEP(doc = 'AEP') {
     // As fotos (já com o rosto borrado) vão só para o documento, nunca para a IA.
     for (const f of fotos) await avaliarFoto(f); // refaz com as respostas atuais
     const fp = fotoPrincipal(), varias = ops.length >= 2;
-    const corpo = { fatos, documento: doc, analise: q && !fp ? ident : null, quadro: q && !fp ? momento ?? atual : null, fotos: fotos.filter(f => !(varias && daOperacao(f))).map(f => ({ principal: f === fp, id: f.id, legenda: f.legenda, avaliacao: f.aval || '', fatos: f.frente ? null : fatosDaFoto(f), em3d: !!f.medidas?.obliqua, insistiu: !!f.insistiu, frente: !!f.frente, nao_medida: !!f.temPessoa && !fatosDaFoto(f), automatica: !f.mexida })), operacoes: ops.map(({ resumo, ...o }) => o), escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: atualOp ? nioshAtual() : null, ...(atualOp ? escolhaAtual() : {}),
+    const corpo = { fatos, documento: doc, analise: q && !fp ? ident : null, quadro: q && !fp ? momento ?? atual : null, fotos: fotos.filter(f => !(varias && daOperacao(f))).map(f => ({ postura: f.postura || '', principal: f === fp, id: f.id, legenda: f.legenda, avaliacao: f.aval || '', fatos: f.frente ? null : fatosDaFoto(f), em3d: !!f.medidas?.obliqua, insistiu: !!f.insistiu, frente: !!f.frente, nao_medida: !!f.temPessoa && !fatosDaFoto(f), automatica: !f.mexida })), postura: posVideo.postura || '', operacoes: ops.map(({ resumo, posturaDe, em3d, ...o }) => ({ ...o, postura: (o.postura ?? (o.analise === ident ? (fp || posVideo).postura : '')) || '' })), escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: atualOp ? nioshAtual() : null, ...(atualOp ? escolhaAtual() : {}),
       identificacao: { empresa: val.id_empresa || '', setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '', avaliador: val.id_avaliador || '', tipo: area().nome },
       contexto: !chave ? {} : { ...(!atualOp ? { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '' } : mais ? dadosIA(q) : { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q) }),
         ...(ops.length >= 2 ? { operacoes: ops.map((o, i) => ({ n: i + 1, nome: o.nome, respostas: o.fatos, metodos: o.resumo })) } : {}) } };
@@ -1277,7 +1315,7 @@ async function baixarPdf() {
       identificacao: [...IDENT.map(([k, r]) => ({ rotulo: r, valor: val['id_' + k] || '' })), { rotulo: 'Tipo de trabalho', valor: area().nome }],
       ...dadosPosto(q),
       explicacao: explicacaoPdf(),
-      avaliacao: mais ? parecer() : null, posturas: posturasFotos().map(x => ({ rotulo: 'Foto ' + x.n, valor: x.texto })),
+      avaliacao: mais ? parecer() : null, posturas: linhasPostura().filter(x => x.gente !== false || x.dono.postura).map(x => ({ rotulo: x.rotulo.slice(0, 200), valor: textoPostura(x).slice(0, 2000) })),
       escuta: ESCUTA.map(([k, r]) => ({ rotulo: r, valor: val['e_' + k] || (k === 'aet' ? 'Ainda não decidido' : '') })),
       fatores: listaFatores().filter(g => g.fator?.trim()).slice(0, 60).map(g => ({ fator: g.fator, origem: g.origem.slice(0, 600), severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao, responsavel: g.resp, prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' })),
       limitacoes: [...(vistos().length ? [vistos().length + ' respostas de postura foram estimadas pela imagem, ' + (vistoOk ? 'e conferidas por quem avaliou: ' : 'SEM conferência: ') + vistos().map(c => c.rotulo.replace('?', '')).join(', ') + '.'] : []), ...(q || fotos.length ? [] : ['As imagens não estavam mais disponíveis quando este relatório foi gerado.']), ...[...$('alertas').children].map(x => x.textContent), ...(comVideo() ? ['O vídeo foi analisado por amostras, e só um momento alimenta os métodos.'] : fotoPrincipal() ? ['Os métodos e as respostas se referem à foto ' + numeros().get(fotoPrincipal()) + ', a de maior risco. A postura de cada foto está na lista das fotos.'] : []), 'O pescoço não desconta a postura neutra.', 'Escores em faixa indicam respostas faltando.'],
@@ -1327,6 +1365,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 29.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 30.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

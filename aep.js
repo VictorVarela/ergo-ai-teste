@@ -282,6 +282,17 @@ export function aplicarFotos(a0, linhas, escolha = {}) {
 }
 // Cada operação (nome, fatos, niosh_il, foto) vira uma linha da análise, com a foto e as ferramentas dela.
 // Amplitudes e itens físicos ficam com o pior caso entre as operações, dizendo de qual operação veio.
+// Texto da postura corrigido por quem avaliou, na ordem das linhas (vazio = fica o do app). Entra depois da IA, porque pode ter nome de pessoa.
+export function trocarPosturas(a, textos) {
+  if (!a.analise?.length) return a;
+  return { ...a, analise: a.analise.map((x, i) => (String(textos[i] || '').trim() ? { ...x, exigencias: { texto: String(textos[i]).trim(), obs: '', sugerido: false } } : x)) };
+}
+// O texto do app para uma linha, igual ao do documento. Para a tela de resultados.
+export function textoDaLinha({ fatos, escolhidas, outras = [], em3d, insistiu, nao_medida, operacao }) {
+  if (!fatos) return nao_medida ? NAO_MEDIDA : SEM_PESSOA;
+  let nomes = escolhidas ?? null; if (!operacao && !nomes?.some(n => ['RULA', 'REBA'].includes(n))) nomes = ['REBA'];
+  return [descrever(fatos), !operacao && naoMedido(fatos), escores(fatos, nomes), ...outras.filter(f => !f.resultado.startsWith('Incompleto')).map(f => `${f.texto}: ${f.resultado}`), em3d && EM_3D, insistiu && !operacao && INSISTIU].filter(Boolean).join(' ');
+}
 export function aplicarOperacoes(a0, ops) {
   const a = { ...a0 }, amp = {}, fis = {}, posturas = Object.fromEntries(POSTURAS.map(p => [p, ''])), ferramentas = [], analise = [];
   ops.forEach((o, i) => {
@@ -290,7 +301,7 @@ export function aplicarOperacoes(a0, ops) {
     for (const [k, v] of Object.entries(s.fisicos)) fis[k] = pior(fis[k], marca(v), LISTAS[LISTA_FIS[k]]);
     for (const [p, v] of Object.entries(s.posturas)) posturas[p] = posturas[p] || v;
     ferramentas.push(...s.ferramentas.map(f => ({ ...f, texto: `${f.texto} – Op. ${n}` })));
-    const exig = [descrever(o.fatos), escores(o.fatos, o.escolhidas ?? null), ...s.ferramentas.filter(f => !['RULA', 'REBA'].includes(f.texto)).map(f => `${f.texto}: ${f.resultado}`), o.em3d && EM_3D].filter(Boolean).join(' ');
+    const exig = [descrever(o.fatos), escores(o.fatos, o.escolhidas ?? null), ...s.ferramentas.filter(f => !['RULA', 'REBA'].includes(f.texto) && !f.resultado.startsWith('Incompleto')).map(f => `${f.texto}: ${f.resultado}`), o.em3d && EM_3D].filter(Boolean).join(' ');
     analise.push({ descricao: { texto: String(o.nome || '').trim() || `Operação ${n}`, obs: '', sugerido: false }, exigencias: { texto: exig, obs: '', sugerido: true },
       exposicao: { texto: 'A confirmar', obs: '', sugerido: true }, ref: String(n), foto: o.foto ?? null });
   });

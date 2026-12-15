@@ -2,7 +2,7 @@
 // Nenhuma imagem ou resposta sai do aparelho.
 import { CADASTRO, CAMPOS } from './dados.js';
 import { gerar } from './pdf.js';
-import { aepInicial, aetInicial, aplicarFotos, linhaDoMomento, aplicarOperacoes, escrever } from './aep.js';
+import { aepInicial, aetInicial, aplicarFotos, linhaDoMomento, trocarPosturas, aplicarOperacoes, escrever } from './aep.js';
 import { docx, xlsx } from './arquivos.js';
 import { calcular, extrair, proxima } from './regras.js';
 import { Aviso, analisar, comPontos } from './visao.js';
@@ -40,6 +40,7 @@ async function relatorio(id, pedido) {
 }
 // AEP ou AET no modelo da ergonomista, em Excel e Word. A IA (se houver chave) é chamada daqui; a escuta fica só no documento.
 class FotoSumiu extends Error {}
+const varias0 = p => (p.operacoes || []).length >= 2;
 const b64 = b => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
 export async function aep(p, chave = '', { fetch: f = globalThis.fetch, hoje = new Date().toLocaleDateString('pt-BR') } = {}) {
   const doc = p.documento === 'AET' ? 'AET' : 'AEP', ident = p.identificacao || {};
@@ -52,22 +53,23 @@ export async function aep(p, chave = '', { fetch: f = globalThis.fetch, hoje = n
   };
   const em3d = async (id, n) => { const q = id && (await obter(id))?.resultado?.quadros[n]; return !!(q?.medidas3d && q.medidas.auto.obliqua); };
   // Cada foto do posto vira uma linha da análise, com o que se viu daquela postura. Sem legenda, vale a primeira frase do que a pessoa faz.
-  const varias = (p.operacoes || []).length >= 2, linhas = [], feita = String(ident.atividade || '').trim().split('\n')[0].split('. ')[0].slice(0, 150).replace(/\.+$/, '');
+  const varias = varias0(p), linhas = [], corrigidas = varias0(p) ? p.operacoes.map(o => o.postura) : [], feita = String(ident.atividade || '').trim().split('\n')[0].split('. ')[0].slice(0, 150).replace(/\.+$/, '');
   // Duas ou mais operações: cada uma vira uma linha da análise, com a foto e as ferramentas dela.
   if (varias) {
     const ops = []; for (const [i, o] of p.operacoes.entries()) ops.push({ nome: o.nome, fatos: o.fatos || {}, niosh_il: o.niosh_il ?? null, escolhidas: o.escolhidas ?? null, outras: o.outras || [], em3d: await em3d(o.analise, o.quadro), foto: await momento(o.analise, o.quadro, `Op. ${i + 1} – ${String(o.nome || '').trim() || 'Operação ' + (i + 1)} (com os pontos do corpo)`) });
     a = aplicarOperacoes(a, ops);
   } else {
     const i = await momento(p.analise, p.quadro, 'Momento avaliado pelo app (com os pontos do corpo)');
-    if (i != null) a = linhaDoMomento(a, { descricao: feita, fatos: p.fatos || {}, em3d: await em3d(p.analise, p.quadro), insistiu: (await obter(p.analise)).resultado.quadros[p.quadro].insistiu, foto: i }, p);
+    if (i != null) a = linhaDoMomento(a, { descricao: feita, fatos: p.fatos || {}, em3d: await em3d(p.analise, p.quadro), insistiu: (await obter(p.analise)).resultado.quadros[p.quadro].insistiu, foto: i }, p), corrigidas.push(p.postura);
   }
   for (const f of p.fotos || []) { const y = f.id && await obter(f.id); if (!y?.resultado) throw new FotoSumiu(); const q = y.resultado.quadros[0]; await foto(f.fatos ? await comPontos(y.jpegs[0], q) : y.jpegs[0], q, [String(f.legenda || '').trim() || 'Foto do posto', String(f.avaliacao || '').trim().slice(0, 400)].filter(Boolean).join(' – '));
-    if (!f.frente) linhas.push({ descricao: String(f.legenda || '').trim() || feita, escrita: !!String(f.legenda || '').trim() && !f.automatica, nao_medida: f.nao_medida, fatos: f.fatos ?? null, em3d: f.em3d, insistiu: f.insistiu, principal: !!f.principal && !varias, foto: imagens.length - 1 }); }
+    if (!f.frente) corrigidas.push(f.postura), linhas.push({ descricao: String(f.legenda || '').trim() || feita, escrita: !!String(f.legenda || '').trim() && !f.automatica, nao_medida: f.nao_medida, fatos: f.fatos ?? null, em3d: f.em3d, insistiu: f.insistiu, principal: !!f.principal && !varias, foto: imagens.length - 1 }); }
   let contexto = p.contexto || {};
   if (linhas.length) a = aplicarFotos(a, linhas, p);
   if (a.analise?.length && !varias) { a.linhas_de_fotos = a.analise.length; contexto = { ...contexto, fotos: a.analise.map(x => ({ n: x.ref, exigencias: x.exigencias.texto })) }; }
   if (chave.trim()) { try { a = await escrever(a, contexto, chave, { doc, fetch: f }); } catch (e) { aviso = 'sem os textos da IA: ' + e.message; } }
   const nome = doc + ' ' + ([...(ident.posto || ident.setor || 'posto')].filter(ch => /[\p{L}\p{N} _-]/u.test(ch)).join('').slice(0, 60).trim());
+  a = trocarPosturas(a, corrigidas);
   if (!a.atividade_real && String(ident.atividade || '').trim()) a.atividade_real = String(ident.atividade).trim(); // sem a IA, vale o que quem avaliou escreveu
   a.fotos = legendas;
   return { nome, xlsx: b64(xlsx(a, imagens)), docx: b64(docx(a, imagens)), aviso };
