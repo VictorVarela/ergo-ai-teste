@@ -2,7 +2,7 @@
 // Nenhuma imagem ou resposta sai do aparelho.
 import { CADASTRO, CAMPOS } from './dados.js';
 import { gerar } from './pdf.js';
-import { aepInicial, aetInicial, aplicarFotos, linhaDoMomento, trocarPosturas, aplicarOperacoes, escrever } from './aep.js';
+import { aepInicial, aetInicial, aplicarFotos, linhaDoMomento, trocarPosturas, aplicarOperacoes, escrever, juntar } from './aep.js';
 import { docx, xlsx } from './arquivos.js';
 import { calcular, extrair, proxima } from './regras.js';
 import { Aviso, analisar, comPontos } from './visao.js';
@@ -67,11 +67,16 @@ export async function aep(p, chave = '', { fetch: f = globalThis.fetch, hoje = n
   let contexto = p.contexto || {};
   if (linhas.length) a = aplicarFotos(a, linhas, p);
   if (a.analise?.length && !varias) { a.linhas_de_fotos = a.analise.length; contexto = { ...contexto, fotos: a.analise.map(x => ({ n: x.ref, exigencias: x.exigencias.texto })) }; }
-  if (chave.trim()) { try { a = await escrever(a, contexto, chave, { doc, fetch: f }); } catch (e) { aviso = 'sem os textos da IA: ' + e.message; } }
+  if (p.ia) a = { ...juntar(a, p.ia), ia: p.ia };
+  else if (chave.trim() && !p.aval) { try { a = await escrever(a, contexto, chave, { doc, fetch: f }); } catch (e) { aviso = 'sem os textos da IA: ' + e.message; } }
   const nome = doc + ' ' + ([...(ident.posto || ident.setor || 'posto')].filter(ch => /[\p{L}\p{N} _-]/u.test(ch)).join('').slice(0, 60).trim());
   a = trocarPosturas(a, corrigidas);
   if (!a.atividade_real && String(ident.atividade || '').trim()) a.atividade_real = String(ident.atividade).trim(); // sem a IA, vale o que quem avaliou escreveu
   a.fotos = legendas;
+  const { ia = null, ...aval } = a; a = aval;
+  if (p.previa) return { aval: a, ia, aviso };
+  if (p.aval) a = { ...p.aval, doc, fotos: legendas }; // o documento já revisado na tela
+  if (p.capturas?.length) a.capturas = p.capturas.map((x, i) => { imagens.push({ jpeg: Uint8Array.from(atob(x.jpeg), ch => ch.charCodeAt(0)), w: x.w, h: x.h }); return [imagens.length - 1, 'Captura ' + (i + 1)]; });
   return { nome, xlsx: b64(xlsx(a, imagens)), docx: b64(docx(a, imagens)), aviso };
 }
 export async function fetch(url, o = {}) {

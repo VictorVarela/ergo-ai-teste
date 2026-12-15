@@ -178,15 +178,17 @@ function refs(texto) {
 }
 const txt = x => (x && typeof x === 'object' ? x.texto || '' : String(x ?? ''));
 export function planoDeAcao(a) {
+  if (a.plano) return a.plano;
   const ident = Object.fromEntries(a.identificacao || []), ops = Object.fromEntries((a.analise || []).map(x => [String(x.ref), x]));
   const risco = ['Alto', 'Moderado', 'Baixo'].find(r => txt(a.classificacao).toLowerCase().includes(r.toLowerCase())) || '';
   return (a.recomendacoes || []).map((r, i) => {
     const ns = refs(r.ref).filter(n => String(n) in ops), op = campo => ns.map(n => `Op. ${n} – ${txt(ops[n][campo])}`).join('; '), s = !!r.sugerido;
     let obs = r.ref ? 'Ref. AET: ' + r.ref : ''; if (r.tipo) obs += (obs ? ' – ' : '') + r.tipo;
+    const campo = k => (r[k] && typeof r[k] === 'object' ? { texto: r[k].texto || '', sugerido: !!r[k].sugerido } : { texto: r[k] || '', sugerido: s });
     return { Ref: String(i + 1), Setor: txt(ident['Setor:']), 'Posto de Trabalho/Função ou Cargo': txt(ident['Posto de Trabalho/GHE:']),
       'Descrição da Operação': { texto: op('descricao'), sugerido: s }, 'Exigências Importantes': { texto: op('exigencias'), sugerido: s },
-      'Recomendação da Melhoria': { texto: r.recomendacao || '', sugerido: s }, 'Justificativa da Melhoria': { texto: r.justificativa || '', sugerido: s },
-      'Classificação do Risco Final': { texto: risco, sugerido: !!risco }, Observações: { texto: obs, sugerido: s } };
+      'Recomendação da Melhoria': campo('recomendacao'), 'Justificativa da Melhoria': campo('justificativa'),
+      'Classificação do Risco Final': r.risco ? { texto: r.risco, sugerido: false } : { texto: risco, sugerido: !!risco }, ...(r.prazo ? { 'Data Final': r.prazo } : {}), ...(r.responsavel ? { 'Responsável': r.responsavel } : {}), Observações: { texto: obs, sugerido: s } };
   });
 }
 
@@ -310,68 +312,78 @@ export function aplicarOperacoes(a0, ops) {
 
 // ---------- Blocos neutros (os mesmos do Python), usados pelo Excel e pelo Word ----------
 export const c = x => (x && typeof x === 'object' ? { texto: x.texto || '', obs: x.obs || '', sugerido: !!x.sugerido } : { texto: x == null ? '' : String(x), obs: '', sugerido: false });
-const lista = (itens, valores, num = r => r) => itens.map(([r, nome]) => [num(r), c(valores?.[r]), nome]);
-const pares = v => (v || []).map(([r, x]) => [r, c(x)]);
-const suj = (x, campo) => ({ ...c(x[campo]), sugerido: !!x.sugerido });
+const lista = (itens, a, g, num = r => r) => itens.map(([r, nome]) => [num(r), ch(c(a[g]?.[r]), g + '|' + r), nome]);
+// Cada campo leva a chave (k) com que a tela o edita. Não é enumerável: os blocos continuam iguais aos do Python.
+const ch = (campo, k) => Object.defineProperty(campo, 'k', { value: k });
+const ck = (a, k) => ch(c(a[k]), k);
+const pares = (a, g) => (a[g] || []).map(([r, x]) => [r, ch(c(x), g + '|' + r)]);
+const linhas3 = (a, g) => (a[g] || []).map(l => l.map((x, i) => (i ? ch(c(x), `${g}|${c(l[0]).texto}|${i}`) : c(x))));
+// Campo de uma linha sugerida. Depois de editado, ele tem marca própria.
+const suj = (x, campo) => ({ ...c(x[campo]), sugerido: x[campo] && typeof x[campo] === 'object' ? !!x[campo].sugerido : !!x.sugerido });
+const comId = (g, id, cs) => cs.map(([campo, v]) => ch(v, `${g}|${id}|${campo}`));
+const linhaDaAnalise = (a, x, i) => [foto(a, i, x), ...comId('analise', x.id ?? 'n' + (i + 1), [['descricao', c(x.descricao)], ['exigencias', c(x.exigencias)], ['exposicao', c(x.exposicao)], ['ref', c(x.ref)]])];
+const linhaPosturas = a => [...POSTURAS.map(p => ch(c(a.posturas?.[p]), 'posturas|' + p)), ck(a, 'posturas_obs')];
+const capturas = a => (a.capturas?.length ? [['fotos', a.capturas]] : [['nota', 'Inserir a captura da ferramenta.']]);
 const notas = a => (a.notas_ia?.length ? [['titulo', 'Notas da IA para a ergonomista (apagar antes de entregar)'], ['pares', a.notas_ia.map((t, i) => [String(i + 1), { texto: t, obs: '', sugerido: true }])]] : []);
 // Fotos: a foto i vai na linha i da análise (a ordem segue a das operações; ela confere). As que sobram vão para o registro.
 // Com várias operações, cada linha da análise diz a sua foto.
 const foto = (a, i, x = {}) => { const k = 'foto' in x ? x.foto : i; return k != null && k < (a.fotos || []).length ? { ...c(''), foto: k } : c(''); };
 const registro = (a, usadas) => { const r = (a.fotos || []).map((t, i) => [i, `Foto ${i + 1} – ${t}`]).filter(([i]) => !usadas.has(i)); return r.length ? [['titulo', 'Registro Fotográfico'], ['fotos', r]] : []; };
-const ferr = x => [c(x), c(x.ref), suj(x, 'estruturas'), suj(x, 'resultado'), suj(x, 'risco')];
+const ferr = x => comId('ferramentas', x.id ?? c(x).texto, [['texto', { ...c(x), sugerido: !!x.sugerido && !x.texto_ok }], ['ref', c(x.ref)], ['estruturas', suj(x, 'estruturas')], ['resultado', suj(x, 'resultado')], ['risco', suj(x, 'risco')]]);
+const rec = (x, i, comFoto) => comId('recomendacoes', x.id ?? 'i' + i, [['recomendacao', suj(x, 'recomendacao')], ['justificativa', suj(x, 'justificativa')], ...(comFoto ? [['foto', c(x.foto)]] : []), ['ref', c(x.ref)]]);
 
 export function blocos(a) {
   if (a.doc === 'AET') return blocosAet(a);
-  const pos = a.posturas || {}, mob = a.mobiliario || {};
+  const mob = a.mobiliario || {};
   const b = [['capa', 'Avaliação Ergonômica Preliminar - AEP'],
-    ['titulo', '1-Identificação'], ['pares', pares(a.identificacao)], ['titulo', '2-Dados Populacionais Predominantes'], ['pares', pares(a.populacao)],
-    ['titulo', 'Turnos'], ['texto', c(a.turnos)], ['titulo', '3-Descrição Tarefa (RH)'], ['texto', c(a.tarefa_rh)], ['titulo', '4-Descrição da Atividade Real'], ['texto', c(a.atividade_real)],
-    ['titulo', '5-Dados Organizacionais'], ['tabela', ['Item', 'Sim/Não', 'Descrição'], (a.organizacao || []).map(l => l.map(c)), [null, 'L_SIMNAO', null]],
-    ['titulo', '6-Aspectos Ambientais (Conforto)'], ['pares', pares(a.ambiente)],
-    ['titulo', '7-Análise da Atividade'], ['tabela', ['Foto', 'Descrição da Atividade', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map((x, i) => [foto(a, i, x), c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
+    ['titulo', '1-Identificação'], ['pares', pares(a, 'identificacao')], ['titulo', '2-Dados Populacionais Predominantes'], ['pares', pares(a, 'populacao')],
+    ['titulo', 'Turnos'], ['texto', ck(a, 'turnos')], ['titulo', '3-Descrição Tarefa (RH)'], ['texto', ck(a, 'tarefa_rh')], ['titulo', '4-Descrição da Atividade Real'], ['texto', ck(a, 'atividade_real')],
+    ['titulo', '5-Dados Organizacionais'], ['tabela', ['Item', 'Sim/Não', 'Descrição'], linhas3(a, 'organizacao'), [null, 'L_SIMNAO', null]],
+    ['titulo', '6-Aspectos Ambientais (Conforto)'], ['pares', pares(a, 'ambiente')],
+    ['titulo', '7-Análise da Atividade'], ['tabela', ['Foto', 'Descrição da Atividade', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map((x, i) => linhaDaAnalise(a, x, i)), null],
     ...registro(a, new Set((a.analise || []).map((x, i) => foto(a, i, x).foto))),
-    ['titulo', 'Dados Biomecânicos'], ['tabela', [...POSTURAS, 'Obs'], [[...POSTURAS.map(p => c(pos[p])), c(a.posturas_obs)]], null],
-    ['titulo', '8-Amplitudes Articulares Importantes'], ['lista', 'Articulação / Movimento', lista(AMPLITUDES, a.amplitudes)],
+    ['titulo', 'Dados Biomecânicos'], ['tabela', [...POSTURAS, 'Obs'], [linhaPosturas(a)], null],
+    ['titulo', '8-Amplitudes Articulares Importantes'], ['lista', 'Articulação / Movimento', lista(AMPLITUDES, a, 'amplitudes')],
     ['nota', 'Faixas conforme a referência técnica da ergonomista (Ideal/Aceitável/Atenção/Alto Risco por articulação). Extensão cervical e lombar não têm tolerância de ângulo.'],
     ['titulo', '9-Ferramentas Aplicadas'], ['tabela', ['Ferramenta', 'Referência', 'Estruturas Corporais', 'Resultados', 'Risco'], (a.ferramentas || []).map(ferr), null],
-    ['titulo', '10-Captura da(s) Ferramenta(s)'], ['nota', 'Inserir a captura da ferramenta.']];
+    ['titulo', '10-Captura da(s) Ferramenta(s)'], ...capturas(a)];
   for (const [t, itens, k] of [['11-ASPECTOS FÍSICOS', FISICOS, 'fisicos'], ['12-ASPECTOS COGNITIVOS', COGNITIVOS, 'cognitivos'], ['13-ASPECTOS ORGANIZACIONAIS', ORGANIZACIONAIS, 'organizacionais'], ['14-ASPECTOS PSICOSSOCIAIS', PSICOSSOCIAIS, 'psicossociais']])
-    b.push(['titulo', t], ['lista', 'Item Avaliado', lista(itens, a[k])]);
+    b.push(['titulo', t], ['lista', 'Item Avaliado', lista(itens, a, k)]);
   b.push(['titulo', '15-MOBILIÁRIO E POSTO DE TRABALHO ADMINISTRATIVO (ABNT NBR 13966 – Mesas e NBR 13962 – Cadeiras)'],
-    ['tabela', ['Item', 'Requisito conforme ABNT', 'Atende?', 'Observação'], [...MESA, ...CADEIRA].map(r => [c(r), c(mob[r]?.texto), c(mob[r]?.atende), c(mob[r]?.obs)]), [null, null, 'L_MOBIL_ATENDE', null]],
-    ['titulo', '17-Risco Final Psicossocial'], ['texto', c(a.psicossocial_final)], ['titulo', '18-Classificação Geral do Posto de Trabalho'], ['texto', c(a.classificacao)],
-    ['titulo', '19-Conclusão'], ['texto', c(a.conclusao)],
-    ['tabela', ['Recomendação', 'Justificativa', 'Referência'], (a.recomendacoes || []).map(x => [suj(x, 'recomendacao'), suj(x, 'justificativa'), c(x.ref)]), null]);
+    ['tabela', ['Item', 'Requisito conforme ABNT', 'Atende?', 'Observação'], [...MESA, ...CADEIRA].map(r => [c(r), ...comId('mobiliario', r, ['texto', 'atende', 'obs'].map(x => [x, c(mob[r]?.[x])]))]), [null, null, 'L_MOBIL_ATENDE', null]],
+    ['titulo', '17-Risco Final Psicossocial'], ['texto', ck(a, 'psicossocial_final')], ['titulo', '18-Classificação Geral do Posto de Trabalho'], ['texto', ck(a, 'classificacao')],
+    ['titulo', '19-Conclusão'], ['texto', ck(a, 'conclusao')],
+    ['tabela', ['Recomendação', 'Justificativa', 'Referência'], (a.recomendacoes || []).map((x, i) => rec(x, i)), null]);
   return [...b, ...notas(a)];
 }
 
 export function blocosAet(a) {
-  const pos = a.posturas || {}, mob = a.mobiliario || {}, cab = ['Item', 'Requisito conforme ABNT', 'Atende?', 'Observação'];
-  const linhaMob = r => [c(numeroAet(r)), c(mob[r]?.texto), c(mob[r]?.atende), c(mob[r]?.obs)];
+  const mob = a.mobiliario || {}, cab = ['Item', 'Requisito conforme ABNT', 'Atende?', 'Observação'];
+  const linhaMob = r => [c(numeroAet(r)), ...comId('mobiliario', r, ['texto', 'atende', 'obs'].map(x => [x, c(mob[r]?.[x])]))];
   const b = [['capa', 'Análise Ergonômica do Trabalho – AET'],
-    ['titulo', '1-Identificação'], ['pares', pares(a.identificacao)], ['titulo', '2-Dados Populacionais Predominantes'], ['pares', pares(a.populacao)],
-    ['titulo', '3-Turnos'], ['texto', c(a.turnos)], ['titulo', '4-Infraestrutura'], ['texto', c(a.infraestrutura)], ['titulo', '5-Equipamentos e Mobiliários'], ['texto', c(a.equipamentos)],
-    ['titulo', '6-Descrição Tarefa (RH)'], ['texto', c(a.tarefa_rh)], ['titulo', '7-Descrição Real da Atividade'], ['texto', c(a.atividade_real)],
-    ['titulo', '8-Dados Organizacionais/Demandas'], ['tabela', ['Item', 'Sim/Não', 'Descrição'], (a.organizacao || []).map(l => l.map(c)), [null, 'L_SIMNAO', null]],
-    ['titulo', '9-Entrevista com os funcionários'], ['texto', c(a.entrevista)],
-    ['titulo', '10-Dados Ambientais - Conforto'], ['tabela', ['Agente', 'Conformidade / Resultado', 'Observação'], (a.ambientais || []).map(l => l.map(c)), null],
+    ['titulo', '1-Identificação'], ['pares', pares(a, 'identificacao')], ['titulo', '2-Dados Populacionais Predominantes'], ['pares', pares(a, 'populacao')],
+    ['titulo', '3-Turnos'], ['texto', ck(a, 'turnos')], ['titulo', '4-Infraestrutura'], ['texto', ck(a, 'infraestrutura')], ['titulo', '5-Equipamentos e Mobiliários'], ['texto', ck(a, 'equipamentos')],
+    ['titulo', '6-Descrição Tarefa (RH)'], ['texto', ck(a, 'tarefa_rh')], ['titulo', '7-Descrição Real da Atividade'], ['texto', ck(a, 'atividade_real')],
+    ['titulo', '8-Dados Organizacionais/Demandas'], ['tabela', ['Item', 'Sim/Não', 'Descrição'], linhas3(a, 'organizacao'), [null, 'L_SIMNAO', null]],
+    ['titulo', '9-Entrevista com os funcionários'], ['texto', ck(a, 'entrevista')],
+    ['titulo', '10-Dados Ambientais - Conforto'], ['tabela', ['Agente', 'Conformidade / Resultado', 'Observação'], linhas3(a, 'ambientais'), null],
     ['nota', 'A imagem não mede ruído, luz, temperatura, umidade nem velocidade do ar: valores medidos em campo.'],
-    ['titulo', '11-Processo de Trabalho, Produção e Metas'], ['pares', pares(a.processo)],
-    ['titulo', '12-Análise da Atividade'], ['tabela', ['Foto', 'Descrição da Operação', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map((x, i) => [foto(a, i, x), c(x.descricao), c(x.exigencias), c(x.exposicao), c(x.ref)]), null],
+    ['titulo', '11-Processo de Trabalho, Produção e Metas'], ['pares', pares(a, 'processo')],
+    ['titulo', '12-Análise da Atividade'], ['tabela', ['Foto', 'Descrição da Operação', 'Exigências Importantes', 'Exposição', 'Referência'], (a.analise || []).map((x, i) => linhaDaAnalise(a, x, i)), null],
     ...registro(a, new Set((a.analise || []).map((x, i) => foto(a, i, x).foto))),
-    ['titulo', '13-Dados Biomecânicos'], ['tabela', [...POSTURAS, 'Observação'], [[...POSTURAS.map(p => c(pos[p])), c(a.posturas_obs)]], null],
-    ['titulo', '14-Amplitudes Articulares Importantes'], ['lista', 'Articulação / Movimento', lista(AMPLITUDES, a.amplitudes, numeroAet)],
+    ['titulo', '13-Dados Biomecânicos'], ['tabela', [...POSTURAS, 'Observação'], [linhaPosturas(a)], null],
+    ['titulo', '14-Amplitudes Articulares Importantes'], ['lista', 'Articulação / Movimento', lista(AMPLITUDES, a, 'amplitudes', numeroAet)],
     ['titulo', '15-Ferramentas Aplicadas'], ['tabela', ['Ferramenta', 'Referência', 'Estruturas Corporais', 'Resultados', 'Risco'], (a.ferramentas || []).map(ferr), null],
-    ['titulo', '16-Captura da(s) Ferramenta(s)'], ['nota', 'Inserir a captura da ferramenta.']];
+    ['titulo', '16-Captura da(s) Ferramenta(s)'], ...capturas(a)];
   for (const [t, itens, k] of [['17-Aspectos Físicos', FISICOS, 'fisicos'], ['18-Aspectos Cognitivos', COGNITIVOS, 'cognitivos'], ['19-Aspectos Organizacionais', ORGANIZACIONAIS, 'organizacionais'], ['20-Aspectos Psicossociais', PSICOSSOCIAIS, 'psicossociais']])
-    b.push(['titulo', t], ['lista', 'Item Avaliado', lista(itens, a[k], numeroAet)]);
+    b.push(['titulo', t], ['lista', 'Item Avaliado', lista(itens, a, k, numeroAet)]);
   const nomes = (a.ferramentas || []).map(x => c(x).texto);
   b.push(['titulo', '21-Mobiliário e Posto de Trabalho Administrativo (Referência: ABNT NBR 13966 – Mesas e ABNT NBR 13962 – Cadeiras)'], ['tabela', cab, MESA.map(linhaMob), [null, null, 'L_MOBIL_ATENDE', null]],
     ['titulo', '22-Cadeira (NBR 13962)'], ['tabela', cab, CADEIRA.map(linhaMob), [null, null, 'L_MOBIL_ATENDE', null]],
-    ['titulo', '23-Riscos Psicossociais'], ['texto', c(a.riscos_psicossociais)], ['titulo', '24-Classificação Geral do Posto de Trabalho'], ['texto', c(a.classificacao)],
-    ['titulo', '25-Conclusão'], ['texto', c(a.conclusao)],
-    ['tabela', ['Recomendação', 'Justificativa', 'Foto', 'Referência'], (a.recomendacoes || []).map(x => [suj(x, 'recomendacao'), suj(x, 'justificativa'), c(''), c(x.ref)]), null],
-    ['titulo', '26-Referências Técnicas e Normativas'], ['texto', { texto: referencias(nomes, Object.keys(mob).length > 0).join('\n'), obs: '', sugerido: true }]);
+    ['titulo', '23-Riscos Psicossociais'], ['texto', ck(a, 'riscos_psicossociais')], ['titulo', '24-Classificação Geral do Posto de Trabalho'], ['texto', ck(a, 'classificacao')],
+    ['titulo', '25-Conclusão'], ['texto', ck(a, 'conclusao')],
+    ['tabela', ['Recomendação', 'Justificativa', 'Foto', 'Referência'], (a.recomendacoes || []).map((x, i) => rec(x, i, true)), null],
+    ['titulo', '26-Referências Técnicas e Normativas'], ['texto', ch(a.referencias ? c(a.referencias) : { texto: referencias(nomes, Object.keys(mob).length > 0).join('\n'), obs: '', sugerido: true }, 'referencias')]);
   return [...b, ...notas(a)];
 }
 
@@ -454,5 +466,68 @@ export async function escrever(aval, contexto, chave, { doc = 'AEP', fetch = glo
   const r = await chamar({ chave: k, sistema: base, conteudo: 'Dados (JSON):\n' + dados, esquema: ESQUEMA_AEP, fetch, tempo });
   aoAvancar(`O revisor está conferindo a ${doc}…`);
   const f = await chamar({ chave: k, sistema: base + REVISAO, conteudo: 'Dados (JSON):\n' + dados + '\n\nRascunho (JSON):\n' + JSON.stringify(r.dados), esquema: ESQUEMA_REVISOR, fetch, tempo });
-  return juntar(aval, f.dados);
+  return { ...juntar(aval, f.dados), ia: f.dados };
+}
+
+// ---------- Revisão do documento: tudo o que sai no Excel e no Word pode ser editado na tela ----------
+// Estas chaves valem só para um documento (AEP ou AET); as outras, como Unidade ou Turnos, valem para os dois.
+export const soDoDocumento = k => /^(conclusao|classificacao|psicossocial_final|riscos_psicossociais|referencias|notas_ia|plano\||recomendacoes\|i\d+\|)/.test(k);
+const PARES = ['identificacao', 'populacao', 'ambiente', 'processo'], TRIOS = ['organizacao', 'ambientais'], ITENS_LISTA = ['amplitudes', 'fisicos', 'cognitivos', 'organizacionais', 'psicossociais'], COM_LINHA = ['analise', 'ferramentas', 'recomendacoes'];
+const partir = k => { const i = k.indexOf('|'); if (i < 0) return [k]; const r = k.slice(i + 1), j = r.lastIndexOf('|'); return [k.slice(0, i), r, j < 0 ? r : r.slice(0, j), j < 0 ? '' : r.slice(j + 1)]; };
+// a0: o documento como o app e a IA deixaram. ids: quem é cada linha da análise (a foto), para a edição seguir a foto certa.
+// riscos: linhas de "Riscos e ações". ed: { chave: texto }. O que a pessoa escreveu vence e sai sem amarelo.
+export function finalizar(a0, { ids = [], riscos = [], ed = {}, limpar = false } = {}) {
+  const a = JSON.parse(JSON.stringify(a0)), plano = {}, fora = new Set(), novas = new Set();
+  a.analise = (a.analise || []).map((x, i) => ({ ...x, id: a.analise.length === ids.length ? ids[i] : 'n' + (i + 1) }));
+  a.ferramentas = (a.ferramentas || []).map(x => ({ ...x, id: x.texto }));
+  a.recomendacoes = (a.recomendacoes || []).map((x, i) => ({ ...x, id: 'i' + i }));
+  const daIA = a.recomendacoes.length > 0;
+  // Com os textos da IA, o risco em que ninguém mexeu não entra: a IA já recomendou sobre ele.
+  for (const r of riscos) if (String(r.acao || '').trim() && (!daIA || r.mexido)) a.recomendacoes.push({ id: 'r:' + r.id, recomendacao: { texto: r.acao, sugerido: !r.acao_dela }, justificativa: { texto: [r.fator, r.origem && '(' + r.origem + ')'].filter(Boolean).join(' '), sugerido: !r.extra }, ref: '', tipo: '', risco: r.nivel || '', responsavel: r.responsavel || '', prazo: r.prazo || '', sugerido: true });
+  for (const [k, v0] of Object.entries(ed)) {
+    const [g, resto, nome, campo] = partir(k), v = String(v0 ?? '');
+    if (resto === undefined) { a[g] = { texto: v, obs: '', sugerido: false }; continue; }
+    if (g === 'notas_ia') { delete a.notas_ia; continue; }
+    if (g === 'plano') { (plano[nome] ||= {})[campo] = v; continue; }
+    if (PARES.includes(g)) { const l = (a[g] || []).find(x => x[0] === resto); if (l) l[1] = v; continue; }
+    if (TRIOS.includes(g)) { const l = (a[g] || []).find(x => x[0] === nome); if (l) l[+campo] = v; continue; }
+    if (g === 'posturas') { (a.posturas ||= {})[resto] = v; continue; }
+    if (g === 'mobiliario') { ((a.mobiliario ||= {})[nome] ||= {})[campo] = v; continue; }
+    if (ITENS_LISTA.includes(g)) { const x = (a[g] ||= {})[nome] ||= { texto: '', obs: '' }; x[campo] = v; x.sugerido = false; continue; }
+    if (!COM_LINHA.includes(g)) continue;
+    let x = a[g].find(y => y.id === nome);
+    if (!x && nome.startsWith('+') && g !== 'analise') { x = { id: nome, sugerido: false, ...(g === 'ferramentas' ? { texto: '' } : {}) }; a[g].push(x); novas.add(x); }
+    if (!x) continue;
+    if (campo === 'apagar') fora.add(x);
+    else if (campo === 'texto') { x.texto = v; x.texto_ok = true; } else if (campo === 'ref') x.ref = v;
+    else if (campo !== 'novo') x[campo] = { texto: v, obs: '', sugerido: false };
+  }
+  const vazia = x => ['texto', 'estruturas', 'resultado', 'recomendacao', 'justificativa'].every(q => !c(typeof x[q] === 'object' ? x[q] : String(x[q] || '')).texto.trim());
+  for (const g of ['ferramentas', 'recomendacoes']) a[g] = a[g].filter(x => !fora.has(x) && !(limpar && novas.has(x) && vazia(x)));
+  for (const [k, x] of Object.entries(a.mobiliario || {})) if (!Object.values(x).some(Boolean)) delete a.mobiliario[k];
+  if (a.doc === 'AET') a.plano = planoDeAcao({ ...a, plano: null }).map((ln, i) => { const id = a.recomendacoes[i].id; return { ...ln, ...(plano[id] || {}), id }; });
+  return a;
+}
+// As seções do documento, na ordem e com os nomes do Excel, com os campos que a tela edita.
+export function secoes(a) {
+  const l = []; let s = null;
+  const campo = (rot, x, nomeLista, k = x.k, v = x) => ({ k, rot, texto: v.texto, sugerido: v.sugerido, opcoes: k.startsWith('posturas|') ? LISTAS.L_SIMNAO : nomeLista ? LISTAS[nomeLista] : null });
+  for (const [tipo, ...r] of blocos(a)) {
+    if (tipo === 'titulo') { l.push(s = { titulo: r[0], itens: [], notas: [], ia: r[0].startsWith('Notas da IA') }); continue; }
+    if (!s) continue;
+    if (tipo === 'nota') s.notas.push(r[0]);
+    else if (tipo === 'texto') s.itens.push({ campos: [campo('Texto', r[0])] });
+    else if (tipo === 'pares') for (const [rot, x] of r[0]) if (x.k) s.itens.push({ campos: [campo(rot, x)] }); else s.notas.push(rot + '. ' + x.texto);
+    if (tipo === 'lista') for (const [rot, x, nome] of r[1]) s.itens.push({ titulo: rot, campos: [campo('Situação', x, nome, x.k + '|texto'), campo('Observação', x, null, x.k + '|obs', { texto: x.obs, sugerido: x.sugerido && !!x.obs })] });
+    if (tipo === 'tabela') {
+      const [nomes, linhas, cols] = r;
+      if (nomes[0] === 'Ferramenta') s.nova = 'ferramentas'; if (nomes[0] === 'Recomendação') s.nova = 'recomendacoes';
+      for (const ln of linhas) {
+        const [g, , id] = partir(ln.find(x => x.k).k);
+        s.itens.push({ titulo: ln[0].k ? '' : ln[0].texto, ...(COM_LINHA.includes(g) ? { grupo: g, id } : {}), campos: ln.map((x, i) => x.k && campo(nomes[i], x, cols?.[i])).filter(Boolean) });
+      }
+    }
+  }
+  if (a.doc === 'AET') l.push({ titulo: 'Plano de Ação', notas: ['Uma linha por recomendação da Conclusão.'], itens: planoDeAcao(a).map((ln, i) => ({ titulo: 'Linha ' + (i + 1), campos: PLANO.map(n => campo(n, c(ln[n]), null, `plano|${ln.id ?? 'i' + i}|${n}`)) })) });
+  return l;
 }
