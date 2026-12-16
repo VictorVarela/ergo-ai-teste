@@ -120,6 +120,64 @@ function kimPp(v) {
   };
 }
 
+// ---------- KIM MHO: operações manuais repetitivas (dedos, mãos e braços) ----------
+// Não estava na planilha. Formulário da BAuA de 2019, conferido em duas cópias independentes (pontos idênticos); faixas conferidas na DGUV FBHL-021.
+const MHO_SEG = ['Até 15 s por minuto', '16 a 30 s por minuto', '31 a 60 s por minuto'], MHO_MOV = ['Menos de 5 vezes por minuto', '5 a 15 vezes por minuto', '16 a 30 vezes por minuto', '31 a 60 vezes por minuto', '61 a 90 vezes por minuto'];
+const MHO_FORCA = [ // [nível, exemplos, pontos ao segurar, pontos ao mover]
+  ['Força muito baixa ou baixa (até 15% da força máxima)', 'acionar botão, deslocar, ordenar, guiar material, inserir peças pequenas', [1.5, 3, 5.5], [0.5, 1, 2.5, 5, 7]],
+  ['Força moderada (até 30% da força máxima)', 'pegar ou juntar peças pequenas com a mão ou com ferramentas pequenas', [2.5, 4.5, 9], [0.5, 2, 4, 7.5, 11]],
+  ['Força alta (até 50% da força máxima)', 'girar, enrolar, embalar, agarrar, segurar ou juntar peças, pressionar, cortar, usar ferramenta motorizada pequena', [3.5, 7, 14], [1, 3, 6, 12, 18]],
+  ['Força muito alta (até 80% da força máxima)', 'cortar com muita força, usar grampeador pequeno, mover ou segurar peças ou ferramentas', [5.5, 11, 22], [1.5, 5, 10, 19, 100]],
+  ['Pico de força (mais de 80% da força máxima)', 'apertar ou soltar parafusos, separar, pressionar', [35, 100, 100], [8, 30, 100, 100, 100]],
+  ['Golpe forte com a base do polegar, a palma ou o punho', 'bater para encaixar', null, [8, 30, 100, 100, 100]],
+];
+const pontos = n => String(n).replace('.', ','), NAO_OCORRE = ['', 'Não ocorre'];
+const mhoMao = (s, nome) => MHO_FORCA.flatMap(([nivel, ex, seg, mov], i) => [[seg, 'seg', 'segurar', MHO_SEG], [mov, 'mov', 'mover', MHO_MOV]].filter(x => x[0]).map(([pts, id, verbo, faixas], j) => ({
+  id: `${id}_${s}${i}`, opcional: true, rotulo: `${nivel}: ${verbo} – ${nome}`, opcoes: [NAO_OCORRE, ...faixas.map((t, k) => [String(k), `${t.replace(/( vezes)? por minuto/, '/min')} [${pontos(pts[k])}]`])],
+  // A tela põe segurar e mover lado a lado, sob o nível da força.
+  curto: verbo[0].toUpperCase() + verbo.slice(1), par: { titulo: nivel, ajuda: 'Ex.: ' + ex + '.' },
+  ...(i || j ? {} : { secao: 'Força dos dedos e da mão, em um minuto típico – mão ' + nome, recolhida: s === 'e', nota: 'Marque só o que ocorre. Segurar só conta quando o braço fica parado por 4 segundos ou mais.' }) })));
+const KIM_MHO = [
+  { id: 'horas', rotulo: 'Duração total desta operação no dia de trabalho (horas)', ajuda: 'Some os ciclos do dia. Sem preparação, limpeza e outras tarefas. Até 1 hora vale 1 ponto.' },
+  ...mhoMao('d', 'direita'), ...mhoMao('e', 'esquerda'),
+  { ...sel('pega', 'Transmissão da força e condições de pega', ['Ótima: objeto fácil de pegar (ex.: em forma de barra, com sulcos); cabos, botões e ferramentas com bom desenho [0]', 'Restrita: exige mais força para segurar; sem pega moldada [2]', 'Muito dificultada: objeto quase impossível de pegar (escorregadio, mole, com arestas cortantes); sem pega ou com pega inadequada [4]']), secao: 'Outros indicadores' },
+  sel('mao', 'Posição e movimento da mão e do braço', ['Boa: articulações na faixa média (relaxada), desvios raros; sem postura estática contínua do braço; apoio da mão e do braço quando preciso [0]', 'Restrita: articulações às vezes no limite do movimento, ou postura estática prolongada do braço ocasional [1]', 'Desfavorável: articulações no limite do movimento com frequência, ou postura estática prolongada do braço frequente [2]', 'Ruim: articulações sempre no limite do movimento, ou postura estática prolongada do braço constante [3]'], { ajuda: 'Considere as posições típicas. Desvios raros podem ser ignorados.' }),
+  sel('cond', 'Condições de trabalho desfavoráveis', ['Boas: detalhes visíveis, sem ofuscamento, bom clima [0]', 'Restritas: às vezes difícil ver detalhes (ofuscamento ou peças muito pequenas); corrente de ar, frio, umidade ou ruído que atrapalha a concentração [1]', 'Desfavoráveis: essas dificuldades são frequentes [2]']),
+  sel('postura', 'Postura e movimento do corpo', ['Alterna sentado, em pé e andando; tronco quase sem flexão, sem rotação nem flexão lateral; cabeça sem extensão nem flexão acentuada; sem alcance acima do ombro ou longe do corpo [0]', 'Predomina sentado ou em pé, anda às vezes; tronco com leve flexão; rotação, flexão lateral, desvio da cabeça ou alcance acima do ombro ou longe do corpo ocasionais [2]', 'Só em pé ou só sentado, sem andar; flexão clara do tronco, ou rotação, flexão lateral, desvio da cabeça ou alcance acima do ombro ou longe do corpo frequentes; liberdade de movimento restrita [4]',
+    'Flexão acentuada do tronco, frequente ou prolongada; ajoelhado, agachado ou deitado; rotação, flexão lateral, desvio da cabeça ou alcance acima do ombro ou longe do corpo constantes; postura fixa, com lupa ou microscópio [6]'], { ajuda: 'Use a postura típica. Longe do corpo: mais de 17 cm entre o peito e o meio da mão.' }),
+  sel('org', 'Organização do trabalho e distribuição no tempo', ['Boa: a carga física varia com frequência por causa de outras atividades; sem sequência apertada de cargas altas [0]', 'Restrita: a carga física varia pouco; às vezes há sequência apertada de cargas altas [2]', 'Desfavorável: quase sem variação; sequência apertada de cargas altas frequente, com picos [4]']),
+];
+const NIVEL_MHO = [
+  [20, 1, 'carga baixa; sobrecarga física improvável'], [50, 2, 'carga um pouco aumentada; sobrecarga física possível para pessoas com menos resistência; para esse grupo, o redesenho do posto pode ajudar'],
+  [100, 3, 'carga bastante aumentada; sobrecarga física possível também para pessoas com resistência normal; avaliar o redesenho do posto'], [Infinity, 4, 'carga alta; sobrecarga física provável; é necessário redesenhar o posto'],
+];
+const FAIXAS_MHO = 'Nível 1: menos de 20. Nível 2: de 20 a menos de 50. Nível 3: de 50 a menos de 100. Nível 4: 100 ou mais.';
+function kimMho(v, fatos = {}) {
+  const maos = [['d', 'direita'], ['e', 'esquerda']].map(([s, nome]) => {
+    const itens = MHO_FORCA.flatMap(([nivel, , seg, mov], i) => [[seg, 'seg', 'segurar', MHO_SEG], [mov, 'mov', 'mover', MHO_MOV]].filter(x => x[0] && (v[`${x[1]}_${s}${i}`] ?? '') !== '').map(([pts, id, verbo, fx]) => { const k = +v[`${id}_${s}${i}`]; return { i, pts: pts[k], txt: nivel.split(' (')[0].toLowerCase() + ', ' + verbo + ' ' + fx[k].toLowerCase() }; }));
+    return { nome, itens, soma: itens.reduce((t, x) => t + x.pts, 0) };
+  });
+  const faltam = faltando(KIM_MHO, v); if (!maos.some(m => m.itens.length)) faltam.splice(Math.min(faltam.length, num(v.horas) == null ? 1 : 0), 0, 'Força dos dedos e da mão (pelo menos uma linha)');
+  const h = num(v.horas); if (h === 0) faltam.unshift('Duração total desta operação no dia de trabalho'); if (faltam.length) return { faltam };
+  const mao = maos[1].soma > maos[0].soma ? maos[1] : maos[0], outra = maos.find(m => m !== mao), pf = mao.soma, pg = [0, 2, 4][+v.pega], pm = +v.mao, pc = +v.cond, pp = [0, 2, 4, 6][+v.postura], po = [0, 2, 4][+v.org], pt = Math.min(10, Math.max(1, h));
+  const soma = pf + pg + pm + pc + pp + po, arred = x => Math.round(x * 10) / 10, t = arred(soma * pt), [, n, leitura] = NIVEL_MHO.find(([lim]) => t < lim), p1 = x => pontos(arred(x));
+  const muda = [[pg, 'Melhorar a pega: cabos, formas e superfícies que pedem menos força.'], [pm, 'Manter as articulações da mão e do braço na faixa média e dar apoio ao braço.'], [pc, 'Melhorar a iluminação, o clima e o ruído.'], [pp, 'Aproximar e ajustar a altura da tarefa e permitir alternar a postura.'], [po, 'Alternar com outras atividades e evitar sequências apertadas.']].filter(x => x[0]).sort((a, b) => b[0] - a[0]).map(([p, a]) => ({ p, acao: a, t: arred((soma - p) * pt) }));
+  const acoes = [[pf, 'Reduzir a força, a frequência ou o tempo segurando.'], ...muda.map(x => [x.p, x.acao])].sort((a, b) => b[0] - a[0]).slice(0, 2).map(x => x[1]);
+  const visto = id => { const c = KIM_MHO.find(x => x.id === id); return c.opcoes[+v[id] + 1][1]; }, avisos = ['As fronteiras entre as faixas não são rígidas: dependem da técnica de trabalho e das condições.', 'Esta é a versão de 2019, com faixas em 20, 50 e 100 pontos. O KIM de cargas e o de empurrar e puxar, aqui, usam a versão anterior (10, 25 e 50): não compare as pontuações.'];
+  if (mao.itens.some(x => x.i >= 4)) avisos.push('Há pico de força ou golpe com a mão: o método recomenda avaliar também as forças do corpo inteiro (KIM-BF), que o app não tem.');
+  if (pp === 6) avisos.push('Com esta postura, o método recomenda avaliar também as posturas forçadas (KIM-ABP), que o app não tem.');
+  if (fatos.carga >= 3) avisos.push('A operação tem carga de 3 kg ou mais: avalie também com o KIM de movimentação de cargas ou o de empurrar e puxar.');
+  if (h > 10) avisos.push('A tabela vai até 10 horas: foi usado o valor de 10 horas.');
+  return {
+    valor: t, escore: pontos(t), prob: [1, 2, 3, 3][n - 1], acao: n === 1 ? '' : acoes.join(' '), leitura: 'nível do risco ' + n + ': ' + leitura,
+    porque: `Força da mão ${mao.nome} (${p1(pf)}) + pega (${pg}) + posição da mão e do braço (${pm}) + condições de trabalho (${pc}) + postura (${pp}) + organização do trabalho (${po}) = ${p1(soma)}, vezes o tempo (${p1(pt)}) = ${pontos(t)}. ${FAIXAS_MHO}`,
+    passos: [{ nome: 'Força dos dedos e da mão', visto: 'mão ' + mao.nome + ': ' + mao.itens.map(x => x.txt).join('; ') + (outra.itens.length ? '. Mão ' + outra.nome + ': ' + p1(outra.soma) + ' pontos (vale a maior)' : ''), efeito: p1(pf) + ' pontos' },
+      ...[['Transmissão da força e condições de pega', 'pega', pg], ['Posição e movimento da mão e do braço', 'mao', pm], ['Condições de trabalho desfavoráveis', 'cond', pc], ['Postura e movimento do corpo', 'postura', pp], ['Organização do trabalho e distribuição no tempo', 'org', po]].map(([nome, id, p]) => ({ nome, visto: visto(id), efeito: p + ' pontos' })),
+      { nome: 'Pontuação do tempo', visto: p1(h) + ' h no dia de trabalho', efeito: 'multiplica por ' + p1(pt) }],
+    seMudar: muda.slice(0, 3).map(x => ({ acao: x.acao, de: pontos(t), para: pontos(x.t) })), avisos,
+  };
+}
+
 // ---------- Liberty Mutual (Snook & Ciriello): forças aceitáveis para empurrar e puxar ----------
 const LM_DIST = [[2, [6, 12, 60, 120, 300, 1800, 28800]], [7.5, [15, 22, 60, 120, 300, 1800, 28800]], [15, [25, 35, 60, 120, 300, 1800, 28800]], [30, [60, 120, 300, 1800, 28800]], [45, [60, 120, 300, 1800, 28800]], [60, [120, 300, 1800, 28800]]];
 const LM_FREQ = [[6, '6 s'], [12, '12 s'], [15, '15 s'], [22, '22 s'], [25, '25 s'], [35, '35 s'], [60, '1 min'], [120, '2 min'], [300, '5 min'], [1800, '30 min'], [28800, '8 h']];
@@ -225,6 +283,9 @@ export const NOVAS = {
   kim_pp: { nome: 'KIM – Empurrar e Puxar', titulo: 'KIM: empurrar e puxar', serve: 'Avaliação das operações de empurrar e puxar baseada em indicadores-chave.', estruturas: 'Corpo inteiro', campos: KIM_PP, calcular: misto(kimPp), rotuloEscore: 'Pontuação total do risco ',
     ref: 'BAuA e LASI (2001). Avaliação das operações de empurrar e puxar baseada em indicadores-chave (KIM). Bundesanstalt für Arbeitsschutz und Arbeitsmedizin; Länderausschuss für Arbeitsschutz und Sicherheitstechnik.',
     info: '(Pontuação do equipamento de transporte + velocidade do movimento + postura + condições de trabalho) × pontuação do tempo; para mulheres, × 1,3. ' + FAIXAS_KIM + ' Combinações sem número na tabela devem ser evitadas.' },
+  kim_mho: { nome: 'KIM MHO – Operações Manuais', titulo: 'KIM MHO: operações manuais repetitivas', serve: 'Avalia trabalho repetitivo e força dos dedos, das mãos e dos braços, com peças de até cerca de 3 kg. Ex.: montar, costurar, separar, cortar, passar no caixa.', estruturas: 'Membros superiores (dedos, mãos e braços)', campos: KIM_MHO, calcular: kimMho, rotuloEscore: 'Pontuação total do risco ',
+    ref: 'BAuA (2019). Key Indicator Method for assessing and designing physical workloads during Manual Handling Operations (KIM-MHO). Bundesanstalt für Arbeitsschutz und Arbeitsmedizin.',
+    info: '(Força + pega + posição da mão e do braço + condições de trabalho + postura + organização do trabalho) × pontuação do tempo. Na força, marque só o que ocorre em um minuto típico. O app soma cada mão e vale a maior: se já souber qual é a mais exigida, preencha só essa. Acima de 90 movimentos por minuto a tabela não cobre. ' + FAIXAS_MHO },
   liberty: { nome: 'Liberty Mutual (Snook & Ciriello)', titulo: 'Liberty Mutual Tables (Snook & Ciriello): puxar e empurrar', serve: 'Tabelas psicofísicas: compara a dinamometria com a força máxima, percentil 90%.', estruturas: 'Membros superiores e coluna', campos: LIBERTY, calcular: misto(liberty),
     ref: 'ISO 11228-2:2007 Ergonomics – Manual handling – Pushing and pulling. Liberty Mutual Insurance, Manual materials handling guidelines. Ciriello, V. M.; Snook, S. H.; Hughes, G. (1993). Further studies of psychophysically determined maximum acceptable weights and forces. Human Factors.',
     info: 'Com o sexo, a altura da pega, a distância e a frequência, a tabela dá a força inicial e a de manutenção máximas aceitáveis (percentil 90). A distância usa a coluna igual ou maior; a frequência, o intervalo igual ou menor; a altura, a mais próxima.' },

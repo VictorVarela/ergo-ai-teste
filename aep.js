@@ -194,6 +194,7 @@ const REF_FERRAMENTAS = {
   'Strain Index': 'Moore, J. S.; Garg, A. (1995). The Strain Index. American Industrial Hygiene Association Journal, 56(5):443-458.',
   'Suzanne Rodgers': 'Rodgers, S. H. (1992). A functional job evaluation technique. Occupational Medicine: State of the Art Reviews, 7(4):679-711.',
   'KIM': 'BAuA; LASI (2001). Key Indicator Method (KIM) para movimentação manual de cargas e para empurrar e puxar. Bundesanstalt für Arbeitsschutz und Arbeitsmedizin.',
+  'KIM MHO': 'BAuA (2019). Key Indicator Method for Manual Handling Operations (KIM-MHO). Bundesanstalt für Arbeitsschutz und Arbeitsmedizin.',
   'Liberty Mutual': 'Snook, S. H.; Ciriello, V. M. (1991). The design of manual handling tasks: revised tables of maximum acceptable weights and forces. Ergonomics, 34(9):1197-1213. ISO 11228-2:2007.',
   'OCRA': 'Colombini, D.; Occhipinti, E. et al. Método OCRA para análise e a prevenção do risco por movimentos repetitivos. São Paulo: LTr, 2008; atualização do Checklist OCRA, EPM, 2013.',
   'ERGOS': 'ENSIDESA (1989). La valoración de la Carga Mental según el método ERGOS. Empresa Nacional de Siderurgia.',
@@ -202,7 +203,7 @@ const REF_FERRAMENTAS = {
 export function numeroAet(rotulo) { const m = rotulo.match(/^(\d+)\./); return m ? (NUM_AET[m[1]] || m[1]) + rotulo.slice(m[1].length) : rotulo; }
 export function referencias(nomes, comMobiliario = false) {
   const r = ['NR-17 – Ergonomia (Portaria MTP nº 4.218/2022 e atualizações) e Manual de Aplicação da NR-17.', 'NR-01 – Disposições Gerais e Gerenciamento de Riscos Ocupacionais (GRO/PGR).'];
-  for (const [n, t] of Object.entries(REF_FERRAMENTAS)) if (nomes.some(x => (x || '').toLowerCase().includes(n.toLowerCase()))) r.push(t);
+  for (const [n, t] of Object.entries(REF_FERRAMENTAS)) if (nomes.some(x => (x || '').toLowerCase().includes(n.toLowerCase()) && !(n === 'KIM' && /kim mho/i.test(x)))) r.push(t); // o KIM MHO tem referência própria
   if (comMobiliario) r.push('ABNT NBR 13962 (cadeiras para escritório) e ABNT NBR 13966 (mesas para escritório).');
   return r.map((t, i) => `${i + 1}. ${t}`);
 }

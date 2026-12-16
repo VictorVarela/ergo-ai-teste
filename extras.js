@@ -195,7 +195,7 @@ export const INDICADOS = {
   escritorio: { metodos: ['rosa', 'ergos', 'tlx', 'strain'], porque: 'No computador, importam o posto inteiro, a carga mental e o uso das mãos.' },
   tele: { metodos: ['rosa', 'ergos', 'tlx', 'strain'], porque: 'No atendimento, importam o posto, a pressão e a atenção, e o uso das mãos.' },
   caixa: { metodos: ['ocra', 'strain', 'rodgers', 'niosh'], porque: 'No caixa, importam a repetição das mãos, os braços e os produtos pesados.' },
-  montagem: { metodos: ['ocra', 'rodgers', 'strain'], porque: 'No trabalho repetitivo, importam as mãos, os braços e o pescoço.' },
+  montagem: { metodos: ['ocra', 'rodgers', 'strain', 'kim_mho'], porque: 'No trabalho repetitivo, importam as mãos, os braços e o pescoço.' },
   cargas: { metodos: ['niosh', 'kim_lhc', 'REBA', 'kim_pp'], porque: 'Com peso, importam o limite da carga e a postura do corpo inteiro.' },
   empe: { metodos: ['REBA', 'rodgers', 'strain'], porque: 'Em pé, importam o corpo inteiro e o esforço das mãos.' },
   dirigir: { metodos: ['rodgers', 'REBA', 'ergos'], porque: 'Ao dirigir, importam o pescoço e os braços, além da atenção constante.' },

@@ -42,7 +42,7 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
 .pos .im img{width:100%;max-height:420px;object-fit:contain;border-radius:12px;background:var(--borda);display:block}.pos textarea{min-height:150px}.pos button{margin:8px 0 0}
 .met{display:grid;grid-template-columns:116px 1fr;gap:0 12px;padding:14px 0;border-bottom:1px solid var(--borda)}.met:last-child{border:0;padding-bottom:0}
 .met b{font-size:15px;overflow-wrap:anywhere}.met .n{font-size:24px;font-weight:700;line-height:1.1;color:var(--roxo)}.met p{margin:2px 0 0;font-size:15px}
-.duas{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.niv{font-weight:700;margin:10px 0 0}
+.duas{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}.niv{font-weight:700;margin:10px 0 0}.nivel{margin:14px 0 0}.nivel>.p{margin:0;font-weight:600}
 .fotos .agImg{display:block;min-width:0;align-self:start}.fotos .agImg img{width:100%;height:auto;max-height:none;border-radius:12px;display:block}.agImg span,.agOk{display:flex;gap:10px;align-items:flex-start;padding:10px 0}.agImg input,.agOk input{width:24px;height:24px;flex:none;margin:0}
 .fotos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.fotos figure{margin:0;min-width:0}.fotos .img{aspect-ratio:4/3;border-radius:12px;background:var(--borda);display:flex;align-items:center;justify-content:center;text-align:center;font-size:14px;overflow:hidden;padding:0}
 .fotos img{width:100%;height:100%;object-fit:contain}.fotos button{margin:6px 0 0;font-size:15px;min-height:44px;padding:4px}.fotos input{margin-top:6px}
@@ -897,12 +897,24 @@ function pintarCamposExtras() {
     const x = mais.EXTRAS[k], d = no('details', { className: 'bloco' }, no('summary', {}, x.titulo + (ind.includes(k) ? ' (indicado)' : '')), no('p', { className: 'ajuda' }, x.serve));
     if (x.info || x.ref) d.append(no('details', { className: 'info' }, no('summary', {}, 'Como funciona e referência'), ...(x.info ? [no('p', { className: 'ajuda' }, x.info)] : []), ...(x.ref ? [no('p', { className: 'ajuda' }, 'Referência: ' + x.ref)] : [])));
     const mudou = () => { pintarResExtras(); if (metodos) pintarMetodos(); agendarSalvar(); };
+    let alvo = d, par = null; // par: campos do mesmo nível, lado a lado
     for (const c of x.campos) if (c.marca) {
       const ch = no('input', { type: 'checkbox', checked: val['x_' + k + '_' + c.id] === 'sim', onchange: () => { val['x_' + k + '_' + c.id] = ch.checked ? 'sim' : ''; mudou(); } });
       ch.id = 'x_' + k + '_' + c.id; d.append(no('label', { className: 'ck' }, ch, c.rotulo));
     } else {
-      if (c.secao) d.append(no('p', { className: 'niv' }, c.secao));
-      campo(d, 'x_' + k + '_' + c.id, c.rotulo, c.opcoes || 'n', val, 'x_' + k + '_' + c.id, mudou, c.ajuda); }
+      if (c.secao) {
+        alvo = d;
+        if (c.recolhida) { alvo = no('details', { className: 'sub' }, no('summary', {}, c.secao)); alvo.open = x.campos.some(y => y.par && y.id.split('_')[1]?.[0] === c.id.split('_')[1][0] && val['x_' + k + '_' + y.id]); d.append(alvo); }
+        else d.append(no('p', { className: 'niv' }, c.secao));
+        if (c.nota) alvo.append(no('p', { className: 'ajuda' }, c.nota));
+      }
+      if (!c.par) par = null;
+      else if (par?.t !== c.par.titulo) { const g = no('div', { className: 'duas' }); par = { t: c.par.titulo, g }; alvo.append(no('div', { className: 'nivel' }, no('p', { className: 'p' }, c.par.titulo), no('p', { className: 'ajuda' }, c.par.ajuda), g)); }
+      // Opção longa é cortada na caixa fechada: o texto inteiro aparece abaixo.
+      const inteiro = no('p', { className: 'ajuda' }), ver = e => { const t = c.opcoes && e.value !== '' ? e.selectedOptions[0]?.text || '' : ''; inteiro.textContent = t.length > (innerWidth < 640 ? 36 : 66) ? t : ''; inteiro.hidden = !inteiro.textContent; };
+      const el = campo(par?.g || alvo, 'x_' + k + '_' + c.id, par ? c.curto : c.rotulo, c.opcoes || 'n', val, 'x_' + k + '_' + c.id, e => { ver(e); mudou(); }, c.ajuda);
+      if (par) el.setAttribute('aria-label', c.rotulo);
+      if (c.opcoes) { el.after(inteiro); ver(el); } }
     d.append(no('div', { id: 'xr_' + k, role: 'status' })); return d;
   }));
   pintarResExtras();
@@ -1778,6 +1790,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 42.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 43.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
