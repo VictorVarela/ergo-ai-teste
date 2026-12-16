@@ -1,6 +1,7 @@
 // Pose, rostos e leitura de foto e vídeo, tudo neste aparelho.
 import { LIMIAR, medir, medir3d } from './angulos.js';
 import { MINIMO, coerente, ver } from './objetos.js';
+import { caixa, seguir, unicas } from './pessoas.js';
 import { borrar, comVizinhos, doCorpo, naImagem } from './rostos.js';
 
 const MAX_S = 60, MAX_Q = 120, PASSO = 0.5, LADO = 960, LADO_ROSTO = 1920;
@@ -68,7 +69,8 @@ async function quadro(det, fonte, w0, h0, t, insistir = false) {
   gr.getContext('2d').drawImage(fonte, 0, 0, gr.width, gr.height);
   const circulos = [...naImagem(det.rosto, gr, gr.width, gr.height).map(k => k.map(v => v * f / g)), ...poses.map(doCorpo)];
   gr.width = gr.height = 0;
-  const q = { t, largura: c.width, altura: c.height, pessoas: poses.length, pontos: poses[0] || null, insistiu, objetos: poses.length ? [] : nomes, ha_pessoa: haPessoa, circulos, jpeg: await paraJpeg(c, 0.92) };
+  const corpos = unicas(poses).map(i => ({ id: 1, pontos: poses[i].map(p => [p.x, p.y, p.v]), m3: poses[i].m3?.map(p => p.map(v => Math.round(v * 1e4) / 1e4)) || null }));
+  const q = { t, largura: c.width, altura: c.height, corpos, insistiu, objetos: poses.length ? [] : nomes, ha_pessoa: haPessoa, circulos, jpeg: await paraJpeg(c, 0.92) };
   c.width = c.height = 0; return q; // ainda SEM borrão
 }
 async function borrarTodos(qs) {
@@ -78,6 +80,29 @@ async function borrarTodos(qs) {
     for (const k of listas[i]) borrar(c, k);
     q.jpeg = await paraJpeg(c, 0.82); c.width = c.height = 0; await respirar();
   }
+}
+// ---------- Quem é avaliado ----------
+const ver1 = p => p.map(([x, y, v]) => ({ x, y, v })), LADOS = ['auto', 'direito', 'esquerdo'];
+// Põe no quadro as medidas da pessoa escolhida. Sem ela no quadro, ele fica sem corpo medido.
+function usar(q, corpos, id) {
+  const c = corpos.find(x => x.id === id), p = c && ver1(c.pontos), por = f => Object.fromEntries(LADOS.map(l => [l, f(l)]));
+  Object.assign(q, { pessoa: c ? id : null, pontos: c?.pontos || null, m3: c?.m3 || null, medidas: c ? por(l => medir(p, l)) : null, medidas3d: c?.m3 ? por(l => medir3d(c.m3, p, l)) : null });
+}
+// a: { resultado, corpos: [[{id, pontos, m3}]] }. todos: o vídeo inteiro; daqui: deste quadro em diante; faltando: só onde a avaliada não foi achada.
+export function escolher(a, id, modo = 'todos', quadro = 0) {
+  if (!a.corpos?.some(l => l.some(c => c.id === id))) return false;
+  a.resultado.quadros.forEach((q, i) => { if (modo === 'todos' || (modo === 'daqui' && i >= quadro) || (modo === 'faltando' && !q.pontos)) usar(q, a.corpos[i], id); });
+  return true;
+}
+// Um quadro do vídeo como se fosse uma foto, com a pessoa já escolhida.
+export function momentoDe(a, n) {
+  const q = a.resultado.quadros[n]; if (!q) return null;
+  const corpos = [a.corpos?.[n] || []]; return { jpegs: [a.jpegs[n]], corpos, resultado: { video: false, cortado: false, pessoas: corpos[0].map(c => ({ id: c.id, quadros: 1 })).sort((x, y) => x.id - y.id), quadros: [{ ...q }] } };
+}
+export function montarResultado(qs, video, cortado) {
+  const ids = seguir(qs.map(q => ({ t: q.t, poses: q.corpos.map(c => ver1(c.pontos)) }))), n = new Map(); qs.forEach((q, i) => q.corpos.forEach((c, j) => { c.id = ids[i][j]; n.set(c.id, (n.get(c.id) || 0) + 1); }));
+  const corpos = qs.map(q => q.corpos), quadros = qs.map(q => { const r = { t: q.t, largura: q.largura, altura: q.altura, pessoas: q.corpos.length, insistiu: q.insistiu, objetos: q.objetos, ha_pessoa: q.ha_pessoa, corpos: q.corpos.map(c => ({ id: c.id, caixa: caixa(ver1(c.pontos)) })) }; usar(r, q.corpos, 1); return r; });
+  return { corpos, resultado: { video, cortado, pessoas: [...n].sort((a, b) => a[0] - b[0]).map(([id, quadros]) => ({ id, quadros })), quadros } };
 }
 // tipo: foto | posto | video
 export async function analisar(blob, tipo, progresso, cancelada) {
@@ -100,11 +125,11 @@ export async function analisar(blob, tipo, progresso, cancelada) {
     } finally { URL.revokeObjectURL(url); el.remove(); trava?.release?.().catch?.(() => {}); }
   }
   if (!qs.length) throw new Aviso('Não foi possível ler as imagens deste arquivo.');
-  if (tipo !== 'posto' && !qs.some(q => q.pontos)) throw new Aviso('Nenhum corpo foi encontrado. Tente com o corpo inteiro na imagem e boa luz.');
+  if (tipo !== 'posto' && !qs.some(q => q.corpos.length)) throw new Aviso('Nenhum corpo foi encontrado. Tente com o corpo inteiro na imagem e boa luz.');
   await borrarTodos(qs);
   return {
     jpegs: qs.map(q => q.jpeg),
-    resultado: { video: tipo === 'video', cortado, quadros: qs.map(q => ({ t: q.t, largura: q.largura, altura: q.altura, pessoas: q.pessoas, insistiu: q.insistiu, objetos: q.objetos, ha_pessoa: q.ha_pessoa, medidas3d: q.pontos?.m3 ? { auto: medir3d(q.pontos.m3, q.pontos), direito: medir3d(q.pontos.m3, q.pontos, 'direito'), esquerdo: medir3d(q.pontos.m3, q.pontos, 'esquerdo') } : null, pontos: q.pontos?.map(p => [p.x, p.y, p.v]) || null, m3: q.pontos?.m3?.map(p => p.map(v => Math.round(v * 1e4) / 1e4)) || null, medidas: q.pontos ? { auto: medir(q.pontos), direito: medir(q.pontos, 'direito'), esquerdo: medir(q.pontos, 'esquerdo') } : null })) },
+    ...montarResultado(qs, tipo === 'video', cortado),
   };
 }
 export async function comPontos(jpeg, q) {

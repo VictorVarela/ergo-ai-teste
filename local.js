@@ -6,7 +6,7 @@ import { aepInicial, aetInicial, aplicarFotos, linhaDoMomento, trocarPosturas, a
 import { docx, xlsx } from './arquivos.js';
 import { aplicar as aplicarPericia, contextoDe, funcaoDe, periciar } from './perito.js';
 import { calcular, extrair, proxima } from './regras.js';
-import { Aviso, analisar, comPontos } from './visao.js';
+import { Aviso, analisar, comPontos, escolher, momentoDe } from './visao.js';
 
 const VALIDADE = 7 * 864e5, mem = new Map(); let fila = Promise.resolve();
 // ---------- Guardado no aparelho (só imagens já borradas) ----------
@@ -18,7 +18,7 @@ async function obter(id) {
   const g = await loja('readonly', s => s.get(id)).catch(() => null); if (!g) return null;
   const a = { ...g, estado: 'pronta', progresso: 1, erro: '', jpegs: g.jpegs.map(b => new Blob([b], { type: 'image/jpeg' })) }; mem.set(id, a); return a;
 }
-async function guardar(id, a) { const jpegs = await Promise.all(a.jpegs.map(b => b.arrayBuffer())); if (!a.cancelar) await loja('readwrite', s => s.put({ id, criada: Date.now(), resultado: a.resultado, jpegs })); }
+async function guardar(id, a) { const jpegs = await Promise.all(a.jpegs.map(b => b.arrayBuffer())); if (!a.cancelar) await loja('readwrite', s => s.put({ id, criada: Date.now(), resultado: a.resultado, corpos: a.corpos, jpegs })); }
 (async () => { const ids = await loja('readonly', s => s.getAll()).catch(() => []); for (const g of ids || []) if (Date.now() - g.criada > VALIDADE) await loja('readwrite', s => s.delete(g.id)).catch(() => {}); })();
 try { navigator.storage?.persist?.(); } catch {}
 
@@ -111,6 +111,15 @@ export async function fetch(url, o = {}) {
   if (sub === 'relatorio') return relatorio(id, corpo());
   const a = await obter(id); if (!a) return falha(404, 'Esta análise não está mais neste aparelho.');
   if (sub === 'quadros') return a.jpegs[+n] ? new Response(a.jpegs[+n]) : falha(404, 'Imagem não encontrada.');
+  if (sub === 'pessoa') {
+    const p = corpo(); if (!a.resultado || !escolher(a, p.pessoa, p.modo, p.quadro)) return falha(404, 'Esta pessoa não foi achada nesta imagem.');
+    await guardar(id, a).catch(e => console.warn('não guardou', e)); return json(a.resultado);
+  }
+  if (sub === 'momentos') {
+    const m = a.resultado && momentoDe(a, corpo().quadro); if (!m) return falha(404, 'Momento não encontrado.');
+    const novo = Date.now().toString(36) + Math.random().toString(36).slice(2, 10), x = { estado: 'pronta', progresso: 1, erro: '', cancelar: false, ...m }; mem.set(novo, x);
+    await guardar(novo, x).catch(e => console.warn('não guardou', e)); return json({ id: novo }, 201);
+  }
   return json({ estado: a.estado, progresso: a.progresso, erro: a.erro, fala: '', fala_estado: '', ...(a.estado === 'pronta' ? { resultado: a.resultado } : {}) });
 }
 // O detector só carrega na primeira análise: com menos memória em uso, o Android não fecha o app ao abrir a câmera.
