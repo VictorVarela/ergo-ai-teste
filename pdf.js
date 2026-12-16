@@ -70,7 +70,9 @@ export function gerar(p, principal, fotos) {
     if (ia.limites.length) { titulo('Limites apontados pela IA'); for (const x of ia.limites) par('• ' + x); }
   } else if (p.iaErro) { titulo('Parecer dos agentes de IA'); par('Não foi possível obter o parecer: ' + p.iaErro + ' O restante do relatório não depende dele.', 10); }
   titulo('Riscos e plano de ação');
-  if (p.fatores?.length) tabela(['Fator', 'Severidade x probabilidade', 'Nível', 'Ação', 'Responsável e prazo'], p.fatores.map(x => [`${x.fator}\nOrigem: ${x.origem}`, `${x.severidade || 'a definir'} x ${x.probabilidade || 'a definir'}`, x.nivel || 'A definir', x.acao || 'A definir', `${x.responsavel || 'A definir'}\n${x.prazo || 'Sem prazo'}`]), [136, 85, 57, 125, L - 403]);
+  // A matriz é opcional: as duas colunas só saem quando alguém classificou pelo menos um risco.
+  const mat = (p.fatores || []).some(x => x.severidade), soMat = l => l.filter((_, i) => mat || (i !== 1 && i !== 2));
+  if (p.fatores?.length) tabela(soMat(['Fator', 'Severidade x probabilidade', 'Nível', 'Ação', 'Responsável e prazo']), p.fatores.map(x => soMat([`${x.fator}\nOrigem: ${x.origem}`, x.severidade ? `${x.severidade} x ${x.probabilidade || 'a definir'}` : 'Não classificado', x.severidade ? x.nivel || 'A definir' : '', x.acao || 'A definir', `${x.responsavel || 'A definir'}\n${x.prazo || 'Sem prazo'}`])), mat ? [136, 85, 57, 125, L - 403] : [190, 190, L - 380]);
   else par('Nenhum fator registrado neste teste. Isso não significa ausência de risco.', 10);
   if (p.limitacoes?.length) { titulo('Limitações'); for (const x of p.limitacoes) par('• ' + x); }
 

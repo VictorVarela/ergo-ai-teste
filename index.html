@@ -96,7 +96,7 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
 #fim details.pos[open] .corpo{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 #addFator,#irPerg,#novo,#opGuardar,#agPrep{width:auto;padding-inline:24px}#novo{margin-top:24px}
 #rev .corpo{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}#rev .corpo>.larga{grid-column:1/-1}#rev .bloco{margin:0}.g3>details.rs[open]{grid-column:1/-1}#revBox>.lado button,#revPe button{width:auto;margin:0}#rev :is(textarea,select){font-size:15px}
-#fatores+#addFator{margin-top:12px}#opBox{margin-top:24px}}
+#matriz>div{min-width:0}#matriz :is(input,select){min-height:44px;font-size:15px}#fatores+#addFator{margin-top:12px}#matBox{margin-top:16px}#opBox{margin-top:24px}}
 .expoRisco{font-weight:600;margin-top:8px}.expo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.expo select,.expo input{margin-top:4px}
 .fiTopo{display:flex;gap:14px;align-items:flex-start}.fiTopo img{width:110px;height:110px;object-fit:cover;border-radius:8px;background:var(--borda);flex:none}.fiTopo>div{flex:1;min-width:0}
 .fiCorpo{display:grid;gap:20px;padding-top:8px}.fiItens{display:grid;gap:18px;min-width:0}.fi fieldset{border:0;margin:0;padding:0;min-width:0}.fi legend{font-weight:700;font-size:15px;padding:0 0 8px}
@@ -205,9 +205,12 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
  <button id="irPerg" hidden>Responder o que falta para fechar a pontuação</button>
  <details class="bloco" id="pqBox" hidden><summary>Por que deu esse resultado</summary><div id="pq" class="g3"></div></details>
  <h2>Riscos e ações</h2>
- <p class="sec">A severidade é sempre sua. A probabilidade vem sugerida. A matriz é provisória.</p>
+ <p class="sec">Confira as ações sugeridas. Elas vão para as recomendações dos documentos.</p>
  <div id="fatores" class="g3"></div>
  <button id="addFator">Adicionar risco</button>
+ <details class="bloco" id="matBox"><summary id="matT">Matriz de risco (opcional)</summary>
+ <p class="sec">Use só se a empresa pedir. Sem preencher, nada fica pendente e a matriz não sai no relatório. A severidade é sempre sua. A probabilidade vem sugerida. A matriz é provisória.</p>
+ <div id="matriz" class="g3"></div></details>
  <div id="fichaFimBox" hidden><h2>Guardar para a próxima vez</h2><div class="bloco" id="fichaFim"></div></div>
  <details class="bloco" id="opBox"><summary>Avaliar outra operação deste posto</summary>
  <p class="sec">Guarde esta operação e avalie a próxima, com outras fotos ou outro vídeo. A identificação, a NR-17, a escuta e as fotos continuam. Nos documentos, cada operação vira uma linha.</p>
@@ -1367,12 +1370,21 @@ function montarFatores() {
     const b = no('div', { className: 'bloco' }), id = 'r' + i + '_';
     if (g.extra) campo(b, id + 'f', 'Risco', 1, g, 'fator'); else b.append(no('p', { className: 'niv' }, g.fator));
     b.append(no('p', { className: 'ajuda' }, g.origem));
-    const n = no('p', { className: 'niv', 'aria-live': 'polite' }), pinta = () => { n.textContent = 'Nível: ' + (nivel(g) || 'a definir'); }, d = no('div', { className: 'duas' });
-    campo(d, id + 's', 'Severidade', GRAU, g, 'sev', pinta); campo(d, id + 'p', 'Probabilidade', GRAU, g, 'prob', () => { g.mexeuProb = true; pinta(); });
-    b.append(d, n); pinta();
     campo(b, id + 'a', 'Ação', 1, g, 'acao', () => { g.mexeuAcao = true; });
     const e = no('div', { className: 'duas' }); campo(e, id + 'r', 'Responsável', 't', g, 'resp'); campo(e, id + 'd', 'Prazo', 'data', g, 'prazo'); b.append(e); return b;
   }));
+  montarMatriz();
+}
+// Matriz de risco: opcional e recolhida. O risco só conta como classificado quando a pessoa escolhe a severidade.
+function montarMatriz() {
+  const l = listaFatores(), conta = () => { const n = l.filter(g => g.sev).length; $('matT').textContent = 'Matriz de risco (opcional)' + (n ? ': ' + n + (n > 1 ? ' riscos classificados' : ' risco classificado') : ''); };
+  $('matriz').replaceChildren(...(l.length ? l.map((g, i) => {
+    const b = no('div', {}, no('p', { className: 'niv' }, g.fator?.trim() || 'Risco sem nome')), id = 'r' + i + '_', d = no('div', { className: 'duas' });
+    const n = no('p', { className: 'ajuda', 'aria-live': 'polite' }), pinta = () => { n.textContent = nivel(g) ? 'Nível: ' + nivel(g) : 'Não classificado'; conta(); };
+    campo(d, id + 's', 'Severidade', GRAU, g, 'sev', pinta); campo(d, id + 'p', 'Probabilidade', GRAU, g, 'prob', () => { g.mexeuProb = true; pinta(); });
+    b.append(d, n); pinta(); return b;
+  }) : [no('p', { className: 'ajuda larga' }, 'Nenhum risco na lista ainda.')]));
+  conta();
 }
 function dadosPosto(q, comObs = false) {
   const rotulo = (l, v) => l.find(o => o[0] === (v ?? ''))?.[1] || '';
@@ -1400,7 +1412,7 @@ async function prepararAgentes() {
     const grau = v => ({ 1: 'Baixa', 2: 'Média', 3: 'Alta' })[v] || '';
     const dados = { formato: 'ergo-ai-agentes', versao: 1, gerado: new Date().toISOString(), teste_sem_validade: true,
       posto: { setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '', tipo_de_trabalho: area().nome }, ...dadosPosto(q),
-      fatores: listaFatores().filter(g => g.fator?.trim() && g.origem !== 'Escuta dos trabalhadores').map(g => ({ fator: g.fator, origem: g.origem, severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao })),
+      fatores: listaFatores().filter(g => g.fator?.trim() && g.origem !== 'Escuta dos trabalhadores').map(g => ({ fator: g.fator, origem: g.origem, ...(g.sev ? { severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g) } : {}), acao: g.acao })),
       escuta: 'Não incluída no pacote, por privacidade.', duracao_video_s: quadros.length > 1 ? Math.round(quadros.at(-1).t) : 0, limitacoes: [...$('alertas').children].map(x => x.textContent), estimado_pela_imagem: vistos().map(c => c.rotulo), imagem_conferida: vistoOk };
     const marcas = imgs.map((im, n) => { const u = URL.createObjectURL(im.blob); return no('label', { className: 'agImg' }, no('img', { src: u, alt: im.legenda }), no('span', {}, no('input', { type: 'checkbox', checked: true, 'data-n': n, onchange: () => { ok.checked = false; pronto.replaceChildren(); } }), ' ' + im.legenda)); });
     const ok = no('input', { type: 'checkbox' }), pronto = no('div'), gerar = no('button', { className: 'prim', textContent: 'Gerar pacote' });
@@ -1686,7 +1698,7 @@ async function baixarPdf() {
       explicacao: explicacaoPdf(),
       avaliacao: mais ? parecer() : null, posturas: linhasPostura().filter(x => x.gente !== false || x.dono.postura).map(x => ({ rotulo: x.rotulo.slice(0, 200), valor: textoPostura(x).slice(0, 2000) })),
       escuta: ESCUTA.map(([k, r]) => ({ rotulo: r, valor: val['e_' + k] || (k === 'aet' ? 'Ainda não decidido' : '') })),
-      fatores: listaFatores().filter(g => g.fator?.trim()).slice(0, 60).map(g => ({ fator: g.fator, origem: g.origem.slice(0, 600), severidade: grau(g.sev), probabilidade: grau(g.prob), nivel: nivel(g), acao: g.acao, responsavel: g.resp, prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' })),
+      fatores: listaFatores().filter(g => g.fator?.trim()).slice(0, 60).map(g => ({ fator: g.fator, origem: g.origem.slice(0, 600), severidade: grau(g.sev), probabilidade: g.sev ? grau(g.prob) : '', nivel: nivel(g), acao: g.acao, responsavel: g.resp, prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' })),
       limitacoes: [...(vistos().length ? [vistos().length + ' respostas de postura foram estimadas pela imagem, ' + (vistoOk ? 'e conferidas por quem avaliou: ' : 'SEM conferência: ') + vistos().map(c => c.rotulo.replace('?', '')).join(', ') + '.'] : []), ...(q || fotos.length ? [] : ['As imagens não estavam mais disponíveis quando este relatório foi gerado.']), ...[...$('alertas').children].map(x => x.textContent), ...(comVideo() ? ['O vídeo foi analisado por amostras, e só um momento alimenta os métodos.'] : fotoPrincipal() ? ['Os métodos e as respostas se referem à foto ' + numeros().get(fotoPrincipal()) + ', a de maior risco. A postura de cada foto está na lista das fotos.'] : []), 'O pescoço não desconta a postura neutra.', 'Escores em faixa indicam respostas faltando.'],
       quadro: comVideo() ? momento : null,
       fotos: fotos.map(f => ({ id: f.id, legenda: f.legenda, n: numeros().get(f) ?? null })),
@@ -1708,6 +1720,7 @@ async function baixarPdf() {
 }
 document.querySelectorAll('[data-ir]').forEach(b => { b.onclick = () => tela(+b.dataset.ir); });
 $('usar').onclick = usarMomento; $('pdf').onclick = baixarPdf; $('agPrep').onclick = prepararAgentes;
+$('matBox').ontoggle = e => { if (e.target.open) montarMatriz(); }; // pega o nome de risco digitado há pouco
 $('addFator').onclick = () => { extras++; montarFatores(); $('fatores').lastElementChild.querySelector('textarea').focus(); };
 let certeza; $('novo').onclick = () => { const b = $('novo'); if (!certeza) { b.textContent = 'Toque de novo para apagar e recomeçar'; certeza = setTimeout(() => { certeza = null; b.textContent = 'Começar outra avaliação'; }, 4000); return; } clearTimeout(certeza); certeza = null; b.textContent = 'Começar outra avaliação'; ident = fotoPrincipal() ? null : ident; fotos.forEach(apagarFoto); fotos = []; $('irAval').hidden = true; for (const o of operacoes) if (o.analise) fetch('/analises/' + o.analise, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); operacoes = []; pintarOps(); $('fotos').replaceChildren(); $('frFoto').replaceChildren(); $('frTxt').textContent = ''; $('fotosTxt').textContent = ''; delete val.id_mexeu; delete val.id_atividade; delete val.id_tarefa; editando = null; novaRev(); zerar(); if (cadastro) montarIdent(); voltar(); salvar(); };
 $('fala').onchange = e => soFala(e.target.files[0]);
@@ -1734,6 +1747,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 39.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 40.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
