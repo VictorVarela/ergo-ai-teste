@@ -114,7 +114,7 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
 <div id="falha" class="aviso erro" role="alert" hidden></div>
 <section id="inicio">
  <h1>Avaliar um posto de trabalho</h1>
- <p class="sec">Tudo é processado neste aparelho: nenhuma imagem é enviada. As respostas e as imagens borradas ficam guardadas aqui por 7 dias.</p>
+ <p class="sec">Tudo é processado neste aparelho: nenhuma imagem é enviada, a não ser que você autorize a IA a olhar as fotos, em Resultados. As respostas e as imagens borradas ficam guardadas aqui por 7 dias.</p>
  <div class="aviso">Versão de teste: os escores ainda não foram conferidos por ergonomista. Nada aqui vale como AEP ou laudo.</div>
  <p class="sec" id="semNet" role="status"></p>
  <div class="bloco" id="rascunho" hidden></div>
@@ -232,10 +232,11 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
  <div class="sec" id="pdfTxt" role="status"></div></div>
  <details class="bloco" id="iaBox" hidden><summary>Textos escritos por IA <span id="iaSit"></span></summary>
  <p class="sec">Com uma chave da Claude, a IA escreve os textos da AEP e da AET e um parecer no PDF. Sem a chave, saem só as medidas. Cada documento gasta créditos da sua conta.</p>
- <p class="sec"><b>Vão pela internet:</b> tipo de trabalho, setor, descrição da tarefa, ângulos, métodos, respostas e a avaliação. <b>Não vão:</b> fotos, o texto que você corrigiu, empresa, posto, quem avaliou, relatos e responsáveis.</p>
+ <p class="sec"><b>Vão pela internet:</b> tipo de trabalho, setor, descrição da tarefa, ângulos, métodos, respostas e a avaliação. <b>Não vão:</b> fotos (a menos que você marque abaixo), o texto que você corrigiu, empresa, posto, quem avaliou, relatos e responsáveis.</p>
  <label class="l" for="iaChave">Chave da IA (fica guardada só neste aparelho)</label>
  <input class="t" id="iaChave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
  <div class="lado"><button id="iaGuardar" style="width:auto;margin:0">Guardar chave</button><button id="iaApagar" class="leve">Apagar chave</button></div>
+ <label class="agOk"><input type="checkbox" id="iaFotos"> Deixar a IA olhar as fotos das operações: ela vê o objeto, a pega e o entorno, que a medida não vê. Gasta mais créditos e pede confirmação antes de enviar.</label>
  <label class="agOk" id="iaUsarRot"><input type="checkbox" id="iaUsar" checked> Incluir o parecer da IA no PDF</label>
  <p class="sec" id="iaTxt" role="status"></p></details>
  </div>
@@ -1424,7 +1425,7 @@ async function prepararDoc(doc, ia, aoAvancar) {
   if (atualOp || fotos.length) { await calcularJa(); if (!metodos) throw new Error('não foi possível calcular os métodos.'); }
   const ops = [...operacoes, ...(atualOp ? [await opAtual(true)] : [])];
   const chave = localStorage.getItem(IA_CHAVE) || '', q = quadros[momento ?? atual];
-  // As fotos (já com o rosto borrado) vão só para o documento, nunca para a IA.
+  // As fotos (já com o rosto borrado) vão para o documento; para a IA, só com a opção marcada e o envio confirmado.
   for (const f of fotos) await avaliarFoto(f); // refaz com as respostas atuais
   const fp = fotoPrincipal(), varias = ops.length >= 2;
   const corpo = { fatos: ft(), documento: doc, analise: q && !fp ? ident : null, quadro: q && !fp ? momento ?? atual : null, fotos: fotos.filter(f => !(varias && daOperacao(f))).map(f => ({ principal: f === fp, id: f.id, legenda: f.legenda, avaliacao: f.aval || '', fatos: f.frente ? null : fatosDaFoto(f), em3d: !!f.medidas?.obliqua, insistiu: !!f.insistiu, frente: !!f.frente, nao_medida: !!f.temPessoa && !fatosDaFoto(f), automatica: !f.mexida })), operacoes: ops.map(({ resumo, posturaDe, em3d, postura, corr, base, ...o }) => o), escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: atualOp ? nioshAtual() : null, ...(atualOp ? escolhaAtual() : {}),
@@ -1432,8 +1433,12 @@ async function prepararDoc(doc, ia, aoAvancar) {
     contexto: !chave && !docEd.ia[doc] ? {} : { ...(!atualOp ? { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '' } : mais ? dadosIA(q) : { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q) }),
       ...(ops.length >= 2 ? { operacoes: ops.map((o, i) => ({ n: i + 1, nome: o.nome, respostas: o.fatos, metodos: o.resumo })) } : {}), ...exposicoesIA() } };
   const antes = docEd.ia[doc], chamar = !!chave && (ia === 'nova' || (ia && !antes)), marca = resumoDe([corpo.contexto, corpo.fatos]);
-  aoAvancar(chamar ? 'A IA está escrevendo a ' + doc + ' (um redator e um revisor). Leva de 1 a 3 minutos…' : 'Montando a ' + doc + '…');
-  const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json', ...(chamar ? { 'x-ia-chave': chave } : {}) }, body: JSON.stringify({ ...corpo, contexto: chamar ? corpo.contexto : {}, previa: true, ia: chamar ? null : antes?.dados ?? null }) })).json();
+  // O que a IA já leu para o outro documento é aproveitado: a mesma foto não vai nem é cobrada duas vezes.
+  const lidas = chamar && $('iaFotos').checked ? { ...docEd.ia.AEP?.dados?.pericia, ...docEd.ia.AET?.dados?.pericia } : {};
+  const nVer = [...corpo.fotos.filter(f => !f.frente).map(f => f.id + '/0'), ...(varias ? ops.filter(o => o.analise).map(o => o.analise + '/' + o.quadro) : corpo.analise ? [corpo.analise + '/' + corpo.quadro] : [])].filter(k => !lidas[k]).length;
+  const verFotos = chamar && $('iaFotos').checked && nVer > 0 && confirm('Vão ' + nVer + ' foto(s) para a Claude. Só o rosto é coberto automaticamente: confira se não há crachá, placa, logo ou tela.\n\nOK envia as fotos. Cancelar escreve os textos sem mostrar as fotos.');
+  aoAvancar(chamar ? 'A IA está escrevendo a ' + doc + (verFotos ? ' (lê as fotos, escreve e revisa). Leva de 2 a 6 minutos…' : ' (um redator e um revisor). Leva de 1 a 3 minutos…') : 'Montando a ' + doc + '…');
+  const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json', ...(chamar ? { 'x-ia-chave': chave } : {}), ...(verFotos ? { 'x-ia-fotos': 'sim' } : {}) }, body: JSON.stringify({ ...corpo, contexto: chamar ? corpo.contexto : {}, previa: true, pericia: lidas, ia: chamar ? null : antes?.dados ?? null }) })).json();
   if (chamar && r.ia) {
     docEd.ia[doc] = { dados: r.ia, marca };
     for (const k of Object.keys(docEd.ed)) if (k.startsWith(doc + '::recomendacoes|i') || k.startsWith(doc + '::plano|i')) delete docEd.ed[k]; // eram das recomendações antigas
@@ -1627,6 +1632,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 35.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 36.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

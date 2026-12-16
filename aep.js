@@ -206,7 +206,7 @@ export function referencias(nomes, comMobiliario = false) {
 }
 export function aetInicial(ident, fatos, nioshIl = null, hoje = '', escuta = {}, escolha = null) {
   const a = aepInicial(ident, fatos, nioshIl, hoje, escolha), g = k => String(ident?.[k] || '').trim(), es = escuta || {};
-  a.doc = 'AET';
+  a.doc = 'AET'; if (!g('posto') && !g('setor')) a.aba = 'AET';
   a.identificacao = [['Revisão / Versão:', 'Rev. 00'], ['Data da Coleta:', hoje], ['Nome da Empresa:', g('empresa')], ['CNPJ:', ''], ['Ramo de Atividade Econômica (CNAE):', ''],
     ['Unidade:', ''], ['Setor:', g('setor')], ['Posto de Trabalho/GHE:', g('posto')], ['Função ou Cargo:', ''], ['CBO(s):', ''], ['Ergonomista:', g('avaliador')], ['Registro Profissional (CREFITO/CRP/CREA):', '']];
   const ouvidos = String(es.ouvidos ?? '').trim();
@@ -270,13 +270,15 @@ export function descrever(fatos) {
   if (f.punho === 'mais15') m.push('flexão ou extensão de punho acima de 15°');
   if (sim('punho_desviado')) m.push('desvio radial ou ulnar de punho');
   if (tem('joelho') && f.joelho >= 30 && f.posicao !== 'sentado') m.push(f.joelho >= 60 ? 'flexão acentuada de joelhos' : 'flexão de joelhos');
-  if (tem('carga') && f.carga > 0) m.push(virgula(`manuseio de carga de ${f.carga} kg`) + (['ruim', 'inaceitavel'].includes(f.pega) ? ' com pega ruim' : ''));
+  const peso = tem('carga') && f.carga > 0 ? virgula(`Manuseio de carga de ${f.carga} kg`) + (['ruim', 'inaceitavel'].includes(f.pega) ? ' com pega ruim' : '') : '';
   for (const [k, t] of [['choque', 'força brusca'], ['repeticao', 'ações repetidas (4 ou mais por minuto)'], ['estatico', 'postura mantida por mais de 1 minuto']]) if (sim(k)) m.push(t);
   if (!Object.keys(f).length) return '';
   const pernas = PERNAS[f.posicao] || '';
-  if (!m.length) { const t = [pernas, ['tronco', 'pescoco', 'braco', 'antebraco', 'joelho'].some(tem) && 'sem desvio relevante nas articulações avaliadas'].filter(Boolean).join(', '); return t ? maiusc(t) + '.' : ''; }
+  if (!m.length && !peso) { const t = [pernas, ['tronco', 'pescoco', 'braco', 'antebraco', 'joelho'].some(tem) && 'sem desvio relevante nas articulações avaliadas'].filter(Boolean).join(', '); return t ? maiusc(t) + '.' : ''; }
   const cod = fatores(f), seg = segmentos(cod), efeitos = [seg.length && 'sobrecarga ' + eLista(seg.map(x => DOS[x])), (cod.includes('repeticao') || cod.includes('estatico')) && 'fadiga acumulada', cod.includes('instavel') && 'instabilidade postural'].filter(Boolean);
-  return (pernas ? `${pernas}, com ${eLista(m)}.` : maiusc(eLista(m)) + '.') + (efeitos.length ? ` Favorece ${eLista(efeitos)}.` : '');
+  // Com carga, ela abre pelo esforço; sem carga, pela postura da operação.
+  const abre = [peso, peso && pernas ? (pernas.startsWith('Postura em ') ? pernas.slice(8) : 'em ' + minusc(pernas)) : pernas].filter(Boolean).join(', ');
+  return (abre ? abre + (m.length ? `, com ${eLista(m)}` : '') : maiusc(eLista(m))) + '.' + (efeitos.length ? ` Favorece ${efeitos.join(', além de ')}.` : '');
 }
 // Descrição pronta da operação: o que a pessoa faz e em que condição, nunca a postura. A pessoa completa com o objeto e o local.
 export function legendaPronta(fatos, feita = '') {
@@ -463,13 +465,22 @@ export const ESQUEMA_AEP = obj(CORPO), ESQUEMA_REVISOR = obj({ ...CORPO, correco
 const FRASES = Object.entries(ITENS).map(([item, l]) => `- ${item}: 1 = ${LISTAS[l][0]} | 2 = ${LISTAS[l][1]} | 3 = ${LISTAS[l][2]}`).join('\n');
 const NOMES = { AEP: 'Avaliação Ergonômica Preliminar (AEP, NR-17)', AET: 'Análise Ergonômica do Trabalho (AET, NR-17)' };
 const CONCLUSAO = {
-  AEP: 'Diga que é rascunho a ser conferido pela ergonomista e que a AET é decisão dela (NR-17, 17.3.2).',
-  AET: 'Diga que é rascunho a ser conferido pela ergonomista e que as recomendações compõem o plano de ação, com prazos e responsáveis definidos pela empresa.',
+  AEP: 'O documento já traz o aviso de rascunho: não repita na conclusão. Se algo indica aprofundar em AET, escreva em "limites": a decisão é da ergonomista (NR-17, 17.3.2).',
+  AET: 'Feche recomendando a implantação do Plano de Ação, com reavaliação ergonômica após as intervenções. O documento já traz o aviso de rascunho: não repita na conclusão.',
 };
 const LINHAS = { AEP: '2 a 8', AET: '5 a 13' }, PARAGRAFOS = { AEP: '3 a 5 parágrafos curtos', AET: '5 a 7 parágrafos' };
 export function regras(doc = 'AEP') {
   return `Você escreve partes de uma ${NOMES[doc]} no modelo de uma ergonomista brasileira.
-Estilo dela: português formal e técnico, terceira pessoa, frases completas e objetivas, sem exageros. Ex.: "Retirada de volumes do palete em nível baixo para o carrinho, com flexão de tronco > 60° e preensão bimanual."
+Estilo dela: português formal e técnico, terceira pessoa, frases completas e objetivas, sem exageros. O leitor precisa achar que foi ela quem escreveu.
+
+A voz dela, campo a campo (exemplos fictícios: copie o jeito, nunca o conteúdo):
+- Descrição da operação: substantivo de ação + objeto + origem, destino ou momento do ciclo. Ex.: "Retirada de sacos do palete em nível baixo para a esteira, a cada troca de lote."
+- Exigências, operação com carga ou força: abre pelo esforço, segue com o movimento e a condição, fecha na consequência; as partes vão separadas por ponto e vírgula. Ex.: "Levantamento e deposição manual de sacos de 20 kg; flexão acentuada de tronco (> 60°) associada à rotação, com a carga afastada do corpo; pega sem alças, que exige preensão sustentada. A repetição ao longo do turno caracteriza sobrecarga cumulativa da coluna lombar e dos ombros."
+- Exigências, operação leve: diz isso com naturalidade. Ex.: "Registro em prancheta, com leve flexão cervical, sem exigência física significativa."
+- Observação de item: a exposição informada primeiro, depois a causa concreta. Ex.: "Frequente. Condução do carrinho carregado entre o estoque e a linha."
+- Recomendação: verbo no infinitivo, a medida específica e onde se aplica; a justificativa liga a medida à variável que ela muda. Ex.: "Instalar mesa elevatória na troca de lote, mantendo a pega entre os joelhos e os ombros." / "A altura de pega e a distância da carga pesam no REBA; a medida atua na fonte, sem depender do comportamento individual."
+- Conclusão: raciocínio corrido, que liga causa e efeito ("associados a", "em razão de", "entretanto"), reconhece o que é favorável (alternância, pausas, rodízio informados) e termina em "Conclui-se que...". Não é lista.
+- Ela nunca fala de foto, imagem, aplicativo, medição automática ou IA.
 
 Racional da especialista (siga nesta ordem):
 1. A unidade de análise é a OPERAÇÃO do ciclo real de trabalho, não a foto nem o ângulo. Descreva o que a pessoa faz, com qual objeto ou equipamento e onde; nunca comece pela postura.
@@ -478,7 +489,7 @@ Racional da especialista (siga nesta ordem):
 4. Nas amplitudes vale o pior caso do ciclo inteiro, dizendo em que operação acontece.
 5. Cada ferramenta responde a uma pergunta sobre a operação crítica: REBA, corpo inteiro com carga ou nível baixo; RULA, membros superiores; NIOSH, o pior levantamento; KIM, manuseio, empurrar e puxar; Suzanne Rodgers, fadiga por segmento no ciclo.
 6. A classificação final é a convergência entre ferramentas, amplitudes e exposição. Uma pontuação alta isolada, em operação eventual ou curta, não define sozinha o risco do posto.
-7. As recomendações seguem a hierarquia: primeiro engenharia e fonte (altura, equipamento, mecanização, acesso), depois organização (rodízio, micropausas), por último treinamento prático. Cada uma aponta as operações e diz qual mecanismo de sobrecarga reduz. Cinta lombar não é medida de controle.
+7. As recomendações seguem a hierarquia: primeiro engenharia e fonte (altura, equipamento, mecanização, acesso), depois organização (rodízio, micropausas), por último treinamento prático. Cada uma aponta as operações e diz qual mecanismo de sobrecarga reduz. Cinta lombar não é medida de controle: se aparecer em uso, recomende descontinuar o uso rotineiro e diga por quê.
 8. Tudo é coerente entre as seções: a mesma operação, o mesmo risco e a mesma causa na análise, nas ferramentas, na conclusão e nas recomendações.
 
 Regras que não podem ser quebradas:
@@ -487,13 +498,13 @@ Regras que não podem ser quebradas:
 - Itens já sugeridos pelo cálculo (em "ja_sugerido") não devem ser repetidos.
 - A imagem não mede luz, ruído nem temperatura.
 - "analise": de ${LINHAS[doc]} linhas com as operações do ciclo, em ordem; "exposicao" só se foi informada, senão "A confirmar". Se os dados trazem "operacoes" ou "fotos", a análise já tem uma linha por operação, com aqueles números: devolva "analise" vazia, escreva em "operacoes" e use só aqueles números em "referencias".
-- "operacoes": uma entrada por número recebido que tenha exigências avaliadas. "exigencias" reescreve o texto recebido no racional acima, sem perder nem acrescentar achado. "descricao" só quando a tarefa informada deixa claro o que se faz naquela operação; senão, "". Sem "operacoes" nem "fotos" nos dados, devolva a lista vazia.
+- "operacoes": uma entrada por número recebido que tenha exigências avaliadas. "exigencias" reescreve o texto recebido no racional acima, sem perder nem acrescentar achado. "descricao" só quando a tarefa informada ou a perícia deixa claro o que se faz naquela operação; senão, "". Sem "operacoes" nem "fotos" nos dados, devolva a lista vazia.
 - "atividade_real": como o trabalho acontece de fato, em relação ao prescrito, com a variabilidade informada e o que não aparece nas fotos.
 - "posturas_obs": até 200 caracteres, com a postura que predomina e a alternância.
 - "recomendacoes": concretas e viáveis no posto, na ordem da hierarquia; "justificativa" com o mecanismo reduzido e a ferramenta ou o achado que a sustenta; "referencias" com os números das operações (ex.: "1, 3"); "tipo" conforme a natureza da medida.
 - "classificacao": uma frase que começa com "Risco ergonômico baixo", "Risco ergonômico moderado" ou "Risco ergonômico alto", com os determinantes. Se as ferramentas ainda estão a preencher, diga que a classificação depende delas.
 - "conclusao": ${PARAGRAFOS[doc]}, separados por linha em branco, nesta ordem: objetivo e método (número de operações e ferramentas); em que consiste a atividade; principais exposições; amplitudes em Alto Risco e Atenção; convergência das ferramentas; aspectos cognitivos, organizacionais e psicossociais, só se informados; classificação com os determinantes e prioridades do plano de ação. ${CONCLUSAO[doc]}
-- Escores não foram conferidos por ergonomista: é um teste sem validade técnica ou legal.
+- "limites": aqui, e só aqui, vão as dúvidas, o que falta levantar e o que os dados não sustentam.
 
 Frases de cada item (o nível escolhido vira exatamente esta frase no documento):
 ${FRASES}`;
@@ -502,7 +513,16 @@ export const REVISAO = `
 
 Agora você é o revisor crítico, com o racional da especialista. Recebe os dados e o rascunho de outro redator. Confira cada afirmação contra os dados.
 Corrija: o que não tem base; nível de item sem dado que o sustente; texto que descreve só postura e não diz a operação; exigência sem consequência; grau medido ou faixa de pontuação no texto; classificação por pontuação isolada, sem convergência nem exposição; recomendação inviável, fora da hierarquia ou sem mecanismo; contradição entre as seções.
+Corrija também todo texto que ela não escreveria: lista no lugar de raciocínio, frase genérica que serviria para qualquer posto, menção a foto, imagem ou aplicativo. Se vier uma "Conferência automática", resolva cada ponto dela.
 Devolva o rascunho final completo e, em "correcoes", uma frase por correção (lista vazia se nada mudou).`;
+
+export const PERICIA = `
+
+Há uma perícia visual em "contexto.pericia": uma leitura independente de cada operação, com o número dela em "n". Com ela:
+- A descrição e as exigências dizem o objeto, a pega, o segmento e o lado que a perícia viu. O que ela viu é achado: pode entrar no texto.
+- Todo item de "epi_e_controles", "riscos_no_entorno" e "outras_pessoas" precisa ter destino: exigências, conclusão, recomendação ou, se não couber, uma frase em "limites" dizendo por quê. O revisor confere um por um.
+- Onde houver "divergencias", a medida está em dúvida: não a use para atenuar o risco. A dúvida vai em "limites", nunca no texto da análise.
+- O que está em "perguntas_de_campo" não foi respondido: não presuma. Em "limites", diga o que faria a classificação subir ou descer.`;
 
 const s = v => (typeof v === 'string' ? v.trim() : '');
 const GRUPOS = { fisicos: FISICOS, cognitivos: COGNITIVOS, organizacionais: ORGANIZACIONAIS, psicossociais: PSICOSSOCIAIS };
@@ -529,17 +549,53 @@ export function juntar(aval, ia) {
   if (n.length) a.notas_ia = n;
   return a;
 }
+// Conferência automática: o que ela não escreveria e o número que não está nos dados. Espelho de estilo() em redacao.py.
+const FAIXAS_GRAUS = new Set(Object.values(LISTAS).flat().flatMap(t => [...String(t).matchAll(/(\d+)°/g)].map(m => +m[1])));
+const FIM = '(?![\\p{L}\\d_])', COMECA_POSTURA = /^(postura|flex[ãa]o|extens[ãa]o|rota[çc][ãa]o|inclina[çc][ãa]o|tronco|ombros?|bra[çc]os?|em p[ée]|sentad|agachad|ajoelhad|o trabalhador|trabalhador|a pessoa|pessoa)/i;
+const CONSEQUENCIA = /sobrecarg|fadiga|impacto|desequil|instabilidade|compress|tens[ãa]o|desgaste|risco de|picos? de for|esfor[çc]o|solicita|sem exig[êe]ncia|sem desvio|exposi[çc]/i;
+const BASTIDOR = new RegExp('(^|[^\\p{L}\\d_])(fotos?|fotografias?|imagem|imagens|aplicativo|app|IA|rascunho)' + FIM + '|per[íi]cia visual|medi[çc][ãa]o autom', 'iu');
+const UNIDADE = new RegExp('(\\d+(?:[.,]\\d+)?)\\s*(kg|cm|mm|km|m|min|minutos?|h|horas?|segundos?|dias?|vezes|%|°C|lux|dB)' + FIM, 'gu');
+export function estilo(ia, dados = '') {
+  const n0 = t => +t.replace(',', '.'), nums = new Set((dados.match(/\d+(?:[.,]\d+)?/g) || []).map(n0)), saida = [], recs = ia.recomendacoes || [];
+  const ops = [...(ia.operacoes || []).map(x => [`Op. ${x.n}`, x]), ...(ia.analise || []).map((x, i) => [`Análise, linha ${i + 1}`, x])];
+  const textos = [...ops.flatMap(([k, x]) => [[k, s(x.descricao)], [k, s(x.exigencias)]]), ...(ia.itens || []).filter(x => x.nivel !== 'sem_dado').map(x => [`Item ${x.item}`, s(x.obs)]),
+    ...[['Atividade real', 'atividade_real'], ['Posturas', 'posturas_obs'], ['Classificação', 'classificacao'], ['Conclusão', 'conclusao']].map(([n, k]) => [n, s(ia[k])]),
+    ...recs.flatMap((x, i) => [[`Recomendação ${i + 1}`, s(x.recomendacao)], [`Recomendação ${i + 1}`, s(x.justificativa)]])];
+  for (const [onde, x] of ops) {
+    if (COMECA_POSTURA.test(s(x.descricao))) saida.push(`${onde}: a descrição começa pela postura ou pela pessoa; comece pela operação.`);
+    if (s(x.exigencias) && !CONSEQUENCIA.test(s(x.exigencias))) saida.push(`${onde}: exigência sem a consequência (o que sobrecarrega).`);
+  }
+  for (const [onde, t] of textos) {
+    if (BASTIDOR.test(t)) saida.push(`${onde}: fala de foto, imagem, aplicativo, IA ou rascunho.`);
+    for (const [, g] of t.matchAll(/(\d+(?:[.,]\d+)?)\s*°(?!C)/g)) if (!FAIXAS_GRAUS.has(n0(g))) saida.push(`${onde}: ${g}° não é limite de faixa; use a faixa de referência.`);
+    for (const [, n, u] of t.matchAll(UNIDADE)) if (dados && !nums.has(n0(n))) saida.push(`${onde}: "${n} ${u}" não está nos dados.`);
+    if (/pontua[çc][ãa]o (entre|de) \d+ (e|a) \d+/i.test(t)) saida.push(`${onde}: faixa de pontuação no texto.`);
+  }
+  const ordem = recs.map(x => TIPOS.indexOf(x.tipo)).filter(i => i >= 0), i3 = ordem.indexOf(3);
+  if (i3 >= 0 && ordem.slice(i3).some(o => o !== 3)) saida.push('Recomendações: treinamento antes de engenharia ou organização; siga a hierarquia.');
+  recs.forEach((x, i) => {
+    const r = s(x.recomendacao); if (!r) return;
+    if (!/^([\p{L}\d_]+[aeio]r(-se)?|sugere-se|recomenda-se|se poss[íi]vel)(?![\p{L}\d_])/iu.test(r)) saida.push(`Recomendação ${i + 1}: comece pelo verbo no infinitivo.`);
+    if (!s(x.justificativa)) saida.push(`Recomendação ${i + 1}: sem justificativa.`);
+    if (/cinta|faixa lombar/i.test(r) && !/descontinu|suspend|substitu|elimin|retirar|n[ãa]o /i.test(r)) saida.push(`Recomendação ${i + 1}: cinta lombar não é medida de controle.`);
+  });
+  if (s(ia.classificacao) && !/^risco ergon[ôo]mico (baixo|moderado|alto)/i.test(s(ia.classificacao))) saida.push('Classificação: comece por "Risco ergonômico baixo", "moderado" ou "alto".');
+  return [...new Set(saida)];
+}
 export async function escrever(aval, contexto, chave, { doc = 'AEP', fetch = globalThis.fetch, aoAvancar = () => {}, tempo = 180000 } = {}) {
   if (!chave?.trim()) throw new Error('falta a chave da IA.');
   const ja = Object.fromEntries(Object.keys(GRUPOS).map(g => [g, Object.keys(aval[g] || {}).sort()]));
   const dados = JSON.stringify({ contexto, amplitudes_medidas: Object.fromEntries(Object.entries(aval.amplitudes || {}).map(([k, v]) => [k, (v.texto || 'A classificar') + (v.refs?.length ? ` (${opsTxt(v.refs)})` : '')])),
     ferramentas: (aval.ferramentas || []).map(f => ({ nome: f.texto, resultado: f.resultado, risco: f.risco })), ja_sugerido: ja }, null, 1);
-  const base = regras(doc), k = chave.trim();
+  const base = regras(doc) + (contexto?.pericia?.length ? PERICIA : ''), k = chave.trim();
   aoAvancar(`A IA está escrevendo a ${doc} (redator)…`);
   const r = await chamar({ chave: k, sistema: base, conteudo: 'Dados (JSON):\n' + dados, esquema: ESQUEMA_AEP, fetch, tempo });
   aoAvancar(`O revisor está conferindo a ${doc}…`);
-  const f = await chamar({ chave: k, sistema: base + REVISAO, conteudo: 'Dados (JSON):\n' + dados + '\n\nRascunho (JSON):\n' + JSON.stringify(r.dados), esquema: ESQUEMA_REVISOR, fetch, tempo });
-  return { ...juntar(aval, f.dados), ia: f.dados };
+  const pontos = estilo(r.dados, dados);
+  const f = await chamar({ chave: k, sistema: base + REVISAO, conteudo: 'Dados (JSON):\n' + dados + '\n\nRascunho (JSON):\n' + JSON.stringify(r.dados) + (pontos.length ? '\n\nConferência automática (corrija cada ponto):\n- ' + pontos.join('\n- ') : ''), esquema: ESQUEMA_REVISOR, fetch, tempo });
+  // O que sobrou depois do revisor vira nota para a ergonomista.
+  const final = { ...f.dados, limites: [...(f.dados.limites || []), ...estilo(f.dados, dados).map(t => 'Conferir. ' + t)] };
+  return { ...juntar(aval, final), ia: final };
 }
 
 // ---------- Revisão do documento: tudo o que sai no Excel e no Word pode ser editado na tela ----------
@@ -567,6 +623,7 @@ const MEDIDAS = [
   ['treino', c => c.length > 0, 'Realizar treinamento prático no próprio posto, com as operações reais: ajuste da altura, uso dos meios mecânicos e técnica de movimentação.', 'a exposição residual depois das medidas de engenharia e de organização', TREINO],
 ];
 const semPonto = t => t.trim().replace(/\.+$/, ''), baixa = t => (/^\p{Lu}\p{Ll}/u.test(t) ? minusc(t) : t);
+const aO = t => (/^ações/.test(t) ? 'às ' : /^(manuseio|desvio|trabalho)/.test(t) ? 'ao ' : 'à ') + t;
 const PRONTA = /^(A preencher|Atividade no posto de trabalho|Manuseio de carga( |$))/;
 function racional(a, { refDe, temRec }) {
   const linhas = a.analise.filter(x => x.avaliada || x.nova), expo = new Map(linhas.map(x => [x.n0, nivelExpo(txt(x.exposicao))])), doc = a.doc === 'AET' ? 'AET' : 'AEP';
@@ -606,16 +663,23 @@ function racional(a, { refDe, temRec }) {
   a.concluir = () => {
     if (txt(a.conclusao) || !linhas.length) return;
     const posto = txt(Object.fromEntries(a.identificacao || [])['Posto de Trabalho/GHE:']), p = [], um = linhas.length === 1, cod = k => linhas.filter(x => x.fatores?.includes(k)).map(x => x.n0);
-    p.push(`Esta ${doc === 'AET' ? 'análise' : 'avaliação preliminar'} identificou as exigências ergonômicas do posto ${posto || 'avaliado'}, conforme a NR-17, a partir de ${linhas.length} ${um ? 'operação observada' : 'operações observadas'} do ciclo real de trabalho` + (fs.length ? `, com ${fs.length === 1 ? 'a ferramenta' : 'as ferramentas'} ${eLista([...new Set(fs.map(f => f.nome.replace(/ – Op\. \d+$/, '')))])}.` : '.'));
-    if (nomes.size) p.push(`A atividade compreende: ${[...new Set(nomes.values())].map(baixa).join('; ')}.`);
+    const CONTA = ['', 'uma', 'duas', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze'], usadas = [...new Set(fs.map(f => f.nome.replace(/ – Op\. \d+$/, '')))];
+    p.push(`Esta ${doc === 'AET' ? 'Análise Ergonômica do Trabalho (AET)' : 'Avaliação Ergonômica Preliminar (AEP)'} foi elaborada a partir da análise da atividade real do posto ${posto || 'avaliado'}, conforme a NR-17, por meio do desdobramento da atividade em ${CONTA[linhas.length] || linhas.length} ${um ? 'operação' : 'operações'}` + (usadas.length ? `, da análise das amplitudes articulares por segmento corporal e da aplicação ${usadas.length === 1 ? 'da ferramenta' : 'das ferramentas'} ${eLista(usadas)}.` : ' e da análise das amplitudes articulares por segmento corporal.'));
+    const ciclo = [...new Set(nomes.values())].map(baixa); if (ciclo.length) p.push(ciclo.length === 1 ? `A atividade compreende ${ciclo[0]}.` : `O ciclo de trabalho compreende ${ciclo.slice(0, -1).join('; ')}; e ${ciclo.at(-1)}.`);
     const seg = Object.keys(SEGMENTOS).map(s0 => [s0, linhas.filter(x => segmentos(x.fatores || []).includes(s0)).map(x => x.n0)]).filter(([, l]) => l.length), outros = ['carga', 'repeticao', 'estatico', 'instavel'].map(k => [FALA[k], cod(k)]).filter(([, l]) => l.length);
-    if (seg.length) p.push(`As principais exposições são a sobrecarga ${eLista(seg.map(([s0, l]) => `${DOS[s0]} (${ops(l)})`))}` + (outros.length ? `, associada a ${eLista(outros.map(([t, l]) => `${t} (${ops(l)})`))}.` : '.'));
-    if (Object.keys(ext).length || Object.keys(aten).length) p.push([Object.keys(ext).length && `Nas amplitudes articulares, estão em Alto Risco: ${lista(ext)}.`, Object.keys(aten).length && `Em Atenção: ${lista(aten)}.`].filter(Boolean).join(' '));
-    if (prontas.length) p.push(`As ferramentas indicam ${eLista(prontas.map(f => `risco ${tipos[f.n - 1].toLowerCase()} pelo ${cita(f)}`))}.` + (quem.length > 1 ? ` Há convergência entre ${eLista(quem.map(f => f.nome))}.` : '') + (abertas.length ? ` Ainda a fechar: ${eLista(abertas.map(f => f.nome))}.` : ''));
+    if (seg.length) p.push(`A análise evidenciou sobrecarga ${eLista(seg.map(([s0, l]) => `${DOS[s0]} (${ops(l)})`))}` + (outros.length ? `, associada ${eLista(outros.map(([t, l]) => `${aO(t)} (${ops(l)})`))}.` : ', decorrente das posturas adotadas na operação.'));
+    if (Object.keys(ext).length || Object.keys(aten).length) p.push('A avaliação das amplitudes articulares evidenciou classificação ' + [Object.keys(ext).length && `de Alto Risco para ${lista(ext)}`, Object.keys(aten).length && `de Atenção para ${lista(aten)}`].filter(Boolean).join(' e ') + '.');
+    if (prontas.length) {
+      const iguais = prontas.length > 1 && quem.length === prontas.length, nivelDe = f => `risco ${tipos[f.n - 1].toLowerCase()}`;
+      p.push((iguais ? `Os resultados das ferramentas aplicadas demonstraram convergência: ${eLista(prontas.map(cita))} classificaram a atividade como de ${nivelDe(prontas[0])}.`
+        : prontas.length === 1 ? `A ferramenta ${cita(prontas[0])} indicou ${nivelDe(prontas[0])}.` : `As ferramentas aplicadas indicaram ${eLista(prontas.map(f => `${nivelDe(f)} pelo ${cita(f)}`))}.`) + (abertas.length ? ` Permanece a fechar a pontuação de ${eLista(abertas.map(f => f.nome))}.` : ''));
+    }
     const org = ['cognitivos', 'organizacionais', 'psicossociais'].flatMap(g => Object.entries(a[g] || {}).map(([r, v]) => [r.replace(/^[\d.]+\s*/, ''), LISTAS[({ cognitivos: COGNITIVOS, organizacionais: ORGANIZACIONAIS, psicossociais: PSICOSSOCIAIS })[g].find(([x]) => x === r)?.[1]]?.indexOf(txt(v)) ?? -1])).filter(([, i]) => i >= 0 && i < 3);
-    if (org.length) p.push(org.some(([, i]) => i) ? `Nos aspectos cognitivos, organizacionais e psicossociais, merecem atenção: ${eLista(org.filter(([, i]) => i).map(([r]) => r))}.` : 'Nos aspectos cognitivos, organizacionais e psicossociais avaliados, não foram identificadas inadequações.');
-    const pri = a.recomendacoes.filter(r => txt(r.recomendacao).trim()).slice(0, 3).map(r => baixa(semPonto(txt(r.recomendacao)).split(', com ')[0])), cl = semPonto(txt(a.classificacao));
-    if (cl) p.push(`${cl}.` + (pri.length ? ` São prioridades do plano de ação: ${pri.join('; ')}.` : ''));
+    if (org.length) p.push(org.some(([, i]) => i) ? `Quanto aos aspectos cognitivos, organizacionais e psicossociais, merecem atenção: ${eLista(org.filter(([, i]) => i).map(([r]) => r))}.` : 'Os aspectos cognitivos, organizacionais e psicossociais avaliados apresentaram-se compatíveis com as características da função, sem inadequações identificadas.');
+    const pri = a.recomendacoes.filter(r => txt(r.recomendacao).trim()).slice(0, 3).map(r => baixa(semPonto(txt(r.recomendacao)).split(', com ')[0])), causas = [...Object.keys(ext).map(minusc), ...outros.map(([t]) => t)], cl = semPonto(txt(a.classificacao).split(' A confirmar:')[0]).replace('determinado por ' + eLista(quem.map(cita)), x => (causas.length ? 'associado principalmente ' + eLista(causas.map(aO)) : x)), classe = cl.match(/^risco ergon[ôo]mico (baixo|moderado|alto)/i);
+    if (cl) p.push((classe ? `Conclui-se que o posto de trabalho apresenta ${classe[0].toUpperCase()}${cl.slice(classe[0].length)}.` : `${cl}.`) + (pri.length ? ` ${doc === 'AET' ? 'Recomenda-se a implantação do Plano de Ação, com prioridade para' : 'Recomenda-se priorizar'}: ${pri.join('; ')}.` + (doc === 'AET' ? ' Após as intervenções, recomenda-se a reavaliação ergonômica do posto.' : '') : ''));
+    // Na AEP, mais curta, os assuntos vizinhos dividem o parágrafo.
+    if (doc === 'AEP' && p.length > 4) p.splice(0, p.length, p.slice(0, 2).join(' '), ...(p.length > 5 ? [p.slice(2, 4).join(' '), p.slice(4, -1).join(' ')] : [p.slice(2, -1).join(' ')]), p.at(-1));
     a.conclusao = sug(p.join('\n\n'));
   };
 }

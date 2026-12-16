@@ -4,6 +4,7 @@ import { CADASTRO, CAMPOS } from './dados.js';
 import { gerar } from './pdf.js';
 import { aepInicial, aetInicial, aplicarFotos, linhaDoMomento, trocarPosturas, aplicarOperacoes, escrever, juntar } from './aep.js';
 import { docx, xlsx } from './arquivos.js';
+import { aplicar as aplicarPericia, contextoDe, periciar } from './perito.js';
 import { calcular, extrair, proxima } from './regras.js';
 import { Aviso, analisar, comPontos } from './visao.js';
 
@@ -42,10 +43,10 @@ async function relatorio(id, pedido) {
 class FotoSumiu extends Error {}
 const varias0 = p => (p.operacoes || []).length >= 2;
 const b64 = b => { let s = ''; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000)); return btoa(s); };
-export async function aep(p, chave = '', { fetch: f = globalThis.fetch, hoje = new Date().toLocaleDateString('pt-BR') } = {}) {
+export async function aep(p, chave = '', { verFotos = false, fetch: f = globalThis.fetch, hoje = new Date().toLocaleDateString('pt-BR') } = {}) {
   const doc = p.documento === 'AET' ? 'AET' : 'AEP', ident = p.identificacao || {};
   let a = doc === 'AET' ? aetInicial(ident, p.fatos || {}, p.niosh_il ?? null, hoje, p.escuta || {}, p) : aepInicial(ident, p.fatos || {}, p.niosh_il ?? null, hoje, p), aviso = null;
-  // Fotos (já borradas): o momento avaliado, com os pontos do corpo, e as fotos do posto. Só vão para o documento, nunca para a IA.
+  // Fotos (já borradas): o momento avaliado, com os pontos do corpo, e as fotos do posto. Vão para o documento; para a IA, só se a pessoa marcar e confirmar.
   const legendas = [], imagens = [], foto = async (blob, q, legenda) => { imagens.push({ jpeg: new Uint8Array(await blob.arrayBuffer()), w: q.largura, h: q.altura }); legendas.push(legenda); };
   const momento = async (id, n, legenda) => {
     const x = id && await obter(id), q = x?.resultado?.quadros[n]; if (!q || !x.jpegs[n]) return null;
@@ -53,22 +54,33 @@ export async function aep(p, chave = '', { fetch: f = globalThis.fetch, hoje = n
   };
   const em3d = async (id, n) => { const q = id && (await obter(id))?.resultado?.quadros[n]; return !!(q?.medidas3d && q.medidas.auto.obliqua); };
   // Cada foto do posto vira uma linha da análise, com o que se viu daquela postura. Sem legenda, vale a primeira frase do que a pessoa faz.
+  // Para a leitura das fotos: de que imagem e de que medidas veio cada linha da análise.
+  const origem = [], daLinha = async (id, n, fatos) => { const blob = id ? (await obter(id))?.jpegs[n] : null; origem.push({ id: blob ? id + '/' + n : null, fatos, blob }); };
   const varias = varias0(p), linhas = [], corrigidas = varias0(p) ? p.operacoes.map(o => o.postura) : [], feita = String(ident.atividade || '').trim().split('\n')[0].split('. ')[0].slice(0, 150).replace(/\.+$/, '');
   // Duas ou mais operações: cada uma vira uma linha da análise, com a foto e as ferramentas dela.
   if (varias) {
     const ops = []; for (const [i, o] of p.operacoes.entries()) ops.push({ nome: o.nome, fatos: o.fatos || {}, niosh_il: o.niosh_il ?? null, escolhidas: o.escolhidas ?? null, outras: o.outras || [], em3d: await em3d(o.analise, o.quadro), foto: await momento(o.analise, o.quadro, `Op. ${i + 1} – ${String(o.nome || '').trim() || 'Operação ' + (i + 1)} (com os pontos do corpo)`) });
     a = aplicarOperacoes(a, ops);
+    for (const o of p.operacoes) await daLinha(o.analise, o.quadro, o.fatos);
   } else {
     const i = await momento(p.analise, p.quadro, 'Momento avaliado pelo app (com os pontos do corpo)');
-    if (i != null) a = linhaDoMomento(a, { descricao: feita, fatos: p.fatos || {}, em3d: await em3d(p.analise, p.quadro), insistiu: (await obter(p.analise)).resultado.quadros[p.quadro].insistiu, foto: i }, p), corrigidas.push(p.postura);
+    if (i != null) { a = linhaDoMomento(a, { descricao: feita, fatos: p.fatos || {}, em3d: await em3d(p.analise, p.quadro), insistiu: (await obter(p.analise)).resultado.quadros[p.quadro].insistiu, foto: i }, p); corrigidas.push(p.postura); await daLinha(p.analise, p.quadro, p.fatos); }
   }
   for (const f of p.fotos || []) { const y = f.id && await obter(f.id); if (!y?.resultado) throw new FotoSumiu(); const q = y.resultado.quadros[0]; await foto(f.fatos ? await comPontos(y.jpegs[0], q) : y.jpegs[0], q, [String(f.legenda || '').trim() || 'Foto do posto', String(f.avaliacao || '').trim().slice(0, 400)].filter(Boolean).join(' – '));
-    if (!f.frente) corrigidas.push(f.postura), linhas.push({ descricao: String(f.legenda || '').trim() || feita, escrita: !!String(f.legenda || '').trim() && !f.automatica, nao_medida: f.nao_medida, fatos: f.fatos ?? null, em3d: f.em3d, insistiu: f.insistiu, principal: !!f.principal && !varias, foto: imagens.length - 1 }); }
+    if (!f.frente) await daLinha(f.id, 0, f.fatos), corrigidas.push(f.postura), linhas.push({ descricao: String(f.legenda || '').trim() || feita, escrita: !!String(f.legenda || '').trim() && !f.automatica, nao_medida: f.nao_medida, fatos: f.fatos ?? null, em3d: f.em3d, insistiu: f.insistiu, principal: !!f.principal && !varias, foto: imagens.length - 1 }); }
   let contexto = p.contexto || {};
   if (linhas.length) a = aplicarFotos(a, linhas, p);
   if (a.analise?.length && !varias) { a.linhas_de_fotos = a.analise.length; contexto = { ...contexto, fotos: a.analise.map(x => ({ n: x.ref, exigencias: x.exigencias.texto })) }; }
+  // A IA só olha as fotos quando a pessoa marcou e confirmou. O redator recebe a leitura, não a foto.
+  let pericia = p.ia?.pericia || p.pericia || {}; const ver = origem.filter(x => x.id && !pericia[x.id]);
+  if (verFotos && chave.trim() && ver.length && !p.ia && !p.aval) { const l = await periciar(Object.fromEntries(await Promise.all(ver.map(async x => [x.id, new Uint8Array(await x.blob.arrayBuffer())]))), chave, { fetch: f }); pericia = { ...pericia, ...l.pericia }; aviso = l.aviso; }
+  const temPericia = Object.keys(pericia).length > 0;
+  if (temPericia) { a = aplicarPericia(a, pericia, origem); contexto = { ...contexto, pericia: contextoDe(pericia, origem) }; }
   if (p.ia) a = { ...juntar(a, p.ia), ia: p.ia };
-  else if (chave.trim() && !p.aval) { try { a = await escrever(a, contexto, chave, { doc, fetch: f }); } catch (e) { aviso = 'sem os textos da IA: ' + e.message; } }
+  else if (chave.trim() && !p.aval) { try { a = await escrever(a, contexto, chave, { doc, fetch: f }); } catch (e) { aviso = [aviso, 'sem os textos da IA: ' + e.message].filter(Boolean).join('; '); } }
+  if (temPericia) a.ia = { ...a.ia, pericia }; // guardada com os textos: reabrir o documento não gasta de novo
+  if (a.notas_pericia?.length) a.notas_ia = [...a.notas_pericia, ...(a.notas_ia || [])];
+  delete a.notas_pericia;
   const nome = doc + ' ' + ([...(ident.posto || ident.setor || 'posto')].filter(ch => /[\p{L}\p{N} _-]/u.test(ch)).join('').slice(0, 60).trim());
   a = trocarPosturas(a, corrigidas);
   if (!a.atividade_real && String(ident.atividade || '').trim()) a.atividade_real = String(ident.atividade).trim(); // sem a IA, vale o que quem avaliou escreveu
@@ -88,7 +100,7 @@ export async function fetch(url, o = {}) {
   if (rota === 'proxima') { const c = corpo(); return json(proxima(c.fatos, c.pular)); }
   if (rota === 'narracao') return json(extrair(corpo().texto));
   if (rota === 'relatorio') return relatorio(null, corpo());
-  if (rota === 'aep') { try { return json(await aep(corpo(), new Headers(o.headers).get('x-ia-chave') || '')); } catch (e) { if (e instanceof FotoSumiu) return falha(404, 'Uma das fotos não está mais neste aparelho. Remova e adicione de novo.'); throw e; } }
+  if (rota === 'aep') { try { return json(await aep(corpo(), new Headers(o.headers).get('x-ia-chave') || '', { verFotos: new Headers(o.headers).get('x-ia-fotos') === 'sim' })); } catch (e) { if (e instanceof FotoSumiu) return falha(404, 'Uma das fotos não está mais neste aparelho. Remova e adicione de novo.'); throw e; } }
   if (rota !== 'analises') return falha(404, 'Não encontrado.');
   if (!id) {
     const novo = Date.now().toString(36) + Math.random().toString(36).slice(2, 10), a = { estado: 'fila', progresso: 0, erro: '', resultado: null, jpegs: [], cancelar: false }; mem.set(novo, a);
