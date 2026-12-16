@@ -4,7 +4,7 @@ import { CADASTRO, CAMPOS } from './dados.js';
 import { gerar } from './pdf.js';
 import { aepInicial, aetInicial, aplicarFotos, linhaDoMomento, trocarPosturas, aplicarOperacoes, escrever, juntar } from './aep.js';
 import { docx, xlsx } from './arquivos.js';
-import { aplicar as aplicarPericia, contextoDe, periciar } from './perito.js';
+import { aplicar as aplicarPericia, contextoDe, funcaoDe, periciar } from './perito.js';
 import { calcular, extrair, proxima } from './regras.js';
 import { Aviso, analisar, comPontos } from './visao.js';
 
@@ -73,7 +73,7 @@ export async function aep(p, chave = '', { verFotos = false, fetch: f = globalTh
   if (a.analise?.length && !varias) { a.linhas_de_fotos = a.analise.length; contexto = { ...contexto, fotos: a.analise.map(x => ({ n: x.ref, exigencias: x.exigencias.texto })) }; }
   // A IA só olha as fotos quando a pessoa marcou e confirmou. O redator recebe a leitura, não a foto.
   let pericia = p.ia?.pericia || p.pericia || {}; const ver = origem.filter(x => x.id && !pericia[x.id]);
-  if (verFotos && chave.trim() && ver.length && !p.ia && !p.aval) { const l = await periciar(Object.fromEntries(await Promise.all(ver.map(async x => [x.id, new Uint8Array(await x.blob.arrayBuffer())]))), chave, { fetch: f }); pericia = { ...pericia, ...l.pericia }; aviso = l.aviso; }
+  if (verFotos && chave.trim() && ver.length && !p.ia && !p.aval) { const l = await periciar(Object.fromEntries(await Promise.all(ver.map(async x => [x.id, new Uint8Array(await x.blob.arrayBuffer())]))), chave, { fetch: f, funcao: funcaoDe(contexto) }); pericia = { ...pericia, ...l.pericia }; aviso = l.aviso; }
   const temPericia = Object.keys(pericia).length > 0;
   if (temPericia) { a = aplicarPericia(a, pericia, origem); contexto = { ...contexto, pericia: contextoDe(pericia, origem) }; }
   if (p.ia) a = { ...juntar(a, p.ia), ia: p.ia };

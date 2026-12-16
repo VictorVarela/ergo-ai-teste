@@ -97,7 +97,7 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
 #addFator,#irPerg,#novo,#opGuardar,#agPrep{width:auto;padding-inline:24px}#novo{margin-top:24px}
 #rev .corpo{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}#rev .corpo>.larga{grid-column:1/-1}#rev .bloco{margin:0}.g3>details.rs[open]{grid-column:1/-1}#revBox>.lado button,#revPe button{width:auto;margin:0}#rev :is(textarea,select){font-size:15px}
 #fatores+#addFator{margin-top:12px}#opBox{margin-top:24px}}
-.expo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.expo select,.expo input{margin-top:4px}
+.expoRisco{font-weight:600;margin-top:8px}.expo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.expo select,.expo input{margin-top:4px}
 .fiTopo{display:flex;gap:14px;align-items:flex-start}.fiTopo img{width:110px;height:110px;object-fit:cover;border-radius:8px;background:var(--borda);flex:none}.fiTopo>div{flex:1;min-width:0}
 .fiCorpo{display:grid;gap:20px;padding-top:8px}.fiItens{display:grid;gap:18px;min-width:0}.fi fieldset{border:0;margin:0;padding:0;min-width:0}.fi legend{font-weight:700;font-size:15px;padding:0 0 8px}
 .fiG{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;align-items:end}.fc label{display:block;font-size:14px;margin-bottom:4px}.fc select,.fc input{margin:0}.fc .duo{display:grid;grid-template-columns:minmax(0,1fr) 72px auto;gap:6px;align-items:center}
@@ -395,6 +395,12 @@ function frenteMudou() {
   if (momento != null && quadros.length) { responderPelaImagem(); calcularJa(); } salvar();
 }
 function apagarFoto(f) { if (f.url) URL.revokeObjectURL(f.url); f.url = null; if (f.id) fetch('/analises/' + f.id, { method: 'DELETE', headers: cab, keepalive: true }).catch(() => {}); f.id = null; }
+// Já na Captura, a exposição que o app prevê para esta foto.
+function expoFoto(f) {
+  if (!textoFoto || !f.aval) return [];
+  const x = { id: f.id, quadro: 0, fatos: fatosDaFoto(f) }, dita = expoDita(x), p = preverExpo(x); if (!dita && !p.cat) return [];
+  return [no('p', { className: 'ajuda' }, dita ? 'Exposição: ' + dita + '.' : 'Exposição estimada' + (p.fonte === 'funcao' ? ' para a função (' + p.base + ')' : '') + ': ' + p.cat + '. Confirme em Resultados.')];
+}
 function pintarFoto(f) {
   let fig = $('foto' + f.n), img, acoes;
   if (!fig) {
@@ -409,7 +415,7 @@ function pintarFoto(f) {
   const faltou = f.estado === 'pronta' && !f.frente && f.medidas && f.falta?.length;
   const extra = faltou ? [no('details', { open: Object.values(f.manual || {}).some(v => v != null) }, no('summary', {}, 'Completar o que não foi medido (' + f.falta.length + ')'), posturaNaMao(f, f.falta))] : !semGente ? [] : [...(f.temPessoa ? [] : [no('div', { className: 'chips' }, ...naFoto(f).map(t => caixa(t, !!f.itens?.includes(t), v => { f.itens = naFoto(f).filter(x => (x === t ? v : f.itens?.includes(x))); })))]), caixa('Há uma pessoa nesta foto', !!f.temPessoa, v => { f.temPessoa = v; fotosProntas(); }), ...(f.temPessoa ? [posturaNaMao(f)] : [])];
   bts.forEach(x => { if (x.textContent === 'Remover') x.className = 'leve'; });
-  acoes.replaceChildren(...(f.aval || f.aviso ? [no('p', { className: 'sec' }, (num && f.estado === 'pronta' ? 'Foto ' + num + '. ' : '') + (f.aval || f.aviso))] : []), ...extra, ...bts);
+  acoes.replaceChildren(...(f.aval || f.aviso ? [no('p', { className: 'sec' }, (num && f.estado === 'pronta' ? 'Foto ' + num + '. ' : '') + (f.aval || f.aviso)), ...expoFoto(f)] : []), ...extra, ...bts);
 }
 // Avaliação de postura de cada foto do posto com pessoa. Da foto: ângulos e, no app do celular, o que a imagem mostra.
 // Das Perguntas vêm só carga e ritmo, que são da tarefa; pescoço, punho etc. são de outro momento e ficam em aberto (o resultado sai em faixa).
@@ -503,10 +509,39 @@ function pintarPosturas() {
 function exposicaoDe(x) {
   if (x.gente === false) return [];
   const k = 'analise|' + idLinha(x) + '|exposicao', t = docEd.ed[k]?.v || '', cat = textoFoto.EXPOSICOES.find(c => t.startsWith(c)) || '';
-  const s = no('select', { 'aria-label': 'Exposição, ' + x.rotulo }, new Option('Escolha', ''), ...textoFoto.EXPOSICOES.map(c => new Option(c, c))), d = no('input', { className: 't', maxLength: 120, placeholder: 'Detalhe, ex.: 4 vezes por turno', value: t.slice(cat.length).replace(/^[,\s]+/, ''), 'aria-label': 'Detalhe da exposição, ' + x.rotulo }); s.value = cat;
-  const g = () => { const v = [s.value, d.value.trim()].filter(Boolean).join(', '); if (v) docEd.ed[k] = { v, de: 'A confirmar' }; else delete docEd.ed[k]; salvar(); }; s.onchange = g; d.oninput = g;
-  return [no('div', { className: 'expo' }, no('label', {}, 'Exposição', s), no('label', {}, 'Detalhe', d))];
+  const p = preverExpo(x), ajuda = no('p', { className: 'ajuda' }), risco = no('p', { className: 'expoRisco' }), ok = no('button', { type: 'button', className: 'leve' }, 'Confirmar a estimativa');
+  const s = no('select', { 'aria-label': 'Exposição, ' + x.rotulo }, new Option(p.cat ? 'Estimada: ' + p.cat : 'Escolha', ''), ...textoFoto.EXPOSICOES.map(c => new Option(c, c))), d = no('input', { className: 't', maxLength: 120, placeholder: 'Detalhe, ex.: 4 vezes por turno', value: t.slice(cat.length).replace(/^[,\s]+/, ''), 'aria-label': 'Detalhe da exposição, ' + x.rotulo }); s.value = cat;
+  const g = () => { const v = [s.value, d.value.trim()].filter(Boolean).join(', '); if (v) docEd.ed[k] = { v, de: textoFoto.textoPrevisto(p) }; else delete docEd.ed[k]; diz(); salvar(); }; s.onchange = () => { g(); resumirExpo(x); }; d.oninput = g;
+  const diz = () => { ok.hidden = !p.cat || !!s.value; ajuda.textContent = s.value ? s.value + ': ' + textoFoto.SIGNIFICA[s.value] + '.' : !p.cat ? 'Informe a função ou o tipo de trabalho, na Captura, para o app estimar.' : (p.fonte === 'ia' ? 'Estimativa da IA, pela foto e pela função: ' : p.fonte === 'ficha' ? '' : 'Estimativa para a função (' + p.base + '), em jornada de 8 horas: ') + (p.fonte === 'ficha' ? p.base : (p.media || textoFoto.SIGNIFICA[p.cat]) + '.' + (p.fonte === 'ia' && p.base ? ' ' + p.base : '')) + ' Não é medida: confirme ou troque.'; risco.textContent = riscoExpoTxt(x); risco.hidden = !risco.textContent; };
+  ok.onclick = () => { s.value = p.cat; d.value ||= p.media; s.onchange(); }; diz();
+  return [no('div', { className: 'expo' }, no('label', {}, 'Exposição', s), no('label', {}, 'Detalhe', d)), ajuda, ok, risco];
 }
+// Exposição de cada linha: a que a pessoa informou ou a prevista (pela foto, se a IA olhou; senão, pela função).
+const textosFuncao = () => [val.id_posto, val.id_atividade, val.id_setor];
+function preverExpo(x, comIA = true) {
+  const k = idLinha(x), pericia = comIA ? docEd.ia.AET?.dados?.pericia?.[k] || docEd.ia.AEP?.dados?.pericia?.[k] : null;
+  return textoFoto.prever({ fatos: x.fatos, fatores: textoFoto.fatores(x.fatos || {}), textos: textosFuncao(), area: val.id_area, pericia });
+}
+const expoDita = x => textoFoto.EXPOSICOES.find(c => (docEd.ed['analise|' + idLinha(x) + '|exposicao']?.v || '').startsWith(c)) || '';
+function riscoExpo(x) {
+  if (x.gente === false || !x.fatos) return null;
+  const p = preverExpo(x), dita = expoDita(x), cat = dita || p.cat, e = [1, 1, 2, 3][textoFoto.EXPOSICOES.indexOf(cat)] || 0, r = textoFoto.riscoExposto(x.fatos, { e, estimada: !dita, travas: p.travas, semCarga: p.semCarga }, escolhaAtual().escolhidas);
+  return r && { ...r, cat, dita, p };
+}
+const CLASSE = ['', 'baixo', 'moderado', 'alto'];
+function riscoExpoTxt(x) {
+  const r = riscoExpo(x); if (!r) return x.fatos ? 'Complete a ficha do REBA e do RULA para ver o risco já com a exposição.' : ''; if (!r.cat) return '';
+  const ex = 'exposição ' + r.cat.toLowerCase() + (r.dita ? '' : ' (estimada)');
+  return 'Pela postura: risco ' + CLASSE[r.postura] + '. Com ' + ex + ': risco ' + CLASSE[r.final] + '.' + (r.motivo === 'trava' ? ' Não reduz, por ' + textoFoto.eLista(r.p.travas) + '.' : r.motivo === 'carga' ? ' Informe a carga na ficha do REBA e do RULA: sem ela, uma estimativa não reduz o risco.' : r.motivo === 'reduz' && r.p.semCarga ? ' Vale se a carga não passar de 10 kg.' : '');
+}
+// Uma frase para o parecer: o pior risco das posturas, já com a exposição.
+function fraseExpo() {
+  const l = linhasPostura().map(x => ({ x, r: riscoExpo(x) })).filter(y => y.r?.cat); if (!l.length) return '';
+  const f = Math.max(...l.map(y => y.r.final)), post = Math.max(...l.map(y => y.r.postura)), est = l.some(y => !y.r.dita);
+  return 'Considerando a exposição de cada operação' + (est ? ', em parte estimada pela função' : '') + ', as posturas com pontuação fechada indicam risco ' + CLASSE[f] + (f < post ? ', e não ' + CLASSE[post] + ', porque a postura de maior pontuação é ocasional' : '') + '.' + (est ? ' Confirme a exposição em "Postura em cada foto".' : '');
+}
+// Ao escolher a exposição, refaz só o parecer do alto e o cartão da Captura: a lista não se redesenha embaixo do dedo.
+function resumirExpo(x) { if (metodos) pintarParecer(false); if (x.foto && fotos.includes(x.foto)) pintarFoto(x.foto); }
 async function avaliarFoto(f) {
   if (f.frente || f.estado !== 'pronta') return;
   let aval = '', aviso = '';
@@ -654,7 +689,7 @@ function campo(pai, id, rotulo, tipo, obj, chave, aoMudar, ajuda) {
 let telaAtual = 1;
 function tela(n) {
   if ($('agBox')) $('agBox').hidden = true;
-  telaAtual = n; $('imgs').hidden = !quadros.length; $('semImg').hidden = !!quadros.length; if (n === 2) { sugerir(); pintarFicha(); }
+  telaAtual = n; if (n === 1) for (const f of fotos) if (f.aval) pintarFoto(f); $('imgs').hidden = !quadros.length; $('semImg').hidden = !!quadros.length; if (n === 2) { sugerir(); pintarFicha(); }
   $('inicio').hidden = n !== 1; $('res').hidden = n !== 2; $('fim').hidden = n !== 3;
   document.querySelectorAll('nav button').forEach(b => +b.dataset.ir === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
   falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { $('revBox').hidden = !textoFoto; if (revDoc) abrirRev(revDoc, false); if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); montarFerr(); pintarPosturas(); }
@@ -689,7 +724,7 @@ function montarIdent() {
   // A descrição do cadastro entra sozinha, mas nunca apaga o que a pessoa escreveu ou ditou.
   if (!val.id_mexeu) val.id_atividade = posto?.atividade || '';
   const c = $('ident'), foco = document.activeElement?.id; c.replaceChildren();
-  const muda = () => { editando = null; montarIdent(); acharArea(); montarIdent(); lembrar(); };
+  const muda = () => { editando = null; montarIdent(); acharArea(); montarIdent(); lembrar(); for (const f of fotos) if (f.aval) pintarFoto(f); };
   campo(c, 'id_empresa', 'Empresa', lista(cadastro.empresas), val, 'id_empresa', muda);
   campo(c, 'id_setor', 'Setor', lista(emp?.setores), val, 'id_setor', muda).disabled = !emp;
   campo(c, 'id_posto', 'Posto de trabalho ou GHE', lista(set?.postos), val, 'id_posto', muda).disabled = !set;
@@ -860,6 +895,10 @@ const parteTxt = x => [...x.visto, ...(x.falta.length ? ['falta informar: ' + x.
 const pontosTxt = (n, x) => faixaTxt(x) + (n === 'OWAS' ? '' : ' de ' + x.ate);
 function exposicaoVideo() { return quadros.length < 5 ? [] : mais.exposicao(quadros.filter(q => q.p && q.m && !q.m.obliqua).map(q => q.m.angulos)); }
 function parecer() {
+  const p = parecerBase(), t = textoFoto ? fraseExpo() : ''; if (t) { p.conclusao[0] = p.conclusao[0].replace(/^Risco indicado:/, 'Risco indicado pela pontuação, sem a exposição:'); p.conclusao.splice(1, 0, t); }
+  return p;
+}
+function parecerBase() {
   const c = mais.corpo(ft()), m = mais.melhorias(ft()), h = Number(String(val.x_niosh_h || '').replace(',', '.'));
   return mais.avaliar({ area: { chave: val.id_area || '', nome: area().nome, semCarga: !!area().semCarga }, fatos: ft(), metodos, extras: Object.fromEntries(metodosExtras().map(([k, x, r]) => [k, { ...r, nome: x.nome }])), nioshH: metodosExtras().some(([k]) => k === 'niosh') ? h : null,
     corpo: Object.fromEntries(Object.entries(c).map(([k, x]) => [k, x.nivel])), partes: PARTES_CORPO, checks: itensCheck().map(([k, g, p, ac]) => ({ id: k, cap: g, pergunta: p, resp: val['c_' + k] || '', acao: ac })),
@@ -875,8 +914,8 @@ function pintarKpis(r) {
     k('NR-17', nao ? nao + (nao > 1 ? ' não atendem' : ' não atende') : ind ? ind + ' com indício' : falta ? falta + ' a verificar' : 'Sem pendência', [nao && ind ? ind + ' com indício' : '', falta && (nao || ind) ? falta + ' a verificar' : ''].filter(Boolean).join(', ') || 'itens da lista curta', nao ? COR[3] : ind ? COR[2] : falta ? COR[0] : COR[1]),
     ...(ok.length ? [k('Fotos', ok.length, ok.filter(f => f.medidas || f.temPessoa).length + ' com pessoa')] : []));
 }
-function pintarParecer() {
-  pintarPosturas();
+function pintarParecer(lista = true) {
+  if (lista) pintarPosturas();
   if (!mais) return; $('parBox').hidden = !metodos; if (!metodos) return; const r = parecer();
   const passo = q => { const l = r.fazer.filter(x => x.quando === q); return l.length ? [no('p', { className: 'niv' }, q), no('ul', {}, ...l.map(x => no('li', {}, x.oque, no('span', { className: 'ajuda' }, ' (' + x.porque + ')'))))] : []; };
   $('par').className = 'g3'; pintarKpis(r);
@@ -1063,7 +1102,7 @@ function sugerirArea() {
 function acharArea() { val.id_area = chaveFicha() ? lerAreas()[chaveFicha()] || sugerirArea() : ''; }
 function mudarArea() {
   if (chaveFicha()) try { localStorage.setItem(CH_AREAS, JSON.stringify({ ...lerAreas(), [chaveFicha()]: val.id_area })); } catch {}
-  editando = null; aplicarArea();
+  editando = null; aplicarArea(); for (const f of fotos) if (f.aval) pintarFoto(f);
 }
 function aplicarArea() {
   const a = area(), c = $('check'); c.replaceChildren();
@@ -1448,8 +1487,8 @@ async function prepararDoc(doc, ia, aoAvancar) {
 }
 // Para a IA vai só a categoria (Ocasional, Pontual, Intermitente, Frequente), nunca o texto livre.
 function exposicoesIA() {
-  const l = linhasPostura().map((x, i) => ({ n: i + 1, exposicao: textoFoto.EXPOSICOES.find(c => (docEd.ed['analise|' + idLinha(x) + '|exposicao']?.v || '').startsWith(c)) })).filter(x => x.exposicao);
-  return l.length ? { exposicoes: l } : {};
+  const l = linhasPostura().map((x, i) => ({ n: i + 1, exposicao: expoDita(x) || (x.gente === false ? '' : preverExpo(x, false).cat), estimada: !expoDita(x) })).filter(x => x.exposicao), fn = textoFoto.funcaoTipica(textosFuncao(), val.id_area);
+  return { ...(l.length ? { exposicoes: l } : {}), ...(fn ? { funcao_tipica: fn.nome } : {}) };
 }
 function riscosDoc() {
   return listaFatores().map(g => ({ id: Object.keys(fatores).find(k => fatores[k] === g), fator: g.fator || '', origem: g.origem, acao: g.acao || '', acao_dela: !!(g.mexeuAcao || g.extra), extra: !!g.extra, mexido: !!(g.sev || g.resp || g.prazo || g.mexeuAcao || g.extra), nivel: nivel(g), responsavel: g.resp || '', prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' }));
@@ -1461,7 +1500,7 @@ function docFinal(b, { limpar = false, cru = false } = {}) {
     for (const [k, x] of Object.entries(docEd.ed)) { const m = k.match(/^(AEP|AET)::(.*)$/s); if (!m) ed[k] = x.v; else if (m[1] === b.doc) ed[m[2]] = x.v; }
     for (const x of ls) { if (x.dono.postura) ed['analise|' + idLinha(x) + '|exigencias'] = x.dono.postura; if (x.foto?.mexida) ed['analise|' + idLinha(x) + '|descricao'] = x.foto.legenda; }
   }
-  return textoFoto.finalizar(b.aval, { ids: ls.map(idLinha), riscos: riscosDoc(), ed, limpar });
+  return textoFoto.finalizar(b.aval, { ids: ls.map(idLinha), riscos: riscosDoc(), ed, limpar, previsao: ls.map(x => (x.gente === false ? null : preverExpo(x))) });
 }
 async function gerarAEP(doc = 'AEP') {
   const bs = [$('aepGerar'), $('aetGerar')]; bs.forEach(x => { x.disabled = true; });
@@ -1632,6 +1671,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 36.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 37.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
