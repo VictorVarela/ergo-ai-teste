@@ -464,7 +464,7 @@ function legendar(f) {
   if (f.frente || f.mexida || !mais?.descreverFoto) return;
   // Se a IA já olhou a foto, vale a operação que ela viu. Senão, a ação da tarefa, o objeto e onde, pela postura desta foto.
   const fx = fatosDaFoto(f) || (f.temPessoa ? {} : null), visto = (docEd.ia.AET?.dados?.pericia || docEd.ia.AEP?.dados?.pericia || {})[f.id + '/0']?.operacao;
-  f.legenda = (fx && visto ? visto.trim().replace(/\.+$/, '') : mais.descreverFoto(fx, { texto: val.id_atividade || '', textos: textosFoto(), area: val.id_area || '', itens: [...new Set([...(f.itens || []), ...(f.vistos || [])])] })).slice(0, 150);
+  f.legenda = (fx && visto ? textoFoto.soAtividade(visto.replace(/\.+$/, '')) : mais.descreverFoto(fx, { texto: val.id_atividade || '', textos: textosFoto(), area: val.id_area || '', itens: [...new Set([...(f.itens || []), ...(f.vistos || [])])] })).slice(0, 150);
   const t = $('foto' + f.n)?.querySelector('textarea.t'); if (t && document.activeElement !== t) t.value = f.legenda;
 }
 // Postura de cada foto, para o parecer e o PDF. Sem legenda: ela pode ter nome.
@@ -1747,6 +1747,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 40.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 41.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

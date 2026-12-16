@@ -477,7 +477,7 @@ export function regras(doc = 'AEP') {
 Estilo dela: português formal e técnico, terceira pessoa, frases completas e objetivas, sem exageros. O leitor precisa achar que foi ela quem escreveu.
 
 A voz dela, campo a campo (exemplos fictícios: copie o jeito, nunca o conteúdo):
-- Descrição da operação: substantivo de ação + objeto + origem, destino ou momento do ciclo. Ex.: "Retirada de sacos do palete em nível baixo para a esteira, a cada troca de lote."
+- Descrição da operação: substantivo de ação + objeto + origem, destino ou momento do ciclo. Ex.: "Retirada de sacos do palete para a esteira, a cada troca de lote." Só a atividade, sem análise ergonômica: postura, altura em relação ao corpo, amplitude, esforço, repetição e risco vão nas exigências.
 - Exigências, operação com carga ou força: abre pelo esforço, segue com o movimento e a condição, fecha na consequência; as partes vão separadas por ponto e vírgula. Ex.: "Levantamento e deposição manual de sacos de 20 kg; flexão acentuada de tronco (> 60°) associada à rotação, com a carga afastada do corpo; pega sem alças, que exige preensão sustentada. A repetição ao longo do turno caracteriza sobrecarga cumulativa da coluna lombar e dos ombros."
 - Exigências, operação leve: diz isso com naturalidade. Ex.: "Registro em prancheta, com leve flexão cervical, sem exigência física significativa."
 - Observação de item: a exposição informada primeiro, depois a causa concreta. Ex.: "Frequente. Condução do carrinho carregado entre o estoque e a linha."
@@ -502,7 +502,7 @@ Regras que não podem ser quebradas:
 - A imagem não mede luz, ruído nem temperatura.
 - "analise": de ${LINHAS[doc]} linhas com as operações do ciclo, em ordem; "exposicao" só se foi informada, senão "A confirmar". Se os dados trazem "operacoes" ou "fotos", a análise já tem uma linha por operação, com aqueles números: devolva "analise" vazia, escreva em "operacoes" e use só aqueles números em "referencias".
 - "operacoes": uma entrada por número recebido que tenha exigências avaliadas. "exigencias" reescreve o texto recebido no racional acima, sem perder nem acrescentar achado. "descricao" só quando a tarefa informada ou a perícia deixa claro o que se faz naquela operação; senão, "". Sem "operacoes" nem "fotos" nos dados, devolva a lista vazia.
-- "atividade_real": como o trabalho acontece de fato, em relação ao prescrito, com a variabilidade informada e o que não aparece nas fotos.
+- "atividade_real": como o trabalho acontece de fato, em relação ao prescrito, com a variabilidade informada e o que não aparece nas fotos. É relato do trabalho, sem análise ergonômica: nada de postura, amplitude, esforço nem risco.
 - "posturas_obs": até 200 caracteres, com a postura que predomina e a alternância.
 - "recomendacoes": concretas e viáveis no posto, na ordem da hierarquia; "justificativa" com o mecanismo reduzido e a ferramenta ou o achado que a sustenta; "referencias" com os números das operações (ex.: "1, 3"); "tipo" conforme a natureza da medida.
 - "classificacao": uma frase que começa com "Risco ergonômico baixo", "Risco ergonômico moderado" ou "Risco ergonômico alto", com os determinantes. Se as ferramentas ainda estão a preencher, diga que a classificação depende delas.
@@ -539,10 +539,10 @@ export function juntar(aval, ia) {
   for (const k of ['atividade_real', 'posturas_obs', 'classificacao', 'conclusao']) if (!a[k] && s(ia[k])) a[k] = sug(s(ia[k]));
   const n0 = a.linhas_de_fotos || 0;
   // Com fotos, a tabela tem só as fotos: a IA não acrescenta linha.
-  if (!a.analise?.length) a.analise = (ia.analise || []).filter(x => s(x.descricao)).map((x, i) => ({ descricao: sug(s(x.descricao).replace(/^\d+[.)]\s*/, '')), exigencias: sug(s(x.exigencias)), exposicao: sug(s(x.exposicao) || 'A confirmar'), ref: String(i + 1) }));
+  if (!a.analise?.length) a.analise = (ia.analise || []).filter(x => s(x.descricao)).map((x, i) => ({ descricao: sug(soAtividade(s(x.descricao).replace(/^\d+[.)]\s*/, ''))), exigencias: sug(s(x.exigencias)), exposicao: sug(s(x.exposicao) || 'A confirmar'), ref: String(i + 1) }));
   // As operações que já existem: a IA melhora só o que o app sugeriu. O que a pessoa escreveu fica.
   const textos = new Map((ia.operacoes || []).map(x => [x.n, x]));
-  a.analise = a.analise.map(x => { const novo = x.avaliada && textos.get(+x.ref); return novo ? { ...x, ...Object.fromEntries(['descricao', 'exigencias'].filter(k => s(novo[k]) && x[k].sugerido).map(k => [k, sug(s(novo[k]))])) } : x; });
+  a.analise = a.analise.map(x => { const novo = x.avaliada && textos.get(+x.ref); return novo ? { ...x, ...Object.fromEntries(['descricao', 'exigencias'].filter(k => s(novo[k]) && x[k].sugerido).map(k => [k, sug(k === 'descricao' ? soAtividade(s(novo[k])) : s(novo[k]))])) } : x; });
   for (const x of ia.itens || []) {
     if (!(x.item in ITENS) || !['1', '2', '3'].includes(x.nivel)) continue;
     const grupo = Object.keys(GRUPOS).find(g => GRUPOS[g].some(([r]) => r === x.item)), atual = { ...(a[grupo] || {}) };
@@ -555,6 +555,9 @@ export function juntar(aval, ia) {
 }
 // Conferência automática: o que ela não escreveria e o número que não está nos dados. Espelho de estilo() em redacao.py.
 const FAIXAS_GRAUS = new Set(Object.values(LISTAS).flat().flatMap(t => [...String(t).matchAll(/(\d+)°/g)].map(m => +m[1])));
+// A descrição diz só a atividade. Postura, altura em relação ao corpo e esforço são análise e ficam em exigências. Espelho de so_atividade() em redacao.py.
+const ANALISE = /(?:\s*[,;])?\s+(?:em\s+nível\s+(?:muito\s+)?(?:baixo|alto|elevado|médio|do\s+(?:piso|solo|chão))|(?:(?:em\s+altura\s+)?(?:acima|abaixo)|(?:na|à)\s+(?:altura|linha)|(?:ao|no)\s+nível)\s+d[aeo]s?\s+(?:(?:linha|altura|nível)\s+d[aeo]s?\s+)?(?:ombros?|cintura|cabeça|joelhos?|peito|cotovelos?|quadril)|(?:(?:em|na|com)\s+)?(?:postura|posição)\s+(?:em\s+pé|sentada|ortostática|agachada|ajoelhada|de\s+cócoras|estática|forçada|inadequada|desfavorável)|em\s+pé|sentad[oa]s?|agachad[oa]s?|ajoelhad[oa]s?|(?:em|de)\s+cócoras|com\s+(?:(?:leve|acentuada|intensa)\s+)?(?:(?:os?|as?)\s+)?(?:tronco|braços?|ombros?|joelhos?|punhos?|pescoço|coluna|flexão|extensão|rotação|torção|inclinação|abdução|elevação\s+d[eo]s?\s+(?:braços|ombros|membros)|desvio|postura|esforço|sobrecarga|risco)[^,;.]*)(?![\p{L}\p{N}_])/giu;
+export function soAtividade(t) { const r = String(t || '').replace(ANALISE, '').replace(/\s+([,;.])/g, '$1').trim(); return r || String(t || '').trim(); }
 const FIM = '(?![\\p{L}\\d_])', COMECA_POSTURA = /^(postura|flex[ãa]o|extens[ãa]o|rota[çc][ãa]o|inclina[çc][ãa]o|tronco|ombros?|bra[çc]os?|em p[ée]|sentad|agachad|ajoelhad|o trabalhador|trabalhador|a pessoa|pessoa)/i;
 const CONSEQUENCIA = /sobrecarg|fadiga|impacto|desequil|instabilidade|compress|tens[ãa]o|desgaste|risco de|picos? de for|esfor[çc]o|solicita|sem exig[êe]ncia|sem desvio|exposi[çc]/i;
 const BASTIDOR = new RegExp('(^|[^\\p{L}\\d_])(fotos?|fotografias?|imagem|imagens|aplicativo|app|IA|rascunho)' + FIM + '|per[íi]cia visual|medi[çc][ãa]o autom', 'iu');

@@ -1,6 +1,7 @@
 // Pré-análise: o que o app sugere antes de a ergonomista conferir. TESTE, sem validade.
 // Tudo aqui é sugestão com o motivo ao lado. Só vira resposta quando ela confirma, e nunca entra no documento como conferido.
 // Os limites, os valores típicos e os níveis por função são julgamento [a confirmar] pela ergonomista.
+import { soAtividade } from './aep.js';
 import { funcaoTipica } from './exposicao.js';
 
 const eLista = l => (l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l.at(-1) : String(l[0] ?? ''));
@@ -134,21 +135,23 @@ export function estimarFatores({ posturas = [], area = '', semCarga = false, tex
 }
 
 // ---------- Descrição da foto ----------
-// A operação daquela foto: ação, objeto e onde. Nunca repete a descrição do posto nem começa pela postura.
+// Só a atividade: ação, objeto, origem ou destino. Nenhuma análise ergonômica (altura em relação ao corpo, postura, esforço): isso fica em exigências.
 // [verbo na descrição da tarefa, nome da ação, movimenta objeto?]
 const ACOES = [
   [/rep[õo]e|repor|reposi[çc][ãa]o|abastec\w*/, 'Reposição', 1], [/descarreg\w*/, 'Descarregamento', 1], [/empilh(a|ar|am)\b/, 'Empilhamento', 1], [/carreg(a|ar|am)\b/, 'Carregamento', 1], [/(pega|pegar|retira|retirar)\b/, 'Retirada', 1], [/guard(a|ar)\b|armazen\w*/, 'Armazenagem', 1], [/separ(a|ar)\b/, 'Separação', 1], [/(transport|lev)(a|ar)\b|empurr\w*|pux(a|ar)\b/, 'Transporte', 1],
   [/desmont(a|ar)\b/, 'Desmontagem'], [/mont(a|ar)\b/, 'Montagem'], [/parafus(a|ar)\b/, 'Fixação'], [/encaix(a|ar)\b/, 'Encaixe'], [/embal(a|ar)\b/, 'Embalagem'], [/cort(a|ar)\b/, 'Corte'], [/sold(a|ar)\b/, 'Soldagem'], [/costur(a|ar)\b/, 'Costura'], [/limp(a|ar)\b/, 'Limpeza'], [/varr(e|er)\b/, 'Varrição'], [/lav(a|ar)\b/, 'Lavagem'], [/pint(a|ar)\b/, 'Pintura'], [/prepar(a|ar)\b/, 'Preparo'], [/confer(e|ir)\b/, 'Conferência'], [/registr(a|ar)\b|pass(a|ar) (os )?produtos/, 'Registro'], [/organiz(a|ar)\b/, 'Organização'], [/digit(a|ar)\b/, 'Digitação'], [/oper(a|ar)\b/, 'Operação'], [/dirig(e|ir)\b/, 'Condução'],
 ];
 const PADRAO = { 'Repositor de mercadorias': ['Reposição', 'mercadorias', 1], 'Ajudante de carga e descarga': ['Movimentação', 'cargas', 1], 'Almoxarife ou separador': ['Separação', 'materiais', 1], 'Movimentação de cargas': ['Movimentação', 'cargas', 1], 'Auxiliar de limpeza': ['Limpeza', 'superfícies'], 'Operador de caixa': ['Registro', 'produtos'], 'Trabalhador da construção civil': ['Movimentação', 'materiais', 1], 'Coletor de resíduos': ['Coleta', 'resíduos', 1], 'Montador ou operador de produção': ['Montagem', 'peças'], 'Montagem e trabalho repetitivo': ['Montagem', 'peças'] };
-// "Repõe bebidas no salão." -> Reposição, bebidas. O objeto vai até a primeira preposição.
+// "Repõe bebidas no salão." -> Reposição, bebidas, no salão. Só o que a pessoa escreveu, sem postura nem altura.
+const ONDE = /^(?:no|na|nos|nas|ao|à|do|da|dos|das|para|entre|até|sobre)$/;
 function acoesDe(texto) {
-  return String(texto || '').toLowerCase().split(/[.;\n,]| e (?=\p{L}+)/u).flatMap(fr => {
+  return String(texto || '').split(/[.;\n,]| e (?=\p{L}+)/u).flatMap(cru => {
+    const fr = soAtividade(' ' + cru).toLowerCase();
     for (const [re, nome, move] of ACOES) {
       const m = re.exec(fr); if (!m) continue;
-      const resto = fr.slice(m.index + m[0].length).trim().replace(/^(de|do|da|dos|das|o|a|os|as|um|uma)\s+/, '');
-      const obj = nome === 'Registro' && /produtos/.test(m[0]) ? 'produtos' : (' ' + resto).split(/\s(?:no|na|nos|nas|em|com|para|pra|por|ao|à|do|da|dos|das|até|sobre|entre|usando)(?=\s|$)/)[0].replace(/[^\p{L}\p{N}\s-]/gu, '').trim().split(/\s+/).slice(0, 4).join(' ');
-      return [{ nome, obj, move: !!move }];
+      const w = fr.slice(m.index + m[0].length).trim().replace(/^(de|o|a|os|as|um|uma)\s+/, '').split(/\s+(?:com|usando|por|durante|em)(?=\s|$)|[()]/)[0].split(/\s+/).filter(Boolean), i = w.findIndex(x => ONDE.test(x)), n = i < 0 ? w.length : i;
+      const onde = i < 0 ? '' : w.slice(i, i + 8).join(' ').replace(/\s+(?:no|na|nos|nas|ao|à|do|da|dos|das|para|entre|até|sobre|de|o|a|os|as)$/, '');
+      return [{ nome, obj: nome === 'Registro' && /produtos/.test(m[0]) ? 'produtos' : w.slice(0, Math.min(n, 4)).join(' '), onde, move: !!move }];
     }
     return [];
   });
@@ -156,12 +159,10 @@ function acoesDe(texto) {
 const LUGAR = [['prateleiras ou estoque', 'na prateleira'], ['bancada ou balcão', 'na bancada'], ['veículo', 'junto ao veículo']];
 export function descreverFoto(fatos, { texto = '', textos = [], area = '', itens = [] } = {}) {
   if (!fatos) return itens.length ? ('Vista do posto sem pessoa: ' + eLista(itens)).slice(0, 150) : 'Vista geral do posto, sem pessoa';
-  const f = fatos, cima = alto(f), sentado = f.posicao === 'sentado', baixo = !sentado && (BAIXO.includes(f.posicao) || f.tronco > 60 || f.joelho >= 60), anda = f.posicao === 'andando';
-  const l = acoesDe(texto), p = PADRAO[funcaoTipica(textos, area)?.nome];
-  const a = (anda && l.find(x => x.nome === 'Transporte')) || ((baixo || cima) && l.find(x => x.move)) || l.find(x => x.nome !== 'Transporte') || l[0] || (p && { nome: p[0], obj: p[1], move: !!p[2] });
-  const obj = a?.obj || l.find(x => x.obj)?.obj || (f.carga > 0 ? 'carga' : ''), de = obj ? ' de ' + obj : '';
-  const acao = !a ? (f.carga > 0 ? 'Manuseio de carga' : 'Atividade no posto de trabalho') : a.move && anda ? 'Transporte' + (de || ' de carga') : a.move && (baixo || cima) ? 'Retirada ou colocação' + (de || ' de carga') : a.nome + de;
-  const lugar = LUGAR.find(([k]) => itens.includes(k))?.[1] || '';
-  const onde = cima ? 'acima da linha dos ombros' : BAIXO.includes(f.posicao) ? 'junto ao piso' : baixo ? 'em nível baixo' : sentado ? 'na posição sentada' : anda ? (MEIO.test(texto) && a?.move ? 'com ' + texto.match(MEIO)[0].toLowerCase() : 'em deslocamento') : f.tronco >= 20 ? 'abaixo da linha da cintura' : f.braco >= 45 ? 'na altura do peito' : '';
-  return (acao + (lugar ? ' ' + lugar : '') + (onde ? (lugar ? ', ' : ' ') + onde : '')).slice(0, 150);
+  const anda = fatos.posicao === 'andando', l = acoesDe(texto), p = PADRAO[funcaoTipica(textos, area)?.nome];
+  const a = (anda && l.find(x => x.nome === 'Transporte')) || l.find(x => x.nome !== 'Transporte') || l[0] || (p && { nome: p[0], obj: p[1], onde: '', move: !!p[2] });
+  const obj = a?.obj || l.find(x => x.obj)?.obj || (fatos.carga > 0 ? 'carga' : ''), de = obj ? ' de ' + obj : '', leva = anda && a?.move, meio = leva && texto.match(MEIO);
+  const acao = !a ? (fatos.carga > 0 ? 'Manuseio de carga' : 'Atividade no posto de trabalho') : leva ? 'Transporte' + (de || ' de carga') + (meio ? ' com ' + meio[0].toLowerCase() : '') : a.nome + de;
+  const onde = leva && a.nome !== 'Transporte' ? '' : LUGAR.find(([k]) => itens.includes(k))?.[1] || a?.onde || '';
+  return (acao + (onde ? ' ' + onde : '')).slice(0, 150);
 }
