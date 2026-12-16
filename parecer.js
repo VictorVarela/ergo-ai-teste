@@ -9,7 +9,7 @@ const faixa = m => (m.min === m.max ? String(m.min) : m.min + ' a ' + m.max);
 const minus = t => t.replace(/[.?]$/, '').replace(/^./, c => c.toLowerCase());
 
 /* d: { area: {chave, nome, semCarga}, fatos, metodos, extras: {niosh|strain|rosa|tlx: resultado com escore}, nioshH,
-        corpo: {parte: nivel}, partes: {parte: nome}, checks: [{id, cap, pergunta, resp: sim|parcial|nao|na, obs, acao}], ouvidos, psico: [], aet,
+        corpo: {parte: nivel}, partes: {parte: nome}, checks: [{id, cap, pergunta, resp: sim|parcial|nao|na, obs, acao, sug, porque}], ouvidos, psico: [], aet,
         melhorias: [{acao}], trocas: texto, video: [{nome, pct}] } */
 export function avaliar(d) {
   const f = d.fatos, x = d.extras, ms = Object.entries(d.metodos), fotos = d.fotos || [], reba = fotos.filter(t => t.min != null && !t.principal);
@@ -21,16 +21,18 @@ export function avaliar(d) {
   const linhas = [];
   // provas: o que os dados mostram contra o atendimento; notas: o que vale registrar, sem acusar.
   const cap = (item, titulo, prefixos, { provas = [], notas = [], acoes = [], conferir = '', na = false, nunca = [] } = {}) => {
-    const cs = d.checks.filter(c => prefixos.some(p => c.cap.startsWith(p))), nao = cs.filter(c => c.resp === 'nao'), parcial = cs.filter(c => c.resp === 'parcial'), sim = cs.filter(c => c.resp === 'sim' && !nunca.includes(c.id)), vazio = cs.filter(c => !c.resp), doc = cs.filter(c => c.resp === 'sim' && nunca.includes(c.id));
-    const s = nao.length ? 'nao' : parcial.length ? 'parcial' : provas.length ? 'indicio' : (na && !sim.length) || (cs.length && cs.every(c => c.resp === 'na')) ? 'na' : vazio.length || doc.length || !sim.length ? 'falta' : 'sim';
+    const cs = d.checks.filter(c => prefixos.some(p => c.cap.startsWith(p))), nao = cs.filter(c => c.resp === 'nao'), parcial = cs.filter(c => c.resp === 'parcial'), sim = cs.filter(c => c.resp === 'sim' && !nunca.includes(c.id)), vazio = cs.filter(c => !c.resp), sug = vazio.filter(c => c.sug), doc = cs.filter(c => c.resp === 'sim' && nunca.includes(c.id));
+    // Sugestão do app que ninguém conferiu: aponta indício, nunca fecha como "não atende" nem como "atende".
+    const contra = sug.filter(c => ['nao', 'parcial'].includes(c.sug)), suposto = c => ({ nao: 'não atende', parcial: 'atende parcialmente', sim: 'atende', na: 'não se aplica' })[c.sug];
+    const s = nao.length ? 'nao' : parcial.length ? 'parcial' : provas.length || contra.length ? 'indicio' : (na && !sim.length) || (cs.length && cs.every(c => c.resp === 'na')) ? 'na' : vazio.length || doc.length || !sim.length ? 'falta' : 'sim';
     const dito = (t, c) => t + ': ' + minus(c.pergunta) + '.' + (c.obs?.trim() ? ' Visto: ' + c.obs.trim().replace(/\.+$/, '') + '.' : '');
-    const achados = [...nao.map(c => dito('Não atende', c)), ...parcial.map(c => dito('Atende parcialmente', c)), ...provas, ...notas];
+    const achados = [...nao.map(c => dito('Não atende', c)), ...parcial.map(c => dito('Atende parcialmente', c)), ...provas, ...sug.map(c => 'Sugestão do app, a conferir: ' + suposto(c) + '. ' + c.pergunta + ' ' + c.porque), ...notas];
     if (provas.length && parcial.length && !nao.length) achados.push('Os dados apontam problema neste item: conferir no local se ainda é "Atende parcialmente".');
     else if (provas.length && sim.length && !nao.length) achados.push('Quem avaliou respondeu que atende. Os dados apontam outra coisa: conferir no local.');
     if (doc.length) achados.push('Resposta "sim" sem documento: ' + doc.map(c => minus(c.pergunta)).join('; ') + '.');
-    if (s === 'falta' && vazio.length) achados.push('Sem resposta: ' + vazio.map(c => minus(c.pergunta)).join('; ') + '.');
+    const mudo = vazio.filter(c => !c.sug); if (s === 'falta' && mudo.length) achados.push('Sem resposta: ' + mudo.map(c => minus(c.pergunta)).join('; ') + '.');
     if (conferir && s !== 'na') achados.push(conferir);
-    linhas.push({ item, titulo, sit: s, situacao: SIT[s], achados: achados.length ? achados : ['Nada encontrado.'], acao: s === 'na' || s === 'sim' ? '' : [...new Set([...nao.map(c => c.acao), ...parcial.map(c => c.acao), ...acoes])].join(' ') || 'Verificar no local.' });
+    linhas.push({ item, titulo, sit: s, situacao: SIT[s], achados: achados.length ? achados : ['Nada encontrado.'], acao: s === 'na' || s === 'sim' ? '' : [...new Set([...nao.map(c => c.acao), ...parcial.map(c => c.acao), ...contra.map(c => c.acao), ...acoes])].join(' ') || 'Verificar no local.' });
   };
 
   const ouv = d.ouvidos > 0;

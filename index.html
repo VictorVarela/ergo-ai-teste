@@ -22,7 +22,7 @@ button,.arq{display:flex;align-items:center;justify-content:center;width:100%;pa
 :focus-visible,.arq:focus-within{outline:3px solid var(--medio);outline-offset:2px}
 select{width:100%;padding:8px 12px;border:1px solid var(--medio);background:#fff;color:var(--texto);font-size:16px}
 label.l{display:block;font-size:15px;margin:12px 0 4px}
-.nr{border:0;margin:0 0 20px;padding:0;min-width:0}.nr legend{padding:0;font-weight:600}.nr legend .ajuda{display:block;font-weight:400;margin:0}.ops{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.op{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px;border:1px solid var(--medio);border-radius:10px;font-size:15px;cursor:pointer}.op input{width:18px;height:18px;margin:0;accent-color:currentColor}.op:has(input:checked){font-weight:600;border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}.op.sim:has(input:checked){color:#2E7D32}.op.parcial:has(input:checked){color:#8A5A00}.op.nao:has(input:checked){color:#C62828}.op:focus-within{outline:2px solid var(--roxo);outline-offset:2px}.nr .falta{margin-top:8px}@media(min-width:900px){.nr .ops{gap:6px}.nr .op{padding:4px 8px;font-size:14px;gap:6px}.nr .op input{width:16px;height:16px}}.escala dt{font-weight:600;margin-top:8px}.escala dd{margin:0}.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.ck input{width:22px;height:22px;accent-color:var(--roxo)}
+.nr{border:0;margin:0 0 20px;padding:0;min-width:0}.nr legend{padding:0;font-weight:600}.nr legend .ajuda{display:block;font-weight:400;margin:0}.ops{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.op{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 14px;border:1px solid var(--medio);border-radius:10px;font-size:15px;cursor:pointer}.op input{width:18px;height:18px;margin:0;accent-color:currentColor}.op:has(input:checked){font-weight:600;border-color:currentColor;box-shadow:inset 0 0 0 1px currentColor}.op.sim:has(input:checked){color:#2E7D32}.op.parcial:has(input:checked){color:#8A5A00}.op.nao:has(input:checked){color:#C62828}.op:focus-within{outline:2px solid var(--roxo);outline-offset:2px}.nr .falta{margin-top:8px}@media(min-width:900px){.nr .ops{gap:6px}.nr .op{padding:4px 8px;font-size:14px;gap:6px}.nr .op input{width:16px;height:16px}}.op.palpite:has(input:checked){border-style:dashed}.nr .pq{margin:6px 0 0;font-size:14px}.nr .pq b{color:#8A5A00}.fc.est select{border:2px dashed #B26A00}.tag3{margin-left:8px;font-size:12px;font-weight:700;color:#8A5A00}figure textarea.t{min-height:72px;resize:vertical}[id^="todas_"]{flex:none;width:20px;height:20px}.escala dt{font-weight:600;margin-top:8px}.escala dd{margin:0}.ck{display:flex;gap:10px;align-items:center;min-height:44px;font-size:15px}.ck input{width:22px;height:22px;accent-color:var(--roxo)}
 progress{width:100%;height:12px;accent-color:var(--roxo)}
 #tela{display:block;width:100%;max-height:70vh;object-fit:contain;background:#1C1830;border-radius:12px}
 input[type=range]{width:100%;height:44px;accent-color:var(--roxo)}
@@ -185,6 +185,8 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
  <div id="maisBox" hidden><h2>Outros métodos</h2><p class="sec">Preencha os que combinam com o trabalho. Os indicados vêm primeiro.</p><div id="mais"></div></div>
  <h2 id="nr17">Verificação NR-17</h2>
  <p class="sec">Lista curta para o teste, não cobre a norma inteira. <span id="nrConta" role="status"></span></p>
+ <p class="ajuda">O app já respondeu o que dá para deduzir das fotos, da tarefa e dos métodos. Confira cada motivo. Onde a foto não mostra, ele diz o que verificar.</p>
+ <button type="button" id="nrOk" class="prim" hidden></button>
 <details class="bloco"><summary>Como escolher a resposta</summary><dl class="escala"><dt>Atende</dt><dd>Cumpre o item em todas as situações vistas.</dd><dt>Atende parcialmente</dt><dd>Cumpre só em parte: em alguns turnos, pessoas ou operações, ou a medida existe e está incompleta. Continua sendo pendência e entra em Riscos e ações.</dd><dt>Não atende</dt><dd>Não cumpre, ou a medida existe e não funciona.</dd><dt>Não se aplica</dt><dd>O item não existe neste trabalho.</dd><dt>Não verificado</dt><dd>Ainda não foi visto. Nunca conta como atendido.</dd></dl></details>
  <div class="bloco" id="check"></div>
  <h2>Escuta dos trabalhadores</h2>
@@ -261,9 +263,10 @@ import { EXTRAS, INDICADOS } from './extras.js';
 import { avaliar } from './parecer.js';
 import { pedirParecer } from './ia.js';
 import * as textosAep from './aep.js';
+import * as previa from './previa.js';
 const LIMIAR = 0.6;
 const $ = id => document.getElementById(id);
-let mais = { ...explicar, EXTRAS, INDICADOS, avaliar, pedirParecer }; // no app do celular: outros métodos e explicação do resultado
+let mais = { ...explicar, ...previa, EXTRAS, INDICADOS, avaliar, pedirParecer }; // no app do celular: outros métodos e explicação do resultado
 let textoFoto = textosAep; // textos da postura, os mesmos da AEP
 let olharFoto = olharTudo; // leitura da postura em cada foto do posto
 let olhar = olharTudo, pareceFrente = ehFrente; // o app do celular responde às perguntas de postura pela imagem
@@ -405,7 +408,7 @@ function expoFoto(f) {
 function pintarFoto(f) {
   let fig = $('foto' + f.n), img, acoes;
   if (!fig) {
-    fig = no('figure', { id: 'foto' + f.n }, no('div', { className: 'img' }), no('input', { className: 't', maxLength: 150, placeholder: 'O que aparece nesta foto', value: f.legenda, 'aria-label': 'Legenda da foto', oninput: e => { f.legenda = e.target.value; f.mexida = !!e.target.value.trim(); } }), no('div'));
+    fig = no('figure', { id: 'foto' + f.n }, no('div', { className: 'img' }), no('textarea', { className: 't', rows: 2, maxLength: 150, placeholder: 'O que aparece nesta foto', value: f.legenda, 'aria-label': 'Legenda da foto', onkeydown: e => { if (e.key === 'Enter') e.preventDefault(); }, oninput: e => { f.legenda = e.target.value; f.mexida = !!e.target.value.trim(); } }), no('div'));
     $(f.frente ? 'frFoto' : 'fotos').append(fig);
   }
   [img, , acoes] = fig.children;
@@ -454,12 +457,12 @@ function posturaNaMao(f, quais = DA_POSTURA) {
     ops.forEach(([, t], i) => s.add(new Option(c.rotulo.replace('?', '') + ': ' + t, i))); const i = ops.findIndex(([v]) => v === f.manual[id]); s.value = i < 0 ? '' : String(i); d.append(s); }
   return d;
 }
-const fazAgora = () => (val.id_atividade || '').trim().split('\n')[0].split('. ')[0].slice(0, 90).replace(/\.+$/, '');
 function legendar(f) {
-  if (f.frente || f.mexida || !textoFoto) return;
-  const fx = fatosDaFoto(f), setor = (val.id_setor || '').trim();
-  f.legenda = fx ? textoFoto.legendaPronta(fx, fazAgora()) : f.temPessoa ? fazAgora() || 'Atividade no posto de trabalho' : ('Posto de trabalho' + (setor ? ' (' + setor + ')' : '') + (f.itens?.length ? ': ' + f.itens.join(', ') : ', sem pessoa na foto')).slice(0, 150);
-  const t = $('foto' + f.n)?.querySelector('input.t'); if (t && document.activeElement !== t) t.value = f.legenda;
+  if (f.frente || f.mexida || !mais?.descreverFoto) return;
+  // Se a IA já olhou a foto, vale a operação que ela viu. Senão, a ação da tarefa, o objeto e onde, pela postura desta foto.
+  const fx = fatosDaFoto(f) || (f.temPessoa ? {} : null), visto = (docEd.ia.AET?.dados?.pericia || docEd.ia.AEP?.dados?.pericia || {})[f.id + '/0']?.operacao;
+  f.legenda = (fx && visto ? visto.trim().replace(/\.+$/, '') : mais.descreverFoto(fx, { texto: val.id_atividade || '', textos: textosFoto(), area: val.id_area || '', itens: [...new Set([...(f.itens || []), ...(f.vistos || [])])] })).slice(0, 150);
+  const t = $('foto' + f.n)?.querySelector('textarea.t'); if (t && document.activeElement !== t) t.value = f.legenda;
 }
 // Postura de cada foto, para o parecer e o PDF. Sem legenda: ela pode ter nome.
 function posturasFotos() {
@@ -497,7 +500,7 @@ function pintarPosturas() {
     const ta = no('textarea', { maxLength: 2000, value: textoPostura(x), 'aria-label': 'Descrição da postura, ' + x.rotulo, oninput: () => { const t = ta.value.trim(); if (t && t !== x.auto) { x.dono.postura = t; x.dono.posturaDe = base; } else { delete x.dono.postura; delete x.dono.posturaDe; } diz(); },
       onblur: () => { if (!ta.value.trim()) { ta.value = x.auto; diz(); } } });
     diz();
-    const leg = x.foto && no('label', {}, 'Descrição da atividade', no('input', { className: 't', maxLength: 150, value: x.foto.legenda, oninput: e => { const f = x.foto; f.legenda = e.target.value; f.mexida = !!e.target.value.trim(); const t = $('foto' + f.n)?.querySelector('input.t'); if (t) t.value = f.legenda; } }));
+    const leg = x.foto && no('label', {}, 'Descrição da atividade', no('input', { className: 't', maxLength: 150, value: x.foto.legenda, oninput: e => { const f = x.foto; f.legenda = e.target.value; f.mexida = !!e.target.value.trim(); const t = $('foto' + f.n)?.querySelector('textarea.t'); if (t) t.value = f.legenda; } }));
     const chave = (x.foto ? 'f' : 'o') + x.id + x.n, alta = () => { ta.style.height = Math.max(150, ta.scrollHeight + 4) + 'px'; }, dica = a => { abre.textContent = a ? 'Fechar' : 'Ver e editar'; };
     const d = no('details', { className: 'bloco pos', open: posAberta.has(chave), ontoggle: () => { posAberta[d.open ? 'add' : 'delete'](chave); dica(d.open); if (d.open) alta(); } },
       no('summary', {}, mini, no('span', {}, no('span', { className: 'niv' }, x.rotulo + (x.dono.postura ? ' · editada' : '')), previa, abre)),
@@ -665,17 +668,44 @@ const CHECK = [
   ['mobiliario', '17.6 Mobiliário', 'A altura e os alcances do posto permitem boa postura?', 'Ajustar a altura e aproximar o que é usado com frequência.'],
   ['assento', '17.6 Mobiliário', 'Há assento para descanso quando o trabalho é em pé?', 'Colocar assento para uso durante as pausas.'],
   ['ferramentas', '17.7 Máquinas e ferramentas', 'Máquinas e ferramentas evitam esforço e postura ruim?', 'Trocar ou adaptar a ferramenta para reduzir o esforço.'],
-  ['ambiente', '17.8 Conforto no ambiente', 'Iluminação, ruído e temperatura são adequados?', 'Medir e corrigir as condições do ambiente.'],
+  ['amb_luz', '17.8 Conforto no ambiente', 'A iluminação é adequada à tarefa?', 'Medir e corrigir a iluminação.'],
+  ['amb_ruido', '17.8 Conforto no ambiente', 'O nível de ruído é adequado?', 'Medir e reduzir o ruído na fonte.'],
+  ['amb_temp', '17.8 Conforto no ambiente', 'A temperatura é adequada?', 'Medir e corrigir a temperatura.'],
 ];
 const RESP = [['', 'Não verificado'], ['sim', 'Atende'], ['parcial', 'Atende parcialmente'], ['nao', 'Não atende'], ['na', 'Não se aplica']];
-// Um item da NR-17: a escala à vista e, quando há pendência, o que foi visto. A observação fica no aparelho, no PDF e nos riscos; não vai para a IA.
-function itemNR(pai, [k, g, p]) {
-  const id = 'c_' + k, ob = 'o_' + k, t = no('textarea', { id: ob, maxLength: 300, value: val[ob] || '', oninput: () => { val[ob] = t.value; } }), rot = no('label', { className: 'l', htmlFor: ob }), cx = no('div', { className: 'falta' }, rot, t);
-  const diz = () => { const v = val[id]; cx.hidden = v !== 'nao' && v !== 'parcial'; rot.textContent = v === 'parcial' ? 'O que falta para atender (sem nomes)' : 'O que foi visto (sem nomes)'; };
-  const op = ([v, r]) => no('label', { className: 'op ' + (v || 'vazio') }, no('input', { type: 'radio', name: id, value: v, checked: (val[id] || '') === v, onchange: () => { val[id] = v; diz(); contaNR(); salvar(); } }), r);
-  diz(); pai.append(no('fieldset', { className: 'nr', id }, no('legend', {}, no('span', { className: 'ajuda' }, g), p), no('div', { className: 'ops' }, ...RESP.slice(1).map(op), op(RESP[0])), cx));
+// O que o app sugere para cada item, com o motivo. Só vira resposta quando a pessoa confirma ou escolhe outra.
+const NIVEL_EXPO = { Ocasional: 1, Pontual: 1, Intermitente: 2, Frequente: 3 }, textosFoto = () => [val.id_posto, val.id_atividade, val.id_setor];
+const posturasPrevia = () => linhasPostura().filter(x => x.gente !== false && x.fatos).map(x => ({ rotulo: (x.foto ? 'foto ' : 'op. ') + x.n, fatos: x.fatos, e: NIVEL_EXPO[expoDita(x) || preverExpo(x).cat] || 0, pericia: docEd.ia.AET?.dados?.pericia?.[idLinha(x)] || docEd.ia.AEP?.dados?.pericia?.[idLinha(x)] || null }));
+const extrasPrevia = () => Object.fromEntries((metodos ? metodosExtras() : []).map(([k, x, r]) => [k, { ...r, nome: x.nome }]));
+function preNR() {
+  if (!mais?.sugerirNR17 || !textoFoto) return {};
+  const x = extrasPrevia();
+  return mais.sugerirNR17({ itens: itensCheck(), area: val.id_area || '', semCarga: !!area().semCarga, posturas: posturasPrevia(), extras: x, nioshH: x.niosh ? Number(String(val.x_niosh_h || '').replace(',', '.')) : null, texto: val.id_atividade || '' });
 }
-function contaNR() { const l = itensCheck(), n = l.filter(([k]) => val['c_' + k]).length; $('nrConta').textContent = n + ' de ' + l.length + ' itens verificados.'; }
+// v: a resposta mostrada. sug: é do app e ninguém conferiu.
+const respNR = (k, pre = preNR()) => (val['c_' + k] !== undefined ? { v: val['c_' + k], sug: false, porque: '' } : { v: pre[k]?.resp || '', sug: !!pre[k]?.resp, porque: pre[k]?.porque || '' });
+function confirmarNR(k, s) { val['c_' + k] = s.v; if (['nao', 'parcial'].includes(s.v)) val['o_' + k] ||= s.porque.slice(0, 300); }
+function itemNR(pai, [k, g, p], pre) {
+  const id = 'c_' + k, ob = 'o_' + k, s = respNR(k, pre), falta = !s.sug && ['nao', 'parcial'].includes(s.v), mudou = () => { pintarNR(true); salvar(); };
+  const op = ([v, r]) => no('label', { className: 'op ' + (v || 'vazio') + (s.sug ? ' palpite' : '') }, no('input', { type: 'radio', id: id + '_' + (v || 'nv'), name: id, value: v, checked: s.v === v, onchange: () => { val[id] = v; mudou(); } }), r);
+  const l = [no('legend', {}, no('span', { className: 'ajuda' }, g), p), no('div', { className: 'ops' }, ...RESP.slice(1).map(op), op(RESP[0]))];
+  if (s.sug) l.push(no('p', { className: 'pq' }, no('b', {}, 'Sugestão do app, a conferir. '), s.porque), no('button', { type: 'button', id: id + '_ok', className: 'leve', 'aria-label': 'Está certo: ' + p, onclick: () => { confirmarNR(k, s); mudou(); } }, 'Está certo'));
+  else if (!s.v && pre[k]?.porque) l.push(no('p', { className: 'pq' }, no('b', {}, pre[k].resp ? 'O app sugeriu ' + RESP.find(([v]) => v === pre[k].resp)[1].toLowerCase() + '. ' : 'O que verificar: '), pre[k].porque));
+  if (falta) { const t = no('textarea', { id: ob, maxLength: 300, value: val[ob] || '', oninput: () => { val[ob] = t.value; } }); l.push(no('div', { className: 'falta' }, no('label', { className: 'l', htmlFor: ob }, s.v === 'parcial' ? 'O que falta para atender (sem nomes)' : 'O que foi visto (sem nomes)'), t)); }
+  pai.append(no('fieldset', { className: 'nr', id }, ...l));
+}
+let nrFeita = '';
+function pintarNR(forca) {
+  const pre = preNR(), m = JSON.stringify([val.id_area, pre]), c = $('check'), a = c.contains(document.activeElement) ? document.activeElement : null;
+  if (!forca && (m === nrFeita || a?.tagName === 'TEXTAREA')) return;
+  nrFeita = m; const foco = a?.id; c.replaceChildren(); for (const x of itensCheck()) itemNR(c, x, pre); contaNR(pre);
+  if (foco) ($(foco) || $(foco.replace(/_ok$/, ''))?.querySelector('input:checked'))?.focus({ preventScroll: true });
+}
+function contaNR(pre) {
+  const l = itensCheck().map(([k]) => [k, respNR(k, pre)]), n = l.filter(([, s]) => s.v && !s.sug).length, g = l.filter(([, s]) => s.sug), b = $('nrOk');
+  $('nrConta').textContent = n + ' de ' + l.length + ' itens conferidos' + (g.length ? ', ' + g.length + ' com sugestão do app' : '') + '.';
+  b.hidden = g.length < 2; b.textContent = 'Conferi as ' + g.length + ' sugestões'; b.onclick = () => { for (const [k, s] of g) confirmarNR(k, s); pintarNR(true); salvar(); $('nrConta').scrollIntoView({ block: 'center' }); };
+}
 const rotNR = k => RESP.find(([v]) => v === (val['c_' + k] || ''))[1];
 const obsNR = k => (['nao', 'parcial'].includes(val['c_' + k]) ? (val['o_' + k] || '').trim() : '');
 const ESCUTA = [['ouvidos', 'Quantas pessoas foram ouvidas', 'n'], ['relato', 'O que relataram (sem nomes)', 1], ['psico', 'Fatores psicossociais relatados (um por linha)', 1], ['aet', 'Aprofundar com uma AET? Decisão do profissional', [['', 'Ainda não decidido'], ['Realizar', 'Realizar'], ['Não realizar', 'Não realizar']]], ['aetpq', 'Justificativa da decisão', 1]];
@@ -775,11 +805,17 @@ function pintarMetodos(msg) {
         ...(mais?.FICHAS[n] ? [no('button', { type: 'button', className: 'leve', onclick: () => abrirFicha(n) }, 'Ver e corrigir o ' + n)] : [])));
     }));
   }
-  $('verPq').hidden = !mais || !metodos; $('irPerg').hidden = !metodos || !Object.values(metodos).some(m => m.leitura.includes(' até ')); if (telaAtual === 3) { pintarParecer(); pintarPorque(); } pintarResExtras(); pintarFicha();
+  $('verPq').hidden = !mais || !metodos; $('irPerg').hidden = !metodos || !Object.values(metodos).some(m => m.leitura.includes(' até ')); if (telaAtual === 3) { pintarParecer(); pintarPorque(); } pintarResExtras(); pintarFicha(); pintarNR();
 }
 // ---------- Ficha do REBA e do RULA: cada item editável, por postura ----------
 let fichaDe = '', fichaMsg = ''; const fichaAberta = new Set(['REBA']), chavePos = x => (x.foto ? 'f' : 'o') + x.id + '/' + x.n;
 const COMUNS = ['carga', 'choque', 'forca_repetida', 'pega', 'estatico', 'repeticao', 'repeticao_curta', 'mudanca'];
+// Ângulos e pernas são de cada foto. O resto pode valer para todas, se a pessoa quiser.
+const SO_DA_FOTO = ['tronco', 'pescoco', 'braco', 'antebraco', 'joelho', 'posicao', 'bracos_altura'];
+function emTodas(id, v, menos) { if (SO_DA_FOTO.includes(id)) return; for (const p of posturasFicha()) if (p.dono !== menos) corrigir(p.dono, id, v == null || p.base?.[id] === v ? null : v); }
+const caixaTodas = onde => posturasFicha().length < 2 ? [] : [no('label', { className: 'ck' }, no('input', { type: 'checkbox', id: 'todas_' + onde, checked: !!val.id_todas, onchange: e => { val.id_todas = e.target.checked; document.querySelectorAll('[id^="todas_"]').forEach(x => { x.checked = val.id_todas; }); salvar(); } }), 'Salvar o que eu mudar para todas as fotos (punho, pega, carga, atividade). Ângulos e pernas continuam de cada foto.')];
+// Valor mais provável do que falta, para conferir. Não entra na pontuação nem no documento antes disso.
+const estimados = x => (mais?.estimarItens ? mais.estimarItens(x.fatos, { area: val.id_area || '', semCarga: !!area().semCarga, textos: textosFoto(), exposicao: expoDita(x) || (x.id ? preverExpo(x).cat : '') }) : {});
 function posturasFicha() {
   const l = linhasPostura().filter(x => x.gente !== false);
   if (!l.length && opAtual()) l.push({ n: 1, rotulo: 'Postura informada', id: null, dono: posVideo, fatos: ft(), base: fatos });
@@ -795,14 +831,15 @@ function abrirFicha(n, x) {
   if (x) fichaDe = chavePos(x); else { const c = posturasFicha().find(p => p.dono === donoAtual()); if (c) fichaDe = chavePos(c); }
   fichaAberta.add(n); tela(2); pintarFicha(); $('ferT').scrollIntoView(); $('ferT').focus({ preventScroll: true });
 }
-function campoFicha(n, id, x) {
+function campoFicha(n, id, x, est = {}) {
   const c = campos.find(y => y.id === id), f = x.fatos || {}, de = x.base?.[id], cor = x.dono.corr?.[id], num = c.tipo === 'numero', ops = num ? c.faixas : c.opcoes, rot = c.rotulo.replace('?', ''), el = 'fi_' + n + '_' + id;
-  const muda = v => { fichaMsg = ''; corrigir(x.dono, id, v); fichaMudou(); };
-  const antes = de == null ? (id === 'braco_apoiado' ? 'Não informado' : 'Falta informar') : (cor != null ? 'Voltar para: ' : '') + mais.texto(id, de);
+  const palpite = cor == null && f[id] == null ? est[id] : null;
+  const muda = v => { corrigir(x.dono, id, v); const t = val.id_todas && !SO_DA_FOTO.includes(id); if (t) emTodas(id, v, x.dono); fichaMsg = t ? 'Salvo em todas as fotos.' : ''; fichaMudou(); };
+  const antes = palpite ? 'Estimado: ' + mais.texto(id, palpite.valor) : de == null ? (id === 'braco_apoiado' ? 'Não informado' : 'Falta informar') : (cor != null ? 'Voltar para: ' : '') + mais.texto(id, de);
   const s = no('select', { id: el, onchange: () => muda(s.value === '' ? null : ops[+s.value][0]) }, new Option(antes, ''), ...ops.map(([, t], i) => new Option(num ? t.replace(/^Flexão (.)/, (_, l) => l.toUpperCase()) : t, i)));
   const i = cor == null ? -1 : ops.findIndex(([v]) => v === cor); if (cor != null && i < 0) { s.add(new Option(mais.texto(id, cor), 'm')); s.value = 'm'; } else s.value = i < 0 ? '' : String(i);
   const g = !num ? [] : [no('input', { id: el + '_n', className: 't', inputMode: 'decimal', value: f[id] == null ? '' : String(f[id]).replace('.', ','), 'aria-label': rot + ', em ' + c.unidade, onchange: e => { const t = e.target.value.trim(), v = Number(t.replace(',', '.')), [a, b] = id === 'carga' ? [0, 1000] : [-180, 180]; if (t && (!isFinite(v) || v < a || v > b)) { e.target.setAttribute('aria-invalid', 'true'); e.target.style.borderColor = '#C62828'; return; } muda(t === '' || v === de ? null : v); } }), no('span', { className: 'ajuda' }, id === 'carga' ? 'kg' : 'graus')];
-  return no('div', { className: 'fc' + (cor != null ? ' meu' : f[id] == null && id !== 'braco_apoiado' ? ' falta' : '') }, no('label', { htmlFor: el }, rot, ...(cor != null ? [no('span', { className: 'tag2' }, 'corrigido')] : [])), no('div', { className: num ? 'duo' : '' }, s, ...g));
+  return no('div', { className: 'fc' + (cor != null ? ' meu' : palpite ? ' est' : f[id] == null && id !== 'braco_apoiado' ? ' falta' : '') }, no('label', { htmlFor: el }, rot, ...(cor != null ? [no('span', { className: 'tag2' }, 'conferido')] : palpite ? [no('span', { className: 'tag3' }, 'a conferir')] : [])), no('div', { className: num ? 'duo' : '' }, s, ...g), ...(palpite ? [no('span', { className: 'ajuda' }, palpite.porque)] : []));
 }
 function pintarFicha() {
   if (!mais?.FICHAS || !textoFoto || !campos.length) return;
@@ -810,13 +847,17 @@ function pintarFicha() {
   if (!l.length) { b.replaceChildren(no('p', { className: 'sec' }, 'Adicione uma foto ou um vídeo com pessoa na Captura. Os itens aparecem aqui para conferir.')); return; }
   const foco = b.contains(document.activeElement) ? document.activeElement.id : '', x = l.find(p => chavePos(p) === fichaDe) || l[0], f = x.fatos || {}, r = mais.calcularMetodos(f); fichaDe = chavePos(x);
   const url = x.foto?.url || fotos.find(p => p.id === x.id)?.url || imgPos.get(x.id + '/' + x.quadro), sel = no('select', { id: 'fi_pos', onchange: () => { fichaDe = sel.value; fichaMsg = ''; pintarFicha(); } }, ...l.map(p => new Option(p.rotulo + (p.foto?.legenda ? ' – ' + p.foto.legenda.slice(0, 60) : ''), chavePos(p)))); sel.value = fichaDe;
-  const tudo = COMUNS.filter(k => f[k] != null), msg = no('span', { className: 'ajuda', role: 'status' }, fichaMsg);
+  const est = estimados(x), nEst = Object.keys(est).length, r2 = nEst ? mais.calcularMetodos({ ...f, ...Object.fromEntries(Object.entries(est).map(([k, e]) => [k, e.valor])) }) : r;
+  const aceitar = l2 => { for (const p of l2) for (const [k, e] of Object.entries(estimados(p))) corrigir(p.dono, k, e.valor); fichaMsg = l2.length > 1 ? 'Estimativas conferidas nas ' + l2.length + ' posturas.' : 'Estimativas conferidas.'; fichaMudou(); };
+  const tudo = [...new Set([...COMUNS, 'punho', 'punho_desviado', 'punho_torcido', ...Object.keys(x.dono.corr || {})])].filter(k => f[k] != null && !SO_DA_FOTO.includes(k)), msg = no('span', { className: 'ajuda', role: 'status' }, fichaMsg);
   b.replaceChildren(no('div', { className: 'bloco fiTopo' }, ...(url ? [no('img', { src: url, alt: x.rotulo })] : []), no('div', {}, no('label', { className: 'l', htmlFor: 'fi_pos' }, 'Postura'), sel, no('div', { className: 'lado' },
       ...(x.dono.corr ? [no('button', { type: 'button', id: 'fi_volta', className: 'leve', onclick: () => { for (const k of Object.keys(x.dono.corr)) corrigir(x.dono, k, null); fichaMudou(); } }, 'Voltar ao medido e respondido')] : []),
-      ...(l.length > 1 && tudo.length ? [no('button', { type: 'button', id: 'fi_todas', className: 'leve', onclick: () => { for (const p of l) if (p !== x) for (const k of tudo) corrigir(p.dono, k, p.base?.[k] === f[k] ? null : f[k]); fichaMsg = 'Aplicado nas ' + l.length + ' posturas.'; fichaMudou(); } }, 'Usar esta carga, pega e atividade em todas as posturas')] : [])), Object.assign(msg, { id: 'fi_msg' }))),
+      ...(l.length > 1 && tudo.length ? [no('button', { type: 'button', id: 'fi_todas', className: 'leve', onclick: () => { for (const k of tudo) emTodas(k, f[k], x.dono); fichaMsg = 'Aplicado nas ' + l.length + ' posturas.'; fichaMudou(); } }, 'Usar punho, pega, carga e atividade desta em todas as fotos')] : []),
+      ...(nEst ? [no('button', { type: 'button', id: 'fi_est', onclick: () => aceitar([x]) }, 'Conferi ' + (nEst > 1 ? 'os ' + nEst + ' estimados' : 'o estimado'))] : []),
+      ...(nEst && l.length > 1 ? [no('button', { type: 'button', id: 'fi_estT', className: 'leve', onclick: () => aceitar(l) }, 'Conferi os estimados de todas as fotos')] : [])), ...caixaTodas('fi'), Object.assign(msg, { id: 'fi_msg' }))),
     ...Object.entries(mais.FICHAS).map(([n, grupos]) => { const m = r[n], d = no('details', { className: 'bloco fi', open: fichaAberta.has(n), ontoggle: () => { fichaAberta[d.open ? 'add' : 'delete'](n); } },
-      no('summary', {}, n + ': ' + escore(m) + ' (' + m.leitura.split(' até ').map(t => t.split(';')[0]).join(' até ') + ')'),
-      no('div', { className: 'fiCorpo' }, no('div', { className: 'fiItens' }, ...grupos.map(([t, ids]) => no('fieldset', {}, no('legend', {}, t), no('div', { className: 'fiG' }, ...ids.map(id => campoFicha(n, id, x)))))),
+      no('summary', {}, n + ': ' + escore(m) + ' (' + m.leitura.split(' até ').map(t => t.split(';')[0]).join(' até ') + ')' + (escore(r2[n]) !== escore(m) ? '. Com as estimativas: ' + escore(r2[n]) + ' (' + r2[n].leitura.split(' até ').map(t => t.split(';')[0]).join(' até ') + ')' : '')),
+      no('div', { className: 'fiCorpo' }, no('div', { className: 'fiItens' }, ...grupos.map(([t, ids]) => no('fieldset', {}, no('legend', {}, t), no('div', { className: 'fiG' }, ...ids.map(id => campoFicha(n, id, x, est)))))),
         no('div', { className: 'fiConta' }, no('p', { className: 'niv' }, 'Como a pontuação fecha'), no('table', { className: 'conta' }, no('tbody', {}, ...mais.conta(n, f).map(p => no('tr', { className: p.total ? 'tot' : '' }, no('td', {}, p.nome), no('td', {}, faixaTxt(p)))))),
           m.faltam.length && m.min !== m.max ? no('p', { className: 'ajuda' }, 'Falta: ' + m.faltam.join(', ') + '.') : no('p', { className: 'ajuda' }, m.leitura[0].toUpperCase() + m.leitura.slice(1) + '.')))); return d; }));
   if (foco) $(foco)?.focus({ preventScroll: true });
@@ -912,7 +953,7 @@ function parecer(comObs = true) {
 function parecerBase(comObs) {
   const c = mais.corpo(ft()), m = mais.melhorias(ft()), h = Number(String(val.x_niosh_h || '').replace(',', '.'));
   return mais.avaliar({ area: { chave: val.id_area || '', nome: area().nome, semCarga: !!area().semCarga }, fatos: ft(), metodos, extras: Object.fromEntries(metodosExtras().map(([k, x, r]) => [k, { ...r, nome: x.nome }])), nioshH: metodosExtras().some(([k]) => k === 'niosh') ? h : null,
-    corpo: Object.fromEntries(Object.entries(c).map(([k, x]) => [k, x.nivel])), partes: PARTES_CORPO, checks: itensCheck().map(([k, g, p, ac]) => ({ id: k, cap: g, pergunta: p, resp: val['c_' + k] || '', obs: comObs ? obsNR(k) : '', acao: ac })),
+    corpo: Object.fromEntries(Object.entries(c).map(([k, x]) => [k, x.nivel])), partes: PARTES_CORPO, checks: ((pre = preNR()) => itensCheck().map(([k, g, p, ac]) => { const s = respNR(k, pre); return { id: k, cap: g, pergunta: p, resp: s.sug ? '' : s.v, sug: s.sug ? s.v : '', porque: s.sug ? s.porque : '', obs: comObs ? obsNR(k) : '', acao: ac }; }))(),
     ouvidos: parseInt(val.e_ouvidos, 10) || 0, psico: (val.e_psico || '').split('\n').map(t => t.trim()).filter(Boolean), aet: val.e_aet || '', melhorias: m.juntas, video: exposicaoVideo(), fotos: posturasFotos() });
 }
 const CORES_SIT = { nao: '#C62828', parcial: '#8A5A00', indicio: '#A84300', falta: '#5B5670', sim: '#2E7D32', na: '#5B5670' };
@@ -1004,14 +1045,14 @@ function pintarPergunta(r) {
   b.classList.toggle('ok', pronto);
   if (c) {
     el.push(no('p', { className: 'p' }, c.rotulo)); if (c.ajuda) el.push(no('p', { className: 'ajuda' }, c.ajuda));
-    const ops = c.tipo === 'numero' ? c.faixas : c.opcoes, bs = ops.map(([v, t]) => no('button', { className: 'op', onclick: ir2(() => { historico.push(c.id); tiraCorr(donoAtual(), c.id); responder(c.id, v, t); }) }, t));
+    const ops = c.tipo === 'numero' ? c.faixas : c.opcoes, bs = ops.map(([v, t]) => no('button', { className: 'op', onclick: ir2(() => { historico.push(c.id); tiraCorr(donoAtual(), c.id); responder(c.id, v, t); if (val.id_todas) emTodas(c.id, v, donoAtual()); }) }, t));
     el.push(...(ops.length === 2 && ops.every(([, t]) => t.length <= 14) ? [no('div', { className: 'op2' }, ...bs)] : bs));
     lado.push(leve('Não sei, pular', () => { historico.push(c.id); pulos.push(c.id); }));
   } else el.push(no('p', { className: 'p' }, pronto ? 'Pronto, é o suficiente.' : 'Não há mais perguntas.'), no('p', { className: 'ajuda' }, pronto ? 'O que falta responder não muda a classificação dos métodos.' : pendentes().length ? 'Confirme as sugestões acima para definir melhor a classificação.' : 'A classificação segue em faixa por causa das perguntas puladas.'));
   if (historico.length) lado.push(leve('Voltar uma pergunta', () => { const id = historico.pop(); if (pulos.includes(id)) pulos = pulos.filter(x => x !== id); else responder(id, null); }));
   if (!c && pulos.length) lado.push(leve('Rever as puladas', () => { historico = historico.filter(x => !pulos.includes(x)); pulos = []; }));
   if (!c) lado.push(no('button', { className: 'leve', onclick: () => $('nr17').scrollIntoView() }, 'Seguir para a NR-17'));
-  el.push(...(lado.length ? [no('div', { className: 'lado' }, ...lado)] : []), no('div', { className: 'trilha', 'aria-hidden': 'true' }, trilha), no('p', { className: 'ajuda' }, 'Métodos definidos: ' + r.definidos + ' de ' + r.total));
+  el.push(...(lado.length ? [no('div', { className: 'lado' }, ...lado)] : []), no('div', { className: 'trilha', 'aria-hidden': 'true' }, trilha), no('p', { className: 'ajuda' }, 'Métodos definidos: ' + r.definidos + ' de ' + r.total), ...(c ? caixaTodas('pg') : []));
   b.replaceChildren(...el);
 }
 // ---------- Sugestões tiradas da descrição ----------
@@ -1036,7 +1077,7 @@ const SO_RITMO = ['estatico', 'repeticao', 'repeticao_curta'], AREAS = {
     ['esc_pes', '17.6 Mobiliário', 'Os pés ficam apoiados no chão ou em um apoio?', 'Ajustar a cadeira ou fornecer apoio para os pés.'],
     ['esc_mouse', '17.6 Mobiliário', 'Teclado e mouse ficam perto, com o ombro relaxado e o punho reto?', 'Aproximar teclado e mouse e ajustar a altura da mesa ou da cadeira.'],
     ['esc_note', '17.7 Equipamentos', 'Quem usa notebook por muito tempo tem teclado e mouse à parte?', 'Fornecer teclado, mouse e suporte para o notebook.'],
-    ['esc_luz', '17.8 Conforto no ambiente', 'A tela fica sem reflexo e com luz suficiente?', 'Mudar a posição da tela ou corrigir a iluminação.'],
+    ['esc_luz', '17.8 Conforto no ambiente', 'A tela fica sem reflexo?', 'Mudar a posição da tela ou da luz.'],
     ['esc_pausa', '17.4 Organização do trabalho', 'Dá para levantar e mudar de posição ao longo do dia?', 'Prever pausas e alternância de tarefas.'],
     ['esc_meta', '17.4 Organização do trabalho', 'Metas e prazos cabem na jornada, sem pressão constante?', 'Rever metas e prazos com os trabalhadores.']] },
   tele: { nome: 'Teleatendimento', semCarga: true, semBase: ['cargas', 'assento'], ficha: SO_RITMO, tarefa: 'Atende ligações no computador.', posicao: 'Sentado.', parado: 'Fica na mesma posição por 1 hora.', dica: 'Filme de lado, sem mostrar a tela: ela pode ter dados de clientes.', fotos: 'Mostre a bancada, a cadeira, o fone e o apoio dos pés. Não fotografe a tela.', check: [
@@ -1075,7 +1116,6 @@ const SO_RITMO = ['estatico', 'repeticao', 'repeticao_curta'], AREAS = {
     ['emp_alterna', '17.6 Mobiliário', 'Dá para alternar entre ficar em pé, sentar e andar?', 'Prever alternância e apoio para um dos pés.'],
     ['emp_piso', '17.8 Conforto no ambiente', 'O piso é firme, seco e confortável para ficar em pé?', 'Corrigir o piso ou usar tapete próprio.'],
     ['emp_utensilio', '17.7 Máquinas e ferramentas', 'Facas e utensílios estão afiados e têm boa pega?', 'Afiar ou trocar os utensílios.'],
-    ['emp_calor', '17.8 Conforto no ambiente', 'O calor ou o frio do local está controlado?', 'Medir e corrigir a temperatura.'],
     ['emp_publico', '17.4 Organização do trabalho', 'Há apoio quando o público é agressivo ou o movimento é muito alto?', 'Definir apoio e reforço nos horários de pico.']] },
   dirigir: { nome: 'Dirigir ou operar máquina', tarefa: 'Opera a empilhadeira.', posicao: 'Sentado.', parado: 'Fica na mesma posição por 2 horas.', dica: 'Filme com o veículo parado e desligado, nunca em movimento.', fotos: 'Com o veículo parado, mostre o banco, os comandos e o acesso.', check: [
     ['dir_banco', '17.6 Mobiliário', 'O banco regula e apoia bem as costas?', 'Trocar ou regular o banco.'],
@@ -1116,10 +1156,10 @@ function mudarArea() {
   editando = null; aplicarArea(); for (const f of fotos) if (f.aval) pintarFoto(f);
 }
 function aplicarArea() {
-  const a = area(), c = $('check'); c.replaceChildren();
+  const a = area();
   // Saindo de um trabalho sem carga, o que foi presumido deixa de valer.
   if (!a.semCarga && val.id_presumido) { for (const [id, v] of Object.entries(val.id_presumido)) if (fatos[id] === v) responder(id, null); delete val.id_presumido; }
-  for (const x of itensCheck()) itemNR(c, x); contaNR();
+  pintarNR(true);
   $('fotosDica').textContent = (a.fotos || 'Mostre o lugar de trabalho, os equipamentos, o assento e os alcances.') + ' Até 12 fotos, com os rostos borrados.';
   if ($('areaDica')) { $('areaDica').textContent = a.dica; $('areaDica').hidden = !a.dica; }
   $('escDica').hidden = !a.semCarga;
@@ -1154,7 +1194,8 @@ const vistos = () => campos.filter(c => daImagem[c.id] && fatos[c.id] === daImag
 function pintarVisto() {
   $('frLembra').hidden = !olhar || !comVideo() || fotos.some(f => f.frente);
   const l = vistos(), b = $('visto'); $('vistoBox').hidden = !l.length; b.replaceChildren();
-  for (const c of l) campo(b, 'v_' + c.id, c.rotulo, [['', 'Não sei'], ...c.opcoes], val, 'f_' + c.id, el => { const v = el.value || null; responder(c.id, v); if (v == null) pulos.push(c.id); pintarVisto(); calcularJa(); }, daImagem[c.id].porque);
+  for (const c of l) campo(b, 'v_' + c.id, c.rotulo, [['', 'Não sei'], ...c.opcoes], val, 'f_' + c.id, el => { const v = el.value || null; responder(c.id, v); if (val.id_todas) emTodas(c.id, v, donoAtual()); if (v == null) pulos.push(c.id); pintarVisto(); calcularJa(); }, daImagem[c.id].porque);
+  if (l.length) b.append(...caixaTodas('vi'));
   b.classList.toggle('ok', vistoOk && l.length > 0);
   if (l.length) b.append(vistoOk ? no('p', { className: 'feito', role: 'status' }, 'Conferido por você.') : no('button', { className: 'prim', onclick: () => { vistoOk = true; pintarVisto(); } }, 'Conferi as ' + l.length));
 }
@@ -1270,6 +1311,8 @@ function oferecerRascunho() {
 }
 async function continuar(d) {
   limpar(); for (const k in val) delete val[k]; Object.assign(val, d.val);
+  // Até a versão 38 luz, ruído e temperatura eram uma pergunta só.
+  for (const [de, para] of [['ambiente', ['amb_luz', 'amb_ruido', 'amb_temp']], ['emp_calor', ['amb_temp']]]) for (const p of ['c_', 'o_']) { if (val[p + de]) for (const k of para) val[p + k] ??= val[p + de]; delete val[p + de]; }
   fatos = d.fatos || {}; fatores = d.fatores || {}; extras = d.extras || 0; pulos = d.pulos || []; historico = d.historico || []; rots = d.rots || {}; ignorados = d.ignorados || []; medidos = d.medidos || [];
   novaRev(); if (d.docEd) docEd = { ed: {}, ia: {}, n: 0, ...d.docEd };
   daImagem = d.daImagem || {}; vistoOk = !!d.vistoOk; operacoes = d.operacoes || []; pintarOps();
@@ -1338,7 +1381,7 @@ function dadosPosto(q, comObs = false) {
       respostas: campos.map((c, _i, _l, fx = ft()) => ({ rotulo: c.rotulo, valor: fx[c.id] == null ? '' : c.tipo === 'numero' && rots[c.id]?.v === fx[c.id] ? rots[c.id].l : c.tipo === 'numero' ? String(fx[c.id]).replace('.', ',') + ' ' + c.unidade : rotulo(c.opcoes, fx[c.id]) })),
       metodos: Object.entries(metodos).map(([n, m]) => ({ nome: n, escore: escore(m) + ' (máximo ' + m.maximo + ')', leitura: m.leitura, faltam: m.faltam })).concat(metodosExtras().filter(([k]) => k !== 'tlx').map(([, x, r]) => ({ nome: x.nome, escore: r.escore, leitura: r.leitura, faltam: [] }))),
       explicacao: { ...explicacaoPdf(), tabelas: explicacaoPdf().tabelas.filter(t => !t.tlx) },
-      checklist: itensCheck().map(([k, g, p]) => ({ rotulo: g + ': ' + p, valor: rotulo(RESP, val['c_' + k]) + (comObs && obsNR(k) ? '. ' + obsNR(k) : '') })),
+      checklist: ((pre = preNR()) => itensCheck().map(([k, g, p]) => { const s = respNR(k, pre); return { rotulo: g + ': ' + p, valor: rotulo(RESP, s.v) + (s.sug ? ' (sugestão do app, a conferir). ' + s.porque : comObs && obsNR(k) ? '. ' + obsNR(k) : '') }; }))(),
   };
 }
 // ---------- Pacote para os agentes ----------
@@ -1401,8 +1444,8 @@ iaPintar();
 async function carregarMais() {
   if (mais || olhar) return;
   try {
-    const [e, x, p, i, o, a] = await Promise.all(['explicar', 'extras', 'parecer', 'ia', 'olhar', 'aep'].map(n => import('/mod/' + n + '.js')));
-    mais = { ...e, EXTRAS: x.EXTRAS, INDICADOS: x.INDICADOS, avaliar: p.avaliar, pedirParecer: i.pedirParecer }; olharFoto = o.olharTudo; textoFoto = a; fotos.forEach(avaliarFoto);
+    const [e, x, p, i, o, a, v] = await Promise.all(['explicar', 'extras', 'parecer', 'ia', 'olhar', 'aep', 'previa'].map(n => import('/mod/' + n + '.js')));
+    mais = { ...e, ...v, EXTRAS: x.EXTRAS, INDICADOS: x.INDICADOS, avaliar: p.avaliar, pedirParecer: i.pedirParecer }; olharFoto = o.olharTudo; textoFoto = a; fotos.forEach(avaliarFoto); pintarNR(true);
     iaPintar(); if (metodos) pintarResExtras?.(); tela(telaAtual);
   } catch (e) { console.warn('Módulos extras não carregaram:', e); }
 }
@@ -1490,7 +1533,7 @@ async function prepararDoc(doc, ia, aoAvancar) {
   aoAvancar(chamar ? 'A IA está escrevendo a ' + doc + (verFotos ? ' (lê as fotos, escreve e revisa). Leva de 2 a 6 minutos…' : ' (um redator e um revisor). Leva de 1 a 3 minutos…') : 'Montando a ' + doc + '…');
   const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json', ...(chamar ? { 'x-ia-chave': chave } : {}), ...(verFotos ? { 'x-ia-fotos': 'sim' } : {}) }, body: JSON.stringify({ ...corpo, contexto: chamar ? corpo.contexto : {}, previa: true, pericia: lidas, ia: chamar ? null : antes?.dados ?? null }) })).json();
   if (chamar && r.ia) {
-    docEd.ia[doc] = { dados: r.ia, marca };
+    docEd.ia[doc] = { dados: r.ia, marca }; fotos.forEach(legendar); pintarNR();
     for (const k of Object.keys(docEd.ed)) if (k.startsWith(doc + '::recomendacoes|i') || k.startsWith(doc + '::plano|i')) delete docEd.ed[k]; // eram das recomendações antigas
     salvar();
   }
@@ -1511,7 +1554,13 @@ function docFinal(b, { limpar = false, cru = false } = {}) {
     for (const [k, x] of Object.entries(docEd.ed)) { const m = k.match(/^(AEP|AET)::(.*)$/s); if (!m) ed[k] = x.v; else if (m[1] === b.doc) ed[m[2]] = x.v; }
     for (const x of ls) { if (x.dono.postura) ed['analise|' + idLinha(x) + '|exigencias'] = x.dono.postura; if (x.foto?.mexida) ed['analise|' + idLinha(x) + '|descricao'] = x.foto.legenda; }
   }
-  return textoFoto.finalizar(b.aval, { ids: ls.map(idLinha), riscos: riscosDoc(), ed, limpar, previsao: ls.map(x => (x.gente === false ? null : preverExpo(x))) });
+  return textoFoto.finalizar(b.aval, { ids: ls.map(idLinha), riscos: riscosDoc(), ed, limpar, previsao: ls.map(x => (x.gente === false ? null : preverExpo(x))), estimados: estimadosDoc() });
+}
+// Fatores físicos e cognitivos pelas posturas e pela função; conforto pelo que foi conferido na NR-17. Tudo em amarelo.
+function estimadosDoc() {
+  if (!mais?.estimarFatores) return {}; const r = mais.estimarFatores({ posturas: posturasPrevia(), area: val.id_area || '', semCarga: !!area().semCarga, textos: textosFoto(), extras: extrasPrevia() });
+  for (const [k, l] of [['amb_temp', 'Conforto Térmico'], ['amb_ruido', 'Conforto Acústico'], ['amb_luz', 'Iluminamento']]) if (val['c_' + k]) r['ambiente|' + l] = [rotNR(k) + (obsNR(k) ? '. ' + obsNR(k) : '')];
+  return r;
 }
 async function gerarAEP(doc = 'AEP') {
   const bs = [$('aepGerar'), $('aetGerar')]; bs.forEach(x => { x.disabled = true; });
@@ -1541,7 +1590,7 @@ const linhaDaChave = k => { const m = k.match(/^analise\|(.*)\|(exigencias|descr
 function gravarDoc(k, v, de, certo) {
   const [x, campoLinha] = linhaDaChave(k), m = k.match(/^(recomendacoes|plano)\|r:(.*)\|(recomendacao|Responsável)$/s);
   if (campoLinha === 'exigencias') { const s = v.trim(); if (s && (certo || s !== x.auto)) { x.dono.postura = s; x.dono.posturaDe = (x.foto ? '' : 'op|') + x.auto; } else { delete x.dono.postura; delete x.dono.posturaDe; } }
-  else if (campoLinha === 'descricao' && x.foto) { x.foto.legenda = v; x.foto.mexida = !!v.trim(); const i = $('foto' + x.foto.n)?.querySelector('input.t'); if (i) i.value = v; }
+  else if (campoLinha === 'descricao' && x.foto) { x.foto.legenda = v; x.foto.mexida = !!v.trim(); const i = $('foto' + x.foto.n)?.querySelector('textarea.t'); if (i) i.value = v; }
   else if (m && fatores[m[2]]) { const g = fatores[m[2]]; if (m[3] === 'recomendacao') { g.acao = v; g.mexeuAcao = true; } else g.resp = v; }
   else docEd.ed[aspa(revDoc, k)] = { v, de };
 }
@@ -1685,6 +1734,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 38.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 39.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

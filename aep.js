@@ -136,7 +136,7 @@ export function sugerir(fatos, extras = {}) {
   // Joelho e quadril ficam para a ergonomista: a referência dela é de outra convenção. [a confirmar]
 
   const fis = {}, carga = f.carga, ritmo = sim('repeticao') || sim('estatico') ? 3 : 2;
-  if (carga != null || 'forca_repetida' in f) {
+  if (carga != null || sim('forca_repetida')) {
     const n = (carga || 0) >= 10 || sim('forca_repetida') ? 3 : (carga || 0) >= 3 ? 2 : 1, mov = [carga ? virgula(`manuseio de carga de ${carga} kg`) : '', sim('forca_repetida') ? 'força mantida ou repetida' : ''].filter(Boolean).join(' e ');
     fis['11.3 Força Aplicada'] = mov ? comMov('L_FIS_1_3', n, maiusc(mov)) : frase('L_FIS_1_3', n, 'Sem carga ou força relevante informada.');
   }
@@ -281,11 +281,6 @@ export function descrever(fatos) {
   // Com carga, ela abre pelo esforço; sem carga, pela postura da operação.
   const abre = [peso, peso && pernas ? (pernas.startsWith('Postura em ') ? pernas.slice(8) : 'em ' + minusc(pernas)) : pernas].filter(Boolean).join(', ');
   return (abre ? abre + (m.length ? `, com ${eLista(m)}` : '') : maiusc(eLista(m))) + '.' + (efeitos.length ? ` Favorece ${efeitos.join(', além de ')}.` : '');
-}
-// Descrição pronta da operação: o que a pessoa faz e em que condição, nunca a postura. A pessoa completa com o objeto e o local.
-export function legendaPronta(fatos, feita = '') {
-  const f = semNulos(fatos), cod = fatores(f), onde = cod.includes('baixo') ? ' em nível baixo' : cod.includes('alto') ? ' acima da linha dos ombros' : f.posicao === 'andando' ? ' em deslocamento' : f.posicao === 'sentado' ? ' na posição sentada' : '';
-  return ((feita || (f.carga > 0 ? 'Manuseio de carga' : 'Atividade no posto de trabalho')) + (feita && onde ? ',' : '') + onde).slice(0, 150);
 }
 // RULA e REBA desta postura, só com a classe já definida. O que falta responder aparece na tela, não no documento.
 export function escores(fatos, nomes = null) {
@@ -690,7 +685,7 @@ function racional(a, { refDe, temRec }) {
       p.push((iguais ? `Os resultados das ferramentas aplicadas demonstraram convergência: ${eLista(prontas.map(cita))} classificaram a atividade como de ${nivelDe(prontas[0])}.`
         : prontas.length === 1 ? `A ferramenta ${cita(prontas[0])} indicou ${nivelDe(prontas[0])}.` : `As ferramentas aplicadas indicaram ${eLista(prontas.map(f => `${nivelDe(f)} pelo ${cita(f)}`))}.`) + (abertas.length ? ` Permanece a fechar a pontuação de ${eLista(abertas.map(f => f.nome))}.` : ''));
     }
-    const org = ['cognitivos', 'organizacionais', 'psicossociais'].flatMap(g => Object.entries(a[g] || {}).map(([r, v]) => [r.replace(/^[\d.]+\s*/, ''), LISTAS[({ cognitivos: COGNITIVOS, organizacionais: ORGANIZACIONAIS, psicossociais: PSICOSSOCIAIS })[g].find(([x]) => x === r)?.[1]]?.indexOf(txt(v)) ?? -1])).filter(([, i]) => i >= 0 && i < 3);
+    const org = ['cognitivos', 'organizacionais', 'psicossociais'].flatMap(g => Object.entries(a[g] || {}).filter(([, v]) => !(v.previsto && v.sugerido)).map(([r, v]) => [r.replace(/^[\d.]+\s*/, ''), LISTAS[({ cognitivos: COGNITIVOS, organizacionais: ORGANIZACIONAIS, psicossociais: PSICOSSOCIAIS })[g].find(([x]) => x === r)?.[1]]?.indexOf(txt(v)) ?? -1])).filter(([, i]) => i >= 0 && i < 3);
     if (org.length) p.push(org.some(([, i]) => i) ? `Quanto aos aspectos cognitivos, organizacionais e psicossociais, merecem atenção: ${eLista(org.filter(([, i]) => i).map(([r]) => r))}.` : 'Os aspectos cognitivos, organizacionais e psicossociais avaliados apresentaram-se compatíveis com as características da função, sem inadequações identificadas.');
     const pri = a.recomendacoes.filter(r => txt(r.recomendacao).trim()).slice(0, 3).map(r => baixa(semPonto(txt(r.recomendacao)).split(', com ')[0])), causas = [...Object.keys(ext).map(minusc), ...outros.map(([t]) => t)], cl = semPonto(txt(a.classificacao).split(' A confirmar:')[0]).replace('determinado por ' + (det || eLista(quem.map(cita))), x => (causas.length ? 'associado principalmente ' + eLista(causas.map(aO)) : x)), classe = cl.match(/^risco ergon[ôo]mico (baixo|moderado|alto)/i);
     if (cl) p.push((classe ? `Conclui-se que o posto de trabalho apresenta ${classe[0].toUpperCase()}${cl.slice(classe[0].length)}.` : `${cl}.`) + (pri.length ? ` ${doc === 'AET' ? 'Recomenda-se a implantação do Plano de Ação, com prioridade para' : 'Recomenda-se priorizar'}: ${pri.join('; ')}.` + (doc === 'AET' ? ' Após as intervenções, recomenda-se a reavaliação ergonômica do posto.' : '') : ''));
@@ -702,11 +697,19 @@ function racional(a, { refDe, temRec }) {
 
 // a0: o documento como o app e a IA deixaram. ids: quem é cada linha da análise (a foto), para a edição seguir a foto certa.
 // riscos: linhas de "Riscos e ações". ed: { chave: texto }. O que a pessoa escreveu vence e sai sem amarelo.
-export function finalizar(a0, { ids = [], riscos = [], ed = {}, limpar = false, previsao = [] } = {}) {
+export function finalizar(a0, { ids = [], riscos = [], ed = {}, limpar = false, previsao = [], estimados = {} } = {}) {
   const a = JSON.parse(JSON.stringify(a0)), plano = {}, fora = new Set(), novas = new Set();
   a.analise = (a.analise || []).map((x, i) => ({ ...x, id: a.analise.length === ids.length ? ids[i] : 'n' + (i + 1), n0: i + 1 }));
   // Exposição prevista, uma por linha: entra como sugestão onde ninguém informou.
   if (previsao.length === a.analise.length) a.analise.forEach((x, i) => { const p = previsao[i]; if (!p) return; x.previsao = p; if (p.cat && x.exposicao?.sugerido && txt(x.exposicao) === 'A confirmar') x.exposicao = sug(textoPrevisto(p)); else if (p.cat) x.previsao = { ...p, cat: '' }; });
+  // Pré-análise da tela: só preenche o que está em branco, sempre em amarelo. Chave: 'fisicos|11.1': [nível, motivo]; nível 0 é não se aplica.
+  for (const [k, [n, obs]] of Object.entries(estimados)) {
+    const [g, item] = k.split('|'); if (g === 'ambiente') { const l = (a.ambiente || []).find(x => x[0] === item); if (l && !txt(l[1])) l[1] = sug(semPonto(n) + '.'); continue; }
+    const [r, lista] = ({ fisicos: FISICOS, cognitivos: COGNITIVOS })[g].find(([x]) => x.split(' ')[0] === item) || []; if (!r || txt(a[g]?.[r]) || a[g]?.[r]?.obs) continue;
+    (a[g] ||= {})[r] = { ...sug(n ? LISTAS[lista][n - 1] : 'Não se Aplica (N/A)', obs), previsto: true };
+  }
+  // Linha em branco não existe no documento dela: o que nenhuma foto mostrou sai como não observado.
+  if (Object.keys(estimados).length && a.analise.some(x => x.avaliada)) for (const [r, lista] of AMPLITUDES) if (!txt(a.amplitudes?.[r]) && !a.amplitudes?.[r]?.obs && LISTAS[lista].includes('Não Observado')) (a.amplitudes ||= {})[r] = sug('Não Observado', 'As fotos não mostram este movimento.');
   a.ferramentas = (a.ferramentas || []).map(x => ({ ...x, id: x.texto }));
   a.recomendacoes = (a.recomendacoes || []).map((x, i) => ({ ...x, id: 'i' + i }));
   const daIA = a.recomendacoes.length > 0;
@@ -741,7 +744,7 @@ export function finalizar(a0, { ids = [], riscos = [], ed = {}, limpar = false, 
   for (const r of riscos) if (String(r.acao || '').trim() && (!daIA || r.mexido) && (r.id !== 'postura' || r.mexido || !temRegra)) a.recomendacoes.push({ id: 'r:' + r.id, recomendacao: { texto: r.acao, sugerido: !r.acao_dela }, justificativa: { texto: [r.fator, r.origem && '(' + r.origem + ')'].filter(Boolean).join(' '), sugerido: !r.extra }, ref: '', tipo: '', risco: r.nivel || '', responsavel: r.responsavel || '', prazo: r.prazo || '', sugerido: true });
   aplicar(entradas.filter(([k]) => !antes.has(partir(k)[0]))); tirar();
   if (!('conclusao' in ed)) a.concluir(); // apagada de propósito, fica em branco
-  delete a.concluir; for (const x of a.analise) delete x.previsao;
+  delete a.concluir; for (const x of a.analise) delete x.previsao; for (const g of ['fisicos', 'cognitivos']) for (const v of Object.values(a[g] || {})) delete v.previsto;
   for (const [k, x] of Object.entries(a.mobiliario || {})) if (!Object.values(x).some(Boolean)) delete a.mobiliario[k];
   if (a.doc === 'AET') a.plano = planoDeAcao({ ...a, plano: null }).map((ln, i) => { const id = a.recomendacoes[i].id; return { ...ln, ...(plano[id] || {}), id }; });
   return a;
