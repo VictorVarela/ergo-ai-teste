@@ -2,7 +2,7 @@
 // Dois agentes: a equipe (ergonomista e normas) escreve; o crítico confere contra os dados e corrige. Nada de foto.
 export const MODELO = 'claude-opus-5-5';
 const API = 'https://api.anthropic.com/v1/messages';
-const SIT = ['Não atende', 'Indício de não atender', 'Falta verificar', 'Atende, segundo quem avaliou', 'Não se aplica'];
+const SIT = ['Não atende', 'Atende parcialmente', 'Indício de não atender', 'Falta verificar', 'Atende, segundo quem avaliou', 'Não se aplica'];
 const texto = { type: 'string' }, lista = { type: 'array', items: texto };
 const obj = (props) => ({ type: 'object', additionalProperties: false, required: Object.keys(props), properties: props });
 const PARECER = {

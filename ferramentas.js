@@ -8,7 +8,14 @@ const VAZIO = ['', 'Não informado'];
 const sel = (id, rotulo, opcoes, extra = {}) => ({ id, rotulo, opcoes: [VAZIO, ...opcoes.map((t, i) => [String(i), t])], ...extra });
 const vazio = (c, v) => (c.opcoes ? (v[c.id] ?? '') === '' : num(v[c.id]) === null);
 const faltando = (campos, v) => campos.filter(c => !c.opcional && vazio(c, v)).map(c => c.rotulo.replace(/ \(.*|\?$/g, ''));
-const SEXO = sel('sexo', 'Sexo', ['Homens', 'Mulheres']);
+const SEXO = sel('sexo', 'Sexo', ['Homens', 'Mulheres', 'Homens e mulheres']);
+// Grupo misto: calcula para os dois e vale o resultado mais exigente, para proteger todos. Em empate, o de mulheres.
+const misto = calcular => (v, f) => {
+  if (v.sexo !== '2') return calcular(v, f);
+  const h = calcular({ ...v, sexo: '0' }, f), m = calcular({ ...v, sexo: '1' }, f); if (m.faltam) return m;
+  const daMulher = m.valor >= h.valor, r = daMulher ? m : h;
+  return { ...r, avisos: [...(r.avisos || []), 'Homens e mulheres: calculado para os dois. Vale o resultado para ' + (daMulher ? 'mulheres' : 'homens') + (m.valor === h.valor ? ', igual ao dos homens.' : ', o mais exigente.')] };
+};
 const NIVEL_KIM = [
   [10, 1, 'situação de sobrecarga leve; improvável o aparecimento de sobrecarga física'],
   [25, 2, 'situação de sobrecarga moderada; provável sobrecarga física para pessoas com menos força; para esse grupo, é útil uma reavaliação do local de trabalho'],
@@ -212,13 +219,13 @@ export const NOVAS = {
   rodgers: { nome: 'Suzanne Rodgers', titulo: 'Suzanne Rodgers (Muscle Fatigue Analysis)', serve: 'Define a prioridade de cada região pelo nível, pela duração e pela frequência do esforço.', estruturas: 'Pescoço, ombros, tronco, membros superiores e inferiores', campos: RODGERS, calcular: rodgers,
     ref: 'Rodgers, S. H. (1992). A functional job evaluation technique. Occupational Medicine: State of the Art Reviews, 7(4):679-711. Rodgers, S. H. (1988). Job evaluation in worker fitness determination. Occupational Medicine: State of the Art Reviews, 3(2):219-239.',
     info: 'Preencha só as partes do corpo que importam na tarefa. Esforço: 1 baixo, 2 moderado, 3 pesado. Duração: 1 (menos de 6 s), 2 (6 a 20 s), 3 (20 a 30 s), 4 (mais de 30 s). Frequência: 1 (menos de 1 por minuto), 2 (1 a 5), 3 (mais de 5 a 15), 4 (mais de 15). As três notas formam um número (por exemplo, 322) que a matriz transforma em prioridade: baixo, moderado, alto ou muito alto. N/A quer dizer combinação impossível.' },
-  kim_lhc: { nome: 'KIM – Movimentação de Cargas', titulo: 'KIM: movimentação manual de cargas', serve: 'Avaliação das operações de movimentação manual baseada em indicadores-chave.', estruturas: 'Coluna lombar e corpo inteiro', campos: KIM_LHC, calcular: kimLhc, rotuloEscore: 'Pontuação total do risco ',
+  kim_lhc: { nome: 'KIM – Movimentação de Cargas', titulo: 'KIM: movimentação manual de cargas', serve: 'Avaliação das operações de movimentação manual baseada em indicadores-chave.', estruturas: 'Coluna lombar e corpo inteiro', campos: KIM_LHC, calcular: misto(kimLhc), rotuloEscore: 'Pontuação total do risco ',
     ref: 'BAuA e LASI (2001). Avaliação das operações de movimentação manual baseada em indicadores-chave (KIM). Bundesanstalt für Arbeitsschutz und Arbeitsmedizin; Länderausschuss für Arbeitsschutz und Sicherheitstechnik.',
     info: '(Pontuação da carga + postura + condições de trabalho) × pontuação do tempo = pontuação total do risco. ' + FAIXAS_KIM },
-  kim_pp: { nome: 'KIM – Empurrar e Puxar', titulo: 'KIM: empurrar e puxar', serve: 'Avaliação das operações de empurrar e puxar baseada em indicadores-chave.', estruturas: 'Corpo inteiro', campos: KIM_PP, calcular: kimPp, rotuloEscore: 'Pontuação total do risco ',
+  kim_pp: { nome: 'KIM – Empurrar e Puxar', titulo: 'KIM: empurrar e puxar', serve: 'Avaliação das operações de empurrar e puxar baseada em indicadores-chave.', estruturas: 'Corpo inteiro', campos: KIM_PP, calcular: misto(kimPp), rotuloEscore: 'Pontuação total do risco ',
     ref: 'BAuA e LASI (2001). Avaliação das operações de empurrar e puxar baseada em indicadores-chave (KIM). Bundesanstalt für Arbeitsschutz und Arbeitsmedizin; Länderausschuss für Arbeitsschutz und Sicherheitstechnik.',
     info: '(Pontuação do equipamento de transporte + velocidade do movimento + postura + condições de trabalho) × pontuação do tempo; para mulheres, × 1,3. ' + FAIXAS_KIM + ' Combinações sem número na tabela devem ser evitadas.' },
-  liberty: { nome: 'Liberty Mutual (Snook & Ciriello)', titulo: 'Liberty Mutual Tables (Snook & Ciriello): puxar e empurrar', serve: 'Tabelas psicofísicas: compara a dinamometria com a força máxima, percentil 90%.', estruturas: 'Membros superiores e coluna', campos: LIBERTY, calcular: liberty,
+  liberty: { nome: 'Liberty Mutual (Snook & Ciriello)', titulo: 'Liberty Mutual Tables (Snook & Ciriello): puxar e empurrar', serve: 'Tabelas psicofísicas: compara a dinamometria com a força máxima, percentil 90%.', estruturas: 'Membros superiores e coluna', campos: LIBERTY, calcular: misto(liberty),
     ref: 'ISO 11228-2:2007 Ergonomics – Manual handling – Pushing and pulling. Liberty Mutual Insurance, Manual materials handling guidelines. Ciriello, V. M.; Snook, S. H.; Hughes, G. (1993). Further studies of psychophysically determined maximum acceptable weights and forces. Human Factors.',
     info: 'Com o sexo, a altura da pega, a distância e a frequência, a tabela dá a força inicial e a de manutenção máximas aceitáveis (percentil 90). A distância usa a coluna igual ou maior; a frequência, o intervalo igual ou menor; a altura, a mais próxima.' },
   ocra: { nome: 'Checklist OCRA', titulo: 'Checklist OCRA: movimentos repetitivos', serve: 'Avalia o risco de lesão por repetição nos membros superiores, lado a lado.', estruturas: 'Membros superiores', campos: OCRA, calcular: ocra, rotuloEscore: 'Pontuação ',

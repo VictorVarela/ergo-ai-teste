@@ -1,7 +1,7 @@
 // Avaliação automática do posto e análise da NR-17. TESTE, sem validade. São regras escritas à mão, não um modelo de linguagem.
 // Só cita itens da NR-17 conferidos em docs/ergonomia (revisao-sst.md e requisitos.md).
 // Sem dado, a resposta é sempre "Falta verificar": ausência de informação nunca vira "atende".
-export const SIT = { nao: 'Não atende', indicio: 'Indício de não atender', falta: 'Falta verificar', sim: 'Atende, segundo quem avaliou', na: 'Não se aplica' };
+export const SIT = { nao: 'Não atende', parcial: 'Atende parcialmente', indicio: 'Indício de não atender', falta: 'Falta verificar', sim: 'Atende, segundo quem avaliou', na: 'Não se aplica' };
 const NIVEL = ['', 'baixo', 'moderado', 'alto'];
 const prob = { RULA: n => (n <= 2 ? 1 : n <= 4 ? 2 : 3), REBA: n => (n <= 3 ? 1 : n <= 7 ? 2 : 3), OWAS: n => (n === 1 ? 1 : n === 2 ? 2 : 3) };
 const br = n => String(n).replace('.', ',');
@@ -9,7 +9,7 @@ const faixa = m => (m.min === m.max ? String(m.min) : m.min + ' a ' + m.max);
 const minus = t => t.replace(/[.?]$/, '').replace(/^./, c => c.toLowerCase());
 
 /* d: { area: {chave, nome, semCarga}, fatos, metodos, extras: {niosh|strain|rosa|tlx: resultado com escore}, nioshH,
-        corpo: {parte: nivel}, partes: {parte: nome}, checks: [{id, cap, pergunta, resp, acao}], ouvidos, psico: [], aet,
+        corpo: {parte: nivel}, partes: {parte: nome}, checks: [{id, cap, pergunta, resp: sim|parcial|nao|na, obs, acao}], ouvidos, psico: [], aet,
         melhorias: [{acao}], trocas: texto, video: [{nome, pct}] } */
 export function avaliar(d) {
   const f = d.fatos, x = d.extras, ms = Object.entries(d.metodos), fotos = d.fotos || [], reba = fotos.filter(t => t.min != null && !t.principal);
@@ -21,14 +21,16 @@ export function avaliar(d) {
   const linhas = [];
   // provas: o que os dados mostram contra o atendimento; notas: o que vale registrar, sem acusar.
   const cap = (item, titulo, prefixos, { provas = [], notas = [], acoes = [], conferir = '', na = false, nunca = [] } = {}) => {
-    const cs = d.checks.filter(c => prefixos.some(p => c.cap.startsWith(p))), nao = cs.filter(c => c.resp === 'nao'), sim = cs.filter(c => c.resp === 'sim' && !nunca.includes(c.id)), vazio = cs.filter(c => !c.resp), doc = cs.filter(c => c.resp === 'sim' && nunca.includes(c.id));
-    const s = nao.length ? 'nao' : provas.length ? 'indicio' : na && !sim.length ? 'na' : vazio.length || doc.length || !sim.length ? 'falta' : 'sim';
-    const achados = [...nao.map(c => 'Resposta "não": ' + minus(c.pergunta) + '.'), ...provas, ...notas];
-    if (provas.length && sim.length && !nao.length) achados.push('Quem avaliou respondeu que atende. Os dados apontam outra coisa: conferir no local.');
+    const cs = d.checks.filter(c => prefixos.some(p => c.cap.startsWith(p))), nao = cs.filter(c => c.resp === 'nao'), parcial = cs.filter(c => c.resp === 'parcial'), sim = cs.filter(c => c.resp === 'sim' && !nunca.includes(c.id)), vazio = cs.filter(c => !c.resp), doc = cs.filter(c => c.resp === 'sim' && nunca.includes(c.id));
+    const s = nao.length ? 'nao' : parcial.length ? 'parcial' : provas.length ? 'indicio' : (na && !sim.length) || (cs.length && cs.every(c => c.resp === 'na')) ? 'na' : vazio.length || doc.length || !sim.length ? 'falta' : 'sim';
+    const dito = (t, c) => t + ': ' + minus(c.pergunta) + '.' + (c.obs?.trim() ? ' Visto: ' + c.obs.trim().replace(/\.+$/, '') + '.' : '');
+    const achados = [...nao.map(c => dito('Não atende', c)), ...parcial.map(c => dito('Atende parcialmente', c)), ...provas, ...notas];
+    if (provas.length && parcial.length && !nao.length) achados.push('Os dados apontam problema neste item: conferir no local se ainda é "Atende parcialmente".');
+    else if (provas.length && sim.length && !nao.length) achados.push('Quem avaliou respondeu que atende. Os dados apontam outra coisa: conferir no local.');
     if (doc.length) achados.push('Resposta "sim" sem documento: ' + doc.map(c => minus(c.pergunta)).join('; ') + '.');
     if (s === 'falta' && vazio.length) achados.push('Sem resposta: ' + vazio.map(c => minus(c.pergunta)).join('; ') + '.');
     if (conferir && s !== 'na') achados.push(conferir);
-    linhas.push({ item, titulo, sit: s, situacao: SIT[s], achados: achados.length ? achados : ['Nada encontrado.'], acao: s === 'na' || s === 'sim' ? '' : [...new Set([...nao.map(c => c.acao), ...acoes])].join(' ') || 'Verificar no local.' });
+    linhas.push({ item, titulo, sit: s, situacao: SIT[s], achados: achados.length ? achados : ['Nada encontrado.'], acao: s === 'na' || s === 'sim' ? '' : [...new Set([...nao.map(c => c.acao), ...parcial.map(c => c.acao), ...acoes])].join(' ') || 'Verificar no local.' });
   };
 
   const ouv = d.ouvidos > 0;
@@ -78,8 +80,8 @@ export function avaliar(d) {
   c.push((aberto ? 'O pior caso vem de: ' : 'Vem de: ') + maior.map(t => t[0] + ' ' + t[1]).join(', ') + '.' + (pesam.length ? ' Partes do corpo em maior risco: ' + pesam.slice(0, 3).map(k => d.partes[k].toLowerCase()).join(', ') + '.' : ''));
   if (todos.some(t => t[2] < pior)) c.push('Os métodos não concordam entre si, porque olham coisas diferentes. Vale o pior resultado.');
   if (fotos.length) c.push(`Posturas avaliadas em ${fotos.length === 1 ? 'uma foto' : fotos.length + ' fotos'} do posto${fotos.length > 1 ? ', uma a uma' : ''}.`);
-  c.push('NR-17: ' + [['nao', 'não atende em'], ['indicio', 'indício de não atender em'], ['falta', 'falta verificar em']].filter(([s]) => conta(s)).map(([s, t]) => t + ' ' + linhas.filter(l => l.sit === s).map(l => l.item).join(', ')).join('; ') + '.');
-  c.push(d.aet ? 'Análise ergonômica do trabalho (AET): quem avaliou decidiu "' + d.aet.toLowerCase() + '".' : certo === 3 || conta('nao') + conta('indicio') >= 3
+  c.push('NR-17: ' + [['nao', 'não atende em'], ['parcial', 'atende parcialmente em'], ['indicio', 'indício de não atender em'], ['falta', 'falta verificar em']].filter(([s]) => conta(s)).map(([s, t]) => t + ' ' + linhas.filter(l => l.sit === s).map(l => l.item).join(', ')).join('; ') + '.');
+  c.push(d.aet ? 'Análise ergonômica do trabalho (AET): quem avaliou decidiu "' + d.aet.toLowerCase() + '".' : certo === 3 || conta('nao') + conta('parcial') + conta('indicio') >= 3
     ? 'Há motivo para considerar uma análise ergonômica do trabalho (AET), pelo 17.3.2. A decisão cabe ao profissional.' : 'Por estes dados, não apareceu motivo claro para uma análise ergonômica do trabalho (AET). Conferir também queixas no PCMSO e acidentes (17.3.2, "c" e "d").');
 
   // ---------- O que fazer, em ordem ----------
@@ -88,7 +90,7 @@ export function avaliar(d) {
   if (!ouv) poe('Primeiro', 'Ouvir quem faz o trabalho e registrar.', 'NR-17, 17.3.8');
   d.melhorias.forEach((m, i) => poe(pior === 3 ? 'Primeiro' : 'Depois', m.acao, 'É a ' + (i ? 'seguinte' : 'mudança') + ' que mais baixa RULA, REBA e OWAS'));
   for (const r of Object.values(x)) if (r.prob >= 2) poe(r.prob === 3 ? 'Primeiro' : 'Depois', r.acao, r.nome + ' ' + r.escore);
-  for (const l of linhas) if (l.sit === 'nao' && l.item !== '17.3') poe('Depois', l.acao, 'NR-17, ' + l.item);
+  for (const s of ['nao', 'parcial']) for (const l of linhas) if (l.sit === s && l.item !== '17.3') poe('Depois', l.acao, 'NR-17, ' + l.item + (s === 'parcial' ? ', atende parcialmente' : ''));
   if (d.psico.length) poe('Depois', 'Levar os fatores psicossociais ao inventário de riscos.', 'NR-1, 1.5.3.1.4');
   if (conta('falta')) poe('Para concluir', 'Verificar no local: ' + linhas.filter(l => l.sit === 'falta').map(l => l.titulo.toLowerCase()).join('; ') + '.', 'NR-17');
   if (aberto) poe('Para concluir', 'Responder às perguntas que faltam no app.', 'O resultado ainda está em faixa');
