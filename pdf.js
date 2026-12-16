@@ -20,8 +20,8 @@ function quebrar(s, larg, tam, neg) {
   }
   return linhas;
 }
-// p: pedido da tela; principal: {jpeg, w, h} ou null; fotos: [{jpeg, w, h, legenda}], jpeg em Uint8Array
-export function gerar(p, principal, fotos) {
+// p: pedido da tela; principal: {jpeg, w, h} ou null; fotos e momentos: [{jpeg, w, h, legenda}], jpeg em Uint8Array
+export function gerar(p, principal, fotos, momentos = []) {
   const paginas = [], imagens = []; let y;
   const op = s => { paginas.at(-1).ops.push(s); };
   const escreve = (s, x, yy, tam = 9, neg = false, cor = TEXTO) => op(`BT /F${neg ? 2 : 1} ${tam} Tf ${cor} rg ${x.toFixed(2)} ${yy.toFixed(2)} Td ${texto(s)} Tj ET`);
@@ -47,11 +47,26 @@ export function gerar(p, principal, fotos) {
   const tabela = (cab, linhas, ls) => { const faz = () => linhaTabela(cab, ls, true); faz(); for (const l of linhas) linhaTabela(l, ls, false, faz); };
   const imagem = (im, x, alto, w, h) => { let n = imagens.indexOf(im); if (n < 0) n = imagens.push(im) - 1; paginas.at(-1).imgs.add(n); op(`q ${w.toFixed(2)} 0 0 ${h.toFixed(2)} ${x.toFixed(2)} ${(alto - h).toFixed(2)} cm /I${n} Do Q`); };
 
+  const grade = (ims, legenda, cols, altMax) => {
+    const c = L / cols;
+    for (let i = 0; i < ims.length; i += cols) {
+      const fila = ims.slice(i, i + cols).map((im, j) => { const f = Math.min((c - 14) / im.w, altMax / im.h); return { im, w: im.w * f, h: im.h * f, l: quebrar(legenda(im, i + j), c - 14, 9) }; });
+      const alt = Math.max(...fila.map(q => q.h + 6 + q.l.length * 12)) + 10; cabe(alt);
+      fila.forEach((q, j) => { imagem(q.im, M + j * c + 4, y, q.w, q.h); q.l.forEach((t, k) => escreve(t, M + j * c + 4, y - q.h - 12 - k * 12)); }); y -= alt;
+    }
+  };
+
   nova(); par('Minuta de Avaliação Ergonômica Preliminar', 20, true, ROXO, 26); y -= 4;
   const d = new Date(), z = n => String(n).padStart(2, '0');
   par(`Gerada em ${z(d.getDate())}/${z(d.getMonth() + 1)}/${d.getFullYear()} às ${z(d.getHours())}:${z(d.getMinutes())}. As tabelas dos métodos não foram conferidas por ergonomista, e os ângulos por vídeo não foram validados.`);
   pares('Identificação', p.identificacao);
   if (principal) { const f = Math.min(255 / principal.w, 270 / principal.h), w = principal.w * f, h = principal.h * f; titulo('Momento avaliado', h + 45); imagem(principal, (W - w) / 2, y, w, h); y -= h + 6; }
+  const sg = p.segmentos;
+  if (sg?.linhas?.length) {
+    titulo('Exposição por segmento do corpo, no vídeo', 110); par(sg.nota, 8, false, SEC); y -= 4;
+    tabela(['Segmento', 'Faixa', 'Do tempo', 'Frequência', 'Duração', 'Maior seguida'], sg.linhas, [60, 150, 58, 115, 50, L - 433]);
+    if (momentos.length) { titulo('Piores momentos do vídeo', 200); grade(momentos, im => im.legenda, 3, 150); }
+  }
   const av = p.avaliacao;
   if (av) {
     titulo('Avaliação do posto'); for (const t of av.conclusao) { par(t, 10); y -= 3; } par(av.aviso, 8, false, SEC);
@@ -78,12 +93,7 @@ export function gerar(p, principal, fotos) {
 
   nova(); par('Anexo: dados usados', 16, true, ROXO, 22);
   if (fotos?.length) {
-    titulo('Fotos do posto de trabalho', 240); const meia = L / 2;
-    for (let i = 0; i < fotos.length; i += 2) {
-      const dupla = fotos.slice(i, i + 2).map((im, j) => { const f = Math.min((meia - 14) / im.w, 176 / im.h); return { im, w: im.w * f, h: im.h * f, l: quebrar(`Foto ${p.fotos?.[i + j]?.n || i + j + 1}. ${im.legenda || ''}`.trim(), meia - 14, 9) }; });
-      const alt = Math.max(...dupla.map(q => q.h + 6 + q.l.length * 12)) + 10; cabe(alt);
-      dupla.forEach((q, j) => { imagem(q.im, M + j * meia + 4, y, q.w, q.h); q.l.forEach((t, k) => escreve(t, M + j * meia + 4, y - q.h - 12 - k * 12)); }); y -= alt;
-    }
+    titulo('Fotos do posto de trabalho', 240); grade(fotos, (im, i) => `Foto ${p.fotos?.[i]?.n || i + 1}. ${im.legenda || ''}`.trim(), 2, 176);
   }
   pares('Postura em cada foto', p.posturas); pares('Ângulos estimados', p.angulos);
   if (p.metodos?.length) { titulo('Métodos (não conferidos)'); tabela(['Método', 'Escore', 'Leitura', 'Faltou informar'], p.metodos.map(m => [m.nome, m.escore, m.leitura, m.faltam.join(', ') || 'Nada']), [57, 85, 158, L - 300]); }

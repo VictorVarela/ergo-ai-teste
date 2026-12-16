@@ -34,10 +34,11 @@ const json = (x, status = 200) => new Response(JSON.stringify(x), { status, head
 const falha = (status, detail) => json({ detail }, status);
 async function paraPdf(blob, q, legenda) { return { jpeg: new Uint8Array(await blob.arrayBuffer()), w: q.largura, h: q.altura, legenda }; }
 async function relatorio(id, pedido) {
-  let principal = null; const fotos = [];
-  if (id) { const a = await obter(id); if (!a?.resultado) return falha(404, 'Esta análise não está mais neste aparelho.'); const q = a.resultado.quadros[pedido.quadro]; if (q) principal = await paraPdf(await comPontos(a.jpegs[pedido.quadro], q), q); }
+  let principal = null; const fotos = [], momentos = [];
+  if (id) { const a = await obter(id); if (!a?.resultado) return falha(404, 'Esta análise não está mais neste aparelho.'); const q = a.resultado.quadros[pedido.quadro]; if (q) principal = await paraPdf(await comPontos(a.jpegs[pedido.quadro], q), q);
+    for (const m of pedido.segmentos?.momentos || []) { const z = a.resultado.quadros[m.quadro]; if (z) momentos.push(await paraPdf(await comPontos(a.jpegs[m.quadro], z), z, m.legenda)); } }
   for (const f of pedido.fotos || []) { const a = f.id && await obter(f.id); if (!a?.resultado) return falha(404, 'Uma das fotos não está mais neste aparelho. Remova e adicione de novo.'); const q = a.resultado.quadros[0]; fotos.push(await paraPdf(await comPontos(a.jpegs[0], q), q, f.legenda)); }
-  return new Response(gerar(pedido, principal, fotos));
+  return new Response(gerar(pedido, principal, fotos, momentos));
 }
 // AEP ou AET no modelo da ergonomista, em Excel e Word. A IA (se houver chave) é chamada daqui; a escuta fica só no documento.
 class FotoSumiu extends Error {}

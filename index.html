@@ -51,7 +51,8 @@ details.bloco{padding-bottom:4px}details.bloco[open]{padding-bottom:14px}summary
 .mapa{display:block;width:100%;max-height:60vh;object-fit:contain;background:#1C1830;border-radius:12px;margin:8px 0}
 .partes{list-style:none;padding:0;margin:8px 0 0}.partes li{display:flex;gap:10px;align-items:flex-start}.partes .cor{flex:none;width:16px;height:16px;border-radius:50%;margin-top:4px}
 .conta td{vertical-align:top}.conta td:first-child{overflow-wrap:anywhere}.conta td:last-child{white-space:normal;min-width:76px}
-.barra{margin:10px 0}.barra p{margin:0 0 4px}.barra div{height:10px;border-radius:5px;background:var(--borda);overflow:hidden}.barra span{display:block;height:100%;background:var(--roxo)}
+.faixas{display:flex;gap:2px;height:16px;border-radius:8px;overflow:hidden;background:#fff;margin:6px 0 10px}.faixas span{min-width:3px}
+.picos{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:6px 0}.picos button{min-height:44px;margin:0;padding:4px;display:grid;gap:2px;justify-items:center;font-size:14px;font-weight:600}.picos img{width:100%;height:96px;object-fit:contain;background:var(--borda);border-radius:6px}
 /* Acabamento: ação principal cheia, ação secundária pequena, recado em lavanda, concluído em verde, alerta em amarelo. */
 .info{background:var(--lav);color:var(--texto);border-radius:12px;padding:12px 14px;font-size:15px;margin:12px 0}
 .ok{background:#E9F6EF;border:1px solid #1E8E5A;color:#14532D;border-radius:12px;padding:12px 14px;margin:12px 0}
@@ -88,7 +89,7 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
 #kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0 0}
 #kpis div{background:#fff;border:1px solid var(--borda);border-left:5px solid var(--cor,var(--borda));border-radius:12px;padding:10px 14px}#kpis p{margin:0;font-size:14px;color:var(--sec)}#kpis .v{font-size:22px;font-weight:700;line-height:1.25;color:var(--texto)}
 #fim h2{margin:24px 0 8px}
-.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}.g3>*{margin:0}.g3>.larga,.g3>h2,.g3>details.pos[open]{grid-column:1/-1}.g3>.dupla{grid-column:span 2}.g3>.alto{align-self:stretch}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;align-items:start}.g3>*{margin:0}.g3>.larga,.g3>h2,.g3>details.pos[open]{grid-column:1/-1}.g3>.dupla{grid-column:span 2}.g3>.alto{align-self:stretch}#segs{grid-template-columns:repeat(auto-fit,minmax(290px,1fr))}
 #fim .bloco{font-size:15px}
 #fatores textarea{min-height:76px;font-size:15px}#fatores .bloco{align-self:stretch}#fatores label.l{margin:8px 0 2px;font-size:14px}#fatores :is(input,select){min-height:44px;font-size:15px;padding:6px 10px}
 #metodos2{background:none;border:0;padding:0}#metodos2 .met{background:#fff;border:1px solid var(--borda)!important;border-radius:12px;padding:12px 14px!important;align-self:stretch;align-content:start;grid-template-columns:1fr;gap:4px}#metodos2>details[open]>.g3in{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
@@ -200,6 +201,9 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
  <div id="posBox" hidden><h2>Postura em cada foto</h2>
  <p class="sec">Toque na foto para informar a exposição e corrigir o texto, que sai nos documentos. A pontuação se corrige na ficha do REBA e RULA.</p>
  <div id="posLista" class="g3"></div></div>
+ <div id="segBox" hidden><h2>Exposição por segmento do corpo</h2>
+ <p class="sec">Quanto tempo do vídeo a pessoa passou em cada faixa de postura. As faixas e as cores seguem a pontuação da postura no RULA e no REBA. Toque em um momento para ver no vídeo.</p>
+ <div id="segs" class="g3"></div><p class="ajuda" id="segNota"></p></div>
  <h2>Métodos</h2>
  <div class="bloco g3" id="metodos2"></div>
  <button id="irPerg" hidden>Responder o que falta para fechar a pontuação</button>
@@ -630,11 +634,13 @@ function ir(i) {
   }));
   mostrarImagem(q); grafico();
 }
+function imagemDe(q) {
+  return q.carga ||= (async () => { const b = await (await pedir(`/analises/${ident}/quadros/${quadros.indexOf(q)}`)).blob(), img = new Image(); img.src = URL.createObjectURL(b); await img.decode(); return q.img = img; })().catch(e => { q.carga = null; throw e; });
+}
 async function mostrarImagem(q) {
   const vez = ++pediu;
   try {
-    if (!q.img) { const i = quadros.indexOf(q), b = await (await pedir(`/analises/${ident}/quadros/${i}`)).blob(), img = new Image(); img.src = URL.createObjectURL(b); await img.decode(); q.img = img; }
-    if (vez === pediu) desenhar(q);
+    await imagemDe(q); if (vez === pediu) desenhar(q);
   } catch (e) { if (vez === pediu && quadros.includes(q)) falha(e.message); }
 }
 function desenhar(q) {
@@ -948,7 +954,34 @@ function confianca() {
 }
 const parteTxt = x => [...x.visto, ...(x.falta.length ? ['falta informar: ' + x.falta.map(i => campos.find(c => c.id === i).rotulo.replace('?', '').toLowerCase()).join(', ')] : [])].join('; ') || 'Postura adequada';
 const pontosTxt = (n, x) => faixaTxt(x) + (n === 'OWAS' ? '' : ' de ' + x.ate);
-function exposicaoVideo() { return quadros.length < 5 ? [] : mais.exposicao(quadros.filter(q => q.p && q.m && !q.m.obliqua).map(q => q.m.angulos)); }
+function segmentosVideo() { return mais && comVideo() ? mais.porSegmento(quadros.map(q => ({ t: q.t, angulos: q.p && q.m ? angulosDe(q) : null, em3d: !!q.m?.obliqua }))) : []; }
+function exposicaoVideo() { return mais.exposicao(segmentosVideo()); }
+const PCT = v => (v > 0 && v < 1 ? 'menos de 1' : String(Math.round(v))) + '%', SEGS = v => (v < 10 ? v.toFixed(1).replace('.', ',') : String(Math.round(v))) + ' s';
+const COR_PTS = ['', '#2E7D32', '#F9A825', '#E65100', '#B71C1C'], VEZES = f => (f.incerto ? 'pelo menos ' : '') + f.vezes + (f.vezes > 1 ? ' vezes' : ' vez') + (f.porMin ? ' (' + f.porMin.toFixed(1).replace('.', ',') + ' por minuto)' : '');
+const NOTA_SEG = l => 'Só desta filmagem, de ' + SEGS(quadros.at(-1).t - quadros[0].t) + '. Pode não representar o dia inteiro. O app olha uma imagem a cada ' + ((quadros.at(-1).t - quadros[0].t) / (quadros.length - 1)).toFixed(2).replace('.', ',') + ' s: movimento mais rápido que isso pode não ser contado. Pescoço e punho não entram: no vídeo, a medida deles não é confiável para separar as faixas.' + (l.some(g => g.faixas.some(f => f.incerto)) ? ' "Pelo menos" aparece quando o corpo se perdeu na imagem por um tempo: pode ter havido mais repetições.' : '');
+const obsSeg = g => [g.medido < 100 ? 'Medido em ' + g.medido + '% do vídeo.' : '', g.em3d ? 'Em ' + g.em3d + '% das medidas a pessoa não estava de lado: ângulo estimado em 3D, com menos precisão.' : ''].filter(Boolean).join(' ');
+function pintarSegmentos() {
+  const l = segmentosVideo(); $('segBox').hidden = !l.some(g => g.medido); if ($('segBox').hidden) return $('segs').replaceChildren();
+  $('segNota').textContent = NOTA_SEG(l);
+  $('segs').replaceChildren(...l.map(g => {
+    const b = no('div', { className: 'bloco' }, no('p', { className: 'niv' }, g.nome));
+    if (!g.medido) { b.append(no('p', { className: 'ajuda' }, 'Não medido: essa parte do corpo não apareceu o bastante no vídeo.')); return b; }
+    b.append(no('div', { className: 'faixas', 'aria-hidden': 'true' }, ...g.faixas.map(f => { const i = no('span'); i.style.cssText = 'width:' + f.pct + '%;background:' + COR_PTS[f.pts]; return i; })),
+      no('ul', { className: 'partes' }, ...g.faixas.map(f => { const c = no('span', { className: 'cor', 'aria-hidden': 'true' }); c.style.background = COR_PTS[f.pts]; return no('li', {}, c, no('div', {}, no('b', {}, PCT(f.pct)), ' ' + f.rotulo, no('p', { className: 'ajuda' }, VEZES(f) + ', ' + SEGS(f.s) + ' no total, até ' + SEGS(f.maior) + ' seguidos'))); })));
+    if (g.picos.length) b.append(no('p', { className: 'ajuda' }, g.picos.length > 1 ? 'Piores momentos' : 'Pior momento'), no('div', { className: 'picos' }, ...g.picos.map(p => {
+      const q = quadros[p.i], im = no('img', { alt: '' }), x = no('button', { type: 'button', 'aria-label': g.nome + ', ' + fmt(p.v) + ' em ' + tempoTxt(q.t) + '. Ver no vídeo' }, im, no('span', {}, fmt(p.v)), no('span', {}, tempoTxt(q.t)));
+      imagemDe(q).then(i => { im.src = i.src; }).catch(() => im.remove()); x.onclick = () => { tela(2); ir(p.i); $('tela').scrollIntoView({ block: 'center' }); }; return x;
+    })));
+    const o = obsSeg(g); if (o) b.append(no('p', { className: 'ajuda' }, o)); return b;
+  }));
+}
+// Para o relatório: a tabela e os piores momentos, sem repetir a mesma imagem.
+function segmentosPdf() {
+  const l = segmentosVideo().filter(g => g.medido); if (!l.length) return null; const m = new Map();
+  for (const g of l) for (const p of g.picos) m.set(p.i, [...(m.get(p.i) || []), g.nome + ' ' + fmt(p.v)]);
+  return { nota: [NOTA_SEG(l), ...l.map(g => [g, obsSeg(g)]).filter(([, o]) => o).map(([g, o]) => g.nome + ': ' + o)].join(' '),
+    linhas: l.flatMap(g => g.faixas.map(f => [g.nome, f.rotulo, PCT(f.pct), VEZES(f), SEGS(f.s), SEGS(f.maior)])), momentos: [...m].sort((a, b) => a[0] - b[0]).map(([i, t]) => ({ quadro: i, legenda: (t.join(', ') + ', aos ' + tempoTxt(quadros[i].t)).slice(0, 200) })) };
+}
 function parecer(comObs = true) {
   const p = parecerBase(comObs), t = textoFoto ? fraseExpo() : ''; if (t) { p.conclusao[0] = p.conclusao[0].replace(/^Risco indicado:/, 'Risco indicado pela pontuação, sem a exposição:'); p.conclusao.splice(1, 0, t); }
   return p;
@@ -979,7 +1012,7 @@ function pintarParecer(lista = true) {
     no('h2', {}, 'NR-17, item por item'), ...r.nr17.map(l => { const s = no('b', {}, l.situacao); s.style.color = CORES_SIT[l.sit]; return no('details', { className: 'bloco' }, no('summary', {}, l.item + ' ' + l.titulo + ': ', s), ...l.achados.map(t => no('p', {}, t)), ...(l.acao ? [no('p', {}, no('b', {}, 'O que fazer: '), l.acao)] : [])); }));
 }
 function pintarPorque() {
-  if (!mais) return; $('pqBox').hidden = !metodos; if (!metodos) return;
+  if (!mais) return; pintarSegmentos(); $('pqBox').hidden = !metodos; if (!metodos) return;
   const l = [no('div', { className: 'bloco' }, ...resumoPorque().map(t => no('p', {}, t)))];
   const c = mais.corpo(ft()), q = quadros[momento];
   const caixa = no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'Onde está o problema'));
@@ -992,8 +1025,6 @@ function pintarPorque() {
   const m = mais.melhorias(ft());
   if (m.lista.length) l.push(no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'E se mudasse?'), no('p', { className: 'ajuda' }, 'O app refez a conta com cada mudança, sozinha.'), ...m.lista.slice(0, 4).map(x => no('div', { className: 'sug' }, no('p', {}, no('b', {}, x.nome)), no('p', {}, trocasTxt(x.trocas)), no('p', { className: 'ajuda' }, x.acao)))));
   l.push(no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'Dá para confiar?'), ...confianca().map(t => no('p', {}, t))));
-  const ex = exposicaoVideo().filter(x => x.pct > 0);
-  if (ex.length) l.push(no('div', { className: 'bloco' }, no('p', { className: 'niv' }, 'Ao longo do vídeo'), ...ex.map(x => { const i = no('span'); i.style.width = x.pct + '%'; return no('div', { className: 'barra' }, no('p', {}, x.nome + ': ' + x.pct + '% do tempo'), no('div', { 'aria-hidden': 'true' }, i)); }), no('p', { className: 'ajuda' }, 'Só desta filmagem. Pode não representar o dia inteiro.')));
   const tab = (cab, ls) => no('table', { className: 'conta' }, no('thead', {}, no('tr', {}, ...cab.map(t => no('th', {}, t)))), no('tbody', {}, ...ls.map(r => no('tr', {}, ...r.map(t => no('td', {}, t))))));
   const p = mais.parcelas(ft()), ind = indicados()?.metodos || [], det = {};
   for (const [n, mm] of Object.entries(metodos)) det[n] = no('details', { className: 'bloco' }, no('summary', {}, 'Como o ' + n + ' chegou a ' + escore(mm)), no('p', { className: 'ajuda' }, mais.COMO[n]),
@@ -1007,7 +1038,7 @@ function pintarPorque() {
 }
 async function mapa(c, q, partes) {
   try {
-    if (!q.img) { const b = await (await pedir(`/analises/${ident}/quadros/${quadros.indexOf(q)}`)).blob(), img = new Image(); img.src = URL.createObjectURL(b); await img.decode(); q.img = img; }
+    await imagemDe(q);
   } catch { c.remove(); return; }
   c.width = q.w; c.height = q.h; const x = c.getContext('2d'), p = q.p, d = q.m.lado === 'direito' ? 1 : 0, e = Math.max(4, q.h / 90); x.drawImage(q.img, 0, 0); x.lineCap = x.lineJoin = 'round';
   const meio = (a, b) => ({ x: (p[a].x + p[b].x) / 2, y: (p[a].y + p[b].y) / 2, v: Math.min(p[a].v, p[b].v) }), om = meio(11, 12), qu = meio(23, 24);
@@ -1024,7 +1055,7 @@ function explicacaoPdf() {
   for (const [k, x] of Object.entries(mais.EXTRAS)) { const r = resExtra(k); if (r.escore == null || k === 'tlx') continue; tabelas.push({ titulo: 'Como o ' + x.nome + ' chegou a ' + r.escore, cab: ['Fator', 'O que foi considerado', 'De onde veio', 'Efeito'], linhas: r.passos.map(s => [s.nome, s.visto, 'resposta sua', s.efeito]), nota: r.porque + ' ' + r.avisos.join(' ') }); }
   const t = resExtra('tlx'); if (t.escore != null) tabelas.push({ titulo: 'Como o NASA TLX chegou a ' + t.escore, tlx: true, cab: ['Fator', 'Peso × Taxa', 'De onde veio', 'Índice individual'], linhas: t.passos.map(s => [s.nome, s.visto, 'trabalhador', s.efeito]), nota: t.porque });
   const ele = t => t.replace(/resposta sua/g, 'quem avaliou'); for (const t of tabelas) t.linhas = t.linhas.map(l => l.map(ele));
-  return { resumo: [...resumoPorque(), ...confianca().map(ele), ...exposicaoVideo().filter(x => x.pct > 0).map(x => x.nome + ': ' + x.pct + '% do tempo filmado.')], tabelas };
+  return { resumo: [...resumoPorque(), ...confianca().map(ele)], tabelas };
 }
 const metodosExtras = () => (!mais ? [] : Object.entries(mais.EXTRAS).map(([k, x]) => [k, x, resExtra(k)]).filter(([, , r]) => r.escore != null));
 // ---------- Perguntas: só as que mudam o resultado ----------
@@ -1695,7 +1726,7 @@ async function baixarPdf() {
     const pedido = {
       identificacao: [...IDENT.map(([k, r]) => ({ rotulo: r, valor: val['id_' + k] || '' })), { rotulo: 'Tipo de trabalho', valor: area().nome }],
       ...dadosPosto(q, true),
-      explicacao: explicacaoPdf(),
+      explicacao: explicacaoPdf(), segmentos: segmentosPdf(),
       avaliacao: mais ? parecer() : null, posturas: linhasPostura().filter(x => x.gente !== false || x.dono.postura).map(x => ({ rotulo: x.rotulo.slice(0, 200), valor: textoPostura(x).slice(0, 2000) })),
       escuta: ESCUTA.map(([k, r]) => ({ rotulo: r, valor: val['e_' + k] || (k === 'aet' ? 'Ainda não decidido' : '') })),
       fatores: listaFatores().filter(g => g.fator?.trim()).slice(0, 60).map(g => ({ fator: g.fator, origem: g.origem.slice(0, 600), severidade: grau(g.sev), probabilidade: g.sev ? grau(g.prob) : '', nivel: nivel(g), acao: g.acao, responsavel: g.resp, prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' })),
@@ -1747,6 +1778,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 41.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 42.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>

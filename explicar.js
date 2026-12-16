@@ -123,8 +123,45 @@ export function sensibilidade(f, ids, erro = 10) {
   for (const d of [-erro, erro]) prova(Object.fromEntries(Object.entries(f).map(([k, v]) => [k, alvo.includes(k) ? v + d : v])));
   return { medidas: alvo, metodos: r };
 }
-// Quanto do vídeo a pessoa passa em cada postura. Cortes iguais aos do RULA; não é um método publicado.
-export function exposicao(angulos) {
-  return [['Flexão do tronco de 20 graus ou mais', 'tronco', v => Math.abs(v) >= 20], ['Flexão do tronco de 60 graus ou mais', 'tronco', v => Math.abs(v) >= 60], ['Flexão do ombro de 45 graus ou mais', 'braco', v => v >= 45], ['Flexão do ombro de 90 graus ou mais', 'braco', v => v >= 90], ['Flexão do joelho de 60 graus ou mais', 'joelho', v => v >= 60]]
-    .map(([nome, k, t]) => { const vs = angulos.map(a => a[k]).filter(v => v != null); return vs.length < 5 ? null : { nome, pct: Math.round(100 * vs.filter(t).length / vs.length) }; }).filter(Boolean);
+// ---------- Exposição por segmento, ao longo do vídeo ----------
+// Faixas com os cortes do RULA e do REBA. "pts": pontos da postura no método (no joelho, 1 + o acréscimo do REBA). Não é um método publicado.
+const FAIXAS_SEG = {
+  tronco: ['Tronco', 3, [['Extensão acima de 20 graus', 3, -20], ['Extensão até 20 graus', 2, -5], ['Neutro', 1, 5], ['Flexão até 20 graus', 2, 20], ['Flexão de 20 a 60 graus', 3, 60], ['Flexão acima de 60 graus', 4, Infinity]]],
+  braco: ['Ombro', 2, [['Extensão acima de 20 graus', 2, -20], ['Neutro, até 20 graus', 1, 20], ['Flexão de 20 a 45 graus', 2, 45], ['Flexão de 45 a 90 graus', 3, 90], ['Flexão acima de 90 graus', 4, Infinity]]],
+  antebraco: ['Cotovelo', 9, [['Flexão abaixo de 60 graus', 2, 60], ['Flexão de 60 a 100 graus', 1, 100], ['Flexão acima de 100 graus', 2, Infinity]]],
+  joelho: ['Joelho', 2, [['Flexão até 30 graus', 1, 30], ['Flexão de 30 a 60 graus', 2, 60], ['Flexão acima de 60 graus', 3, Infinity]]],
+};
+const FOLGA = 3; // graus: tremor da medida em cima de um corte não conta como nova entrada na faixa
+// amostras: [{ t, angulos: {...} ou null, em3d }], na ordem do vídeo. "i" nos piores momentos é a posição da amostra.
+export function porSegmento(amostras) {
+  const n = amostras.length; if (n < 5) return [];
+  const dt = (amostras[n - 1].t - amostras[0].t) / (n - 1); if (!(dt > 0)) return [];
+  return Object.entries(FAIXAS_SEG).map(([id, [nome, minimo, defs]]) => {
+    const faixas = defs.map(([rotulo, pts, ate], k) => ({ rotulo, pts, de: k ? defs[k - 1][2] : -Infinity, ate, n: 0, vezes: 0, maior: 0 }));
+    const trechos = []; let atual = -1, buraco = 9, medidas = 0, em3d = 0;
+    amostras.forEach((a, i) => {
+      const v = a.angulos?.[id]; if (v == null) { buraco++; return; }
+      let k = faixas.findIndex(f => v < f.ate); if (k < 0) k = faixas.length - 1;
+      if (buraco <= 1 && k !== atual && v > faixas[atual].de - FOLGA && v < faixas[atual].ate + FOLGA) k = atual;
+      // Uma amostra perdida não encerra o trecho. Falha maior encerra, mas só conta como nova vez se a faixa mudou.
+      if (k !== atual) faixas[k].vezes++; else if (buraco > 1) faixas[k].incerto = true;
+      if (k !== atual || buraco > 1) trechos.push({ k, n: 0, i, v, solto: buraco > 1 });
+      const t = trechos.at(-1); t.n++; if (Math.abs(v) > Math.abs(t.v)) { t.v = v; t.i = i; }
+      faixas[k].n++; medidas++; em3d += +!!a.em3d; atual = k; buraco = 0;
+    });
+    if (medidas < 5) return { id, nome, medido: 0, faixas: [], picos: [] };
+    for (const t of trechos) { const f = faixas[t.k]; f.maior = Math.max(f.maior, t.n); }
+    // Piores momentos: o maior ângulo de cada trecho em que a postura chegou ao ponto mais alto antes de melhorar, no máximo três.
+    const pt = t => (t ? faixas[t.k].pts : 0), saidas = trechos.filter((t, j) => pt(t) >= minimo && (t.solto || pt(trechos[j - 1]) < pt(t)) && (!trechos[j + 1] || trechos[j + 1].solto || pt(trechos[j + 1]) < pt(t)));
+    const seg = medidas * dt;
+    return { id, nome, medido: Math.round(100 * medidas / n), em3d: Math.round(100 * em3d / medidas),
+      faixas: faixas.filter(f => f.n).map(f => ({ rotulo: f.rotulo, pts: f.pts, pct: 100 * f.n / medidas, s: f.n * dt, vezes: f.vezes, incerto: !!f.incerto, porMin: seg >= 30 && medidas >= 0.7 * n && !f.incerto ? f.vezes * 60 / seg : null, maior: f.maior * dt })),
+      picos: saidas.sort((a, b) => faixas[b.k].pts - faixas[a.k].pts || Math.abs(b.v) - Math.abs(a.v)).slice(0, 3).map(p => ({ i: p.i, v: p.v, rotulo: faixas[p.k].rotulo, pts: faixas[p.k].pts })) };
+  });
+}
+// Resumo curto, para o parecer: sai da mesma conta, para os números nunca divergirem.
+export function exposicao(segs) {
+  const soma = (id, re) => { const g = segs.find(x => x.id === id); return g?.medido ? Math.round(g.faixas.filter(f => re.test(f.rotulo)).reduce((t, f) => t + f.pct, 0)) : null; };
+  return [['Flexão do tronco de 20 graus ou mais', 'tronco', /^Flexão (de 20|acima)/], ['Flexão do tronco de 60 graus ou mais', 'tronco', /^Flexão acima/], ['Flexão do ombro de 45 graus ou mais', 'braco', /^Flexão (de 45|acima)/], ['Flexão do ombro de 90 graus ou mais', 'braco', /^Flexão acima/], ['Flexão do joelho de 60 graus ou mais', 'joelho', /^Flexão acima/]]
+    .map(([nome, id, re]) => ({ nome, pct: soma(id, re) })).filter(x => x.pct != null);
 }
