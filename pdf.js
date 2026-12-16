@@ -73,6 +73,14 @@ export function gerar(p, principal, fotos, momentos = []) {
     if (av.fazer.length) { titulo('O que fazer'); tabela(['Quando', 'Ação', 'Por quê'], av.fazer.map(x => [x.quando, x.oque, x.porque]), [80, 250, L - 330]); }
     titulo('NR-17, item por item'); tabela(['Item', 'Situação', 'O que foi encontrado', 'O que fazer'], av.nr17.map(l => [l.item + ' ' + l.titulo, l.situacao, l.achados.join('\n'), l.acao || 'Nada por enquanto']), [85, 80, 190, L - 355]);
   }
+  const cp = p.comparacao;
+  if (cp) {
+    titulo('Antes e depois do mesmo posto', 110); par(cp.resumo, 10); if (cp.nota) { y -= 3; par('O que mudou no posto: ' + cp.nota, 10); } y -= 6;
+    if (cp.imagens.length) grade(cp.imagens.map(i => ({ ...i, jpeg: Uint8Array.from(atob(i.jpeg), c => c.charCodeAt(0)) })), im => im.legenda, 2, 210);
+    if (cp.linhas.length) tabela(['Item', 'Antes', 'Depois', 'Resultado'], cp.linhas, [110, 130, 130, L - 370]);
+    if (cp.mudou.length) { titulo('Respostas que mudaram'); tabela(['Resposta', 'Antes', 'Depois'], cp.mudou, [190, 150, L - 340]); }
+    y -= 4; for (const t of cp.avisos) par('• ' + t, 8, false, SEC);
+  }
   const ia = p.ia;
   if (ia) {
     titulo('Parecer dos agentes de IA');

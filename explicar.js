@@ -131,6 +131,7 @@ const FAIXAS_SEG = {
   antebraco: ['Cotovelo', 9, [['Flexão abaixo de 60 graus', 2, 60], ['Flexão de 60 a 100 graus', 1, 100], ['Flexão acima de 100 graus', 2, Infinity]]],
   joelho: ['Joelho', 2, [['Flexão até 30 graus', 1, 30], ['Flexão de 30 a 60 graus', 2, 60], ['Flexão acima de 60 graus', 3, Infinity]]],
 };
+export function faixaDoAngulo(id, v) { const [rotulo, pts] = FAIXAS_SEG[id][2].find(f => v < f[2]) || FAIXAS_SEG[id][2].at(-1); return { rotulo, pts }; }
 const FOLGA = 3; // graus: tremor da medida em cima de um corte não conta como nova entrada na faixa
 // amostras: [{ t, angulos: {...} ou null, em3d }], na ordem do vídeo. "i" nos piores momentos é a posição da amostra.
 export function porSegmento(amostras) {
