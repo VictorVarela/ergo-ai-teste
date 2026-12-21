@@ -28,7 +28,7 @@ export function gerar(p, principal, fotos, momentos = []) {
   const nova = () => {
     paginas.push({ ops: [], imgs: new Set() }); const n = paginas.length, a = 55 * Math.PI / 180, c = Math.cos(a), s = Math.sin(a), m = 'TESTE - SEM VALIDADE', l = largura(m, 46, true);
     op(`q 0.914 0.898 0.949 rg BT /F2 46 Tf ${c.toFixed(4)} ${s.toFixed(4)} ${(-s).toFixed(4)} ${c.toFixed(4)} ${(W / 2 - c * l / 2).toFixed(2)} ${(H / 2 - s * l / 2).toFixed(2)} Tm ${texto(m)} Tj ET Q`);
-    op(`${ROXO} rg 0 ${H - 40} ${W} 40 re f`); escreve('Ergo AI - versão de teste', M, H - 25, 11, true, '1 1 1');
+    op(`${ROXO} rg 0 ${H - 40} ${W} 40 re f`); escreve('Análise Biomecânica - versão de teste', M, H - 25, 11, true, '1 1 1');
     escreve('Teste sem validade técnica ou legal. Não usar como AEP, AET ou laudo.', M, 25, 8, false, SEC); const pg = 'Página ' + n; escreve(pg, W - M - largura(pg, 8), 25, 8, false, SEC); y = TOPO;
   };
   const cabe = alt => { if (y - alt < BASE) nova(); };

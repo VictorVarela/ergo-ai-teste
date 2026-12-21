@@ -32,7 +32,7 @@ export const MESA = ['15.1-Altura do tampo', '15.2-Profundidade do tampo', '15.3
 export const CADEIRA = ['16.1-Altura do assento', '16.2-Profundidade do assento', '16.3-Largura do assento', '16.4-Encosto (regulagem e apoio lombar)',
   '16.5-Apoia-braços', '16.6-Base giratória e rodízios', '16.7-Estabilidade geral'];
 export const POSTURAS = ['Em Pé', 'Sentado', 'Deitado', 'Ajoelhado', 'Cócoras'];
-export const AVISO = 'Rascunho gerado pelo Ergo AI (teste, sem validade técnica ou legal). Os campos em amarelo foram sugeridos '
+export const AVISO = 'Rascunho gerado pela Análise Biomecânica (teste, sem validade técnica ou legal). Os campos em amarelo foram sugeridos '
   + 'a partir das medidas da imagem, das respostas e da IA, e precisam ser conferidos pela ergonomista.';
 export const A_PREENCHER = 'A preencher';
 
