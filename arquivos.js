@@ -1,6 +1,6 @@
 // Excel (.xlsx) e Word (.docx) montados no aparelho, sem biblioteca: são pacotes ZIP de XML. TESTE, sem validade.
 // Mesmo desenho de servidor-postura/documentos.py: sugeridos em amarelo, listas suspensas do modelo dela, plano de ação na AET.
-import { A_PREENCHER, AVISO, PLANO, blocos, c, planoDeAcao } from './aep.js';
+import { A_PREENCHER, AVISO, COR_RISCO, PLANO, blocos, c, planoDeAcao } from './aep.js';
 import { LISTAS } from './listas.js';
 
 // ---------- ZIP (sem compressão) ----------
@@ -32,7 +32,7 @@ const ROXO = '3A1F78', AMARELO = 'FFF2B3', CINZA = '8A8699';
 const col = n => { let s = ''; for (n++; n > 0; n = Math.floor((n - 1) / 26)) s = String.fromCharCode(65 + ((n - 1) % 26)) + s; return s; };
 const nomeAba = t => String(t).replace(/[\[\]:*?/\\]/g, ' ').slice(0, 31) || 'AEP';
 function estilos() {
-  const fontes = ['<font><sz val="11"/><name val="Calibri"/></font>'], fundos = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
+  const fontes = ['<font><sz val="11"/><name val="Abadi"/></font>'], fundos = ['<fill><patternFill patternType="none"/></fill>', '<fill><patternFill patternType="gray125"/></fill>'];
   const bordas = ['<border><left/><right/><top/><bottom/><diagonal/></border>', '<border>' + ['left', 'right', 'top', 'bottom'].map(l => `<${l} style="thin"><color rgb="FFD9D6E3"/></${l}>`).join('') + '<diagonal/></border>'];
   const xfs = ['<xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>'], mapa = new Map();
   const id = (arr, x) => { let i = arr.indexOf(x); if (i < 0) { arr.push(x); i = arr.length - 1; } return i; };
@@ -40,7 +40,7 @@ function estilos() {
     // e = { negrito, italico, tam, cor, fundo, borda, quebra }
     de(e = {}) {
       const k = JSON.stringify(e); if (mapa.has(k)) return mapa.get(k);
-      const f = id(fontes, `<font>${e.negrito ? '<b/>' : ''}${e.italico ? '<i/>' : ''}<sz val="${e.tam || 11}"/>${e.cor ? `<color rgb="FF${e.cor}"/>` : ''}<name val="Calibri"/></font>`);
+      const f = id(fontes, `<font>${e.negrito ? '<b/>' : ''}${e.italico ? '<i/>' : ''}<sz val="${e.tam || 11}"/>${e.cor ? `<color rgb="FF${e.cor}"/>` : ''}<name val="Abadi"/></font>`);
       const p = e.fundo ? id(fundos, `<fill><patternFill patternType="solid"><fgColor rgb="FF${e.fundo}"/><bgColor indexed="64"/></patternFill></fill>`) : 0;
       xfs.push(`<xf numFmtId="0" fontId="${f}" fillId="${p}" borderId="${e.borda ? 1 : 0}" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1">${e.quebra ? '<alignment vertical="top" wrapText="1"/>' : ''}</xf>`);
       mapa.set(k, xfs.length - 1); return xfs.length - 1;
@@ -120,7 +120,7 @@ export function xlsx(a, imagens = []) {
     }
   }
   const abas = [[aba, ws.xml({ larguras: LARG, congelar: [0, 2] })]];
-  if (a.doc === 'AET') abas.push([nomeAba('Plano de Ação.' + (a.aba || 'AET')), abaPlano(a, st)]);
+  abas.push([nomeAba('Plano de Ação.' + (a.aba || docDe(a))), abaPlano(a, st)]); // ela faz plano em toda AEP, não só na AET
   // Aba escondida com as listas do modelo dela; cada lista vira um nome usado nas validações.
   const ls = planilha(), nomes = Object.keys(LISTAS).sort(), definidos = [];
   nomes.forEach((n, i) => { ls.cel(1, i + 1, n, 0); LISTAS[n].forEach((o, j) => ls.cel(j + 2, i + 1, o, 0)); definidos.push(`<definedName name="${n}">Listas!$${col(i)}$2:$${col(i)}$${LISTAS[n].length + 1}</definedName>`); });
@@ -151,15 +151,18 @@ export function xlsx(a, imagens = []) {
   }
   return zip(arqs);
 }
+const docDe = a => (a.doc === 'AET' ? 'AET' : 'AEP');
 function abaPlano(a, st) {
   const ps = planilha(), LARG = [6, 18, 22, 40, 40, 12, 44, 44, 14, 12, 12, 18, 14, 16, 30];
-  ps.cel(2, 1, 'PLANO DE AÇÃO - PROGRAMA DE ERGONOMIA (AET ' + (a.aba || '') + ')', st.de({ negrito: true, tam: 14, cor: ROXO }));
+  ps.cel(2, 1, 'PLANO DE AÇÃO - PROGRAMA DE ERGONOMIA (' + docDe(a) + ' ' + (a.aba || '') + ')', st.de({ negrito: true, tam: 14, cor: ROXO }));
   ps.cel(3, 1, AVISO, st.de({ italico: true, cor: CINZA }));
   PLANO.forEach((n, i) => ps.cel(4, i + 1, n.toUpperCase(), st.de({ negrito: true, cor: 'FFFFFF', fundo: ROXO, quebra: true })));
   ps.altura(4, 45);
   const lns = planoDeAcao(a);
   (lns.length ? lns : [{}]).forEach((ln, k) => PLANO.forEach((n, i) => {
-    const campo = c(ln[n]); ps.cel(5 + k, i + 1, campo.texto, st.de({ borda: true, quebra: true, fundo: campo.sugerido ? AMARELO : null })); ps.altura(5 + k, 15 * linhasDe(campo.texto, LARG[i]));
+    // O risco final vai pintado como ela pinta (verde, amarelo, vermelho); o resto, amarelo quando é sugestão.
+    const campo = c(ln[n]), cor = n === 'Classificação do Risco Final' && COR_RISCO[campo.texto.trim()];
+    ps.cel(5 + k, i + 1, campo.texto, st.de({ borda: true, quebra: true, fundo: cor || (campo.sugerido ? AMARELO : null) })); ps.altura(5 + k, 15 * linhasDe(campo.texto, LARG[i]));
   }));
   return ps.xml({ larguras: LARG, congelar: [1, 4], deitada: true });
 }
@@ -203,14 +206,12 @@ export function docx(a, imagens = []) {
     else if (tipo === 'tabela') corpo.push(tabela(r[0], r[1], { figura: (i, cm) => figura(i, cm - 0.4, 6) }), par(''));
     else if (tipo === 'fotos') for (const [i, legenda] of r[0]) corpo.push(...(imagens[i] ? [par(figura(i, 12, 9))] : []), par(run(c(legenda), { italico: true, vazio: '' })));
   }
-  let fim = secao(false);
-  if (a.doc === 'AET') {
-    corpo.push(par('', secao(false)));
-    const cols = PLANO.filter(n => !['Setor', 'Posto de Trabalho/Função ou Cargo', 'Foto', 'Book de Evidências'].includes(n)), margem = 850;
-    corpo.push(par(run(c('Plano de Ação - Programa de Ergonomia'), { vazio: '' }), '<w:pStyle w:val="Heading2"/>'),
-      tabela(cols, planoDeAcao(a).map(ln => cols.map(n => c(ln[n]))), { largura: A4.h - 2 * margem, tam: 8 }), par(''));
-    fim = secao(true, margem);
-  }
+  // Plano de Ação em toda AEP, não só na AET.
+  corpo.push(par('', secao(false)));
+  const cols = PLANO.filter(n => !['Setor', 'Posto de Trabalho/Função ou Cargo', 'Foto', 'Book de Evidências'].includes(n)), margem = 850;
+  corpo.push(par(run(c('Plano de Ação - Programa de Ergonomia'), { vazio: '' }), '<w:pStyle w:val="Heading2"/>'),
+    tabela(cols, planoDeAcao(a).map(ln => cols.map(n => c(ln[n]))), { largura: A4.h - 2 * margem, tam: 8 }), par(''));
+  const fim = secao(true, margem);
   const W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing"';
   const estilo = (id, nome, tam, extra = '') => `<w:style w:type="paragraph" w:styleId="${id}"><w:name w:val="${nome}"/><w:basedOn w:val="Normal"/><w:next w:val="Normal"/><w:qFormat/><w:pPr><w:keepNext/><w:spacing w:before="240" w:after="80"/>${extra}</w:pPr><w:rPr><w:b/><w:color w:val="${ROXO}"/><w:sz w:val="${tam * 2}"/></w:rPr></w:style>`;
   return zip([

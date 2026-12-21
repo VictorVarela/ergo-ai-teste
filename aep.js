@@ -184,6 +184,8 @@ export const PROCESSO = ['Produto / Peça / Serviço / Part Number Observado', '
   'Produção Média Realizada', 'Volume Diário de Produção / Atendimento', 'Ritmo de Produção (Takt Time)', 'Tempo de Ciclo Observado',
   'Existe monitoramento de produtividade?', 'Existe cobrança por metas?', 'Existe indicador individual de desempenho?',
   'Variação da demanda', 'Períodos de pico produtivo', 'Consequência do não atingimento da meta', 'Observações do trabalhador sobre o ritmo de trabalho'];
+// Cor da célula "Classificação do Risco Final" no plano, como ela pinta.
+export const COR_RISCO = { Baixo: '00B050', Moderado: 'FFFF00', Alto: 'FF0000' };
 export const PLANO = ['Ref', 'Setor', 'Posto de Trabalho/Função ou Cargo', 'Descrição da Operação', 'Exigências Importantes', 'Foto',
   'Recomendação da Melhoria', 'Justificativa da Melhoria', 'Classificação do Risco Final', 'Data de Início', 'Data Final', 'Responsável', 'Status', 'Book de Evidências', 'Observações'];
 const REF_FERRAMENTAS = {
@@ -232,11 +234,12 @@ function refs(texto) {
 const txt = x => (x && typeof x === 'object' ? x.texto || '' : String(x ?? ''));
 export function planoDeAcao(a) {
   if (a.plano) return a.plano;
-  const ident = Object.fromEntries(a.identificacao || []), ops = Object.fromEntries((a.analise || []).map(x => [String(x.ref), x]));
+  const ident = Object.fromEntries(a.identificacao || []), ops = Object.fromEntries((a.analise || []).map(x => [String(x.ref), x])), aet = a.doc === 'AET';
   const cl = txt(a.classificacao).toLowerCase().match(/\b(alto|moderado|baixo)\b/)?.[1] || '', risco = cl && maiusc(cl); // vale a primeira classe citada
   return (a.recomendacoes || []).map((r, i) => {
-    const ns = refs(r.ref).filter(n => String(n) in ops), op = campo => ns.map(n => `Op. ${n} – ${txt(ops[n][campo])}`).join('; '), s = !!r.sugerido;
-    let obs = r.ref ? 'Ref. AET: ' + r.ref : ''; if (r.tipo) obs += (obs ? ' – ' : '') + r.tipo;
+    // Na AEP, como ela faz: descrição e exigências copiadas tal qual da seção 7, e só a referência nas observações.
+    const ns = refs(r.ref).filter(n => String(n) in ops), op = campo => (aet ? ns.map(n => `Op. ${n} – ${txt(ops[n][campo])}`).join('; ') : ns.map(n => txt(ops[n][campo])).filter(Boolean).join('\n')), s = !!r.sugerido;
+    let obs = r.ref ? (aet ? 'Ref. AET: ' : 'Ref. AEP: ') + r.ref : ''; if (r.tipo && aet) obs += (obs ? ' – ' : '') + r.tipo;
     const campo = k => (r[k] && typeof r[k] === 'object' ? { texto: r[k].texto || '', obs: '', sugerido: !!r[k].sugerido } : { texto: r[k] || '', obs: '', sugerido: s });
     return { Ref: String(i + 1), Setor: txt(ident['Setor:']), 'Posto de Trabalho/Função ou Cargo': txt(ident['Posto de Trabalho/GHE:']),
       'Descrição da Operação': { texto: op('descricao'), sugerido: s }, 'Exigências Importantes': { texto: op('exigencias'), sugerido: s },
@@ -472,7 +475,12 @@ const CONCLUSAO = {
   AEP: 'O documento já traz o aviso de rascunho: não repita na conclusão. Se algo indica aprofundar em AET, escreva em "limites": a decisão é da ergonomista (NR-17, 17.3.2).',
   AET: 'Feche recomendando a implantação do Plano de Ação, com reavaliação ergonômica após as intervenções. O documento já traz o aviso de rascunho: não repita na conclusão.',
 };
-const LINHAS = { AEP: '2 a 8', AET: '5 a 13' }, PARAGRAFOS = { AEP: '3 a 5 parágrafos curtos', AET: '5 a 7 parágrafos' };
+const LINHAS = { AEP: '2 a 8', AET: '5 a 13' };
+const CLASSIFICACAO = { AEP: "uma frase no modelo dela: \"Predomínio de risco ergonômico [baixo, moderado ou alto] para [segmentos], decorrente de [determinantes], com os demais segmentos em nível de atenção ou dentro da referência.\"",
+  AET: "uma frase que começa com \"Risco ergonômico baixo\", \"Risco ergonômico moderado\" ou \"Risco ergonômico alto\", com os determinantes." };
+// A conclusão da AEP segue os 5 parágrafos do modelo dela.
+const ORDEM = { AEP: "5 parágrafos longos, separados por linha em branco, no modelo dela: 1) abertura: \"Esta Avaliação Ergonômica Preliminar foi elaborada a partir da análise das atividades reais desenvolvidas pelo [função] do setor [setor], considerando a avaliação biomecânica das tarefas executadas, as posturas adotadas durante a jornada de trabalho, as exigências físicas, cognitivas e organizacionais identificadas, bem como os resultados obtidos por meio da aplicação das ferramentas ergonômicas [ferramentas].\"; 2) demandas físicas: \"A análise das atividades evidenciou a presença de demandas físicas [...], caracterizadas principalmente por [...]\", com as etapas em que aparecem e, só se informados, os aspectos cognitivos, organizacionais e psicossociais; 3) amplitudes: \"A avaliação das amplitudes articulares demonstrou exposição a movimentos classificados predominantemente nas faixas de [Atenção ou Alto Risco], destacando-se [...]\"; 4) ferramentas: \"Complementarmente, a análise biomecânica realizada por meio das ferramentas [...] identificou predominância de risco ergonômico [nível] para [segmentos], resultado compatível com [...]\", dizendo quais etapas concentram a exposição; 5) síntese: \"Dessa forma, conclui-se que as atividades avaliadas apresentam exposição ergonômica de nível [nível], principalmente em decorrência de [...]. Recomenda-se a continuidade das ações de melhoria ergonômica, priorizando soluções de engenharia e dispositivos auxiliares que reduzam [...], bem como orientações periódicas sobre boas práticas de execução das atividades, visando minimizar a sobrecarga biomecânica e contribuir para a preservação da saúde e segurança dos trabalhadores.\"",
+  AET: "5 a 7 parágrafos, separados por linha em branco, nesta ordem: objetivo e método (número de operações e ferramentas); em que consiste a atividade; principais exposições; amplitudes em Alto Risco e Atenção; convergência das ferramentas; aspectos cognitivos, organizacionais e psicossociais, só se informados; classificação com os determinantes e prioridades do plano de ação." };
 export function regras(doc = 'AEP') {
   return `Você escreve partes de uma ${NOMES[doc]} no modelo de uma ergonomista brasileira.
 Estilo dela: português formal e técnico, terceira pessoa, frases completas e objetivas, sem exageros. O leitor precisa achar que foi ela quem escreveu.
@@ -507,8 +515,8 @@ Regras que não podem ser quebradas:
 - "atividade_real": como o trabalho acontece de fato, em relação ao prescrito, com a variabilidade informada e o que não aparece nas fotos. É relato do trabalho, sem análise ergonômica: nada de postura, amplitude, esforço nem risco.
 - "posturas_obs": até 200 caracteres, com a postura que predomina e a alternância.
 - "recomendacoes": concretas e viáveis no posto, na ordem da hierarquia; "justificativa" com o mecanismo reduzido e a ferramenta ou o achado que a sustenta; "referencias" com os números das operações (ex.: "1, 3"); "tipo" conforme a natureza da medida.
-- "classificacao": uma frase que começa com "Risco ergonômico baixo", "Risco ergonômico moderado" ou "Risco ergonômico alto", com os determinantes. Se as ferramentas ainda estão a preencher, diga que a classificação depende delas.
-- "conclusao": ${PARAGRAFOS[doc]}, separados por linha em branco, nesta ordem: objetivo e método (número de operações e ferramentas); em que consiste a atividade; principais exposições; amplitudes em Alto Risco e Atenção; convergência das ferramentas; aspectos cognitivos, organizacionais e psicossociais, só se informados; classificação com os determinantes e prioridades do plano de ação. ${CONCLUSAO[doc]}
+- "classificacao": ${CLASSIFICACAO[doc]} Se as ferramentas ainda estão a preencher, diga que a classificação depende delas.
+- "conclusao": ${ORDEM[doc]} ${CONCLUSAO[doc]}
 - "limites": aqui, e só aqui, vão as dúvidas, o que falta levantar e o que os dados não sustentam.
 
 Frases de cada item (o nível escolhido vira exatamente esta frase no documento):
@@ -601,7 +609,7 @@ export function estilo(ia, dados = '') {
     if (!s(x.justificativa)) saida.push(`Recomendação ${i + 1}: sem justificativa.`);
     if (/cinta|faixa lombar/i.test(r) && !/descontinu|suspend|substitu|elimin|retirar|n[ãa]o /i.test(r)) saida.push(`Recomendação ${i + 1}: cinta lombar não é medida de controle.`);
   });
-  if (s(ia.classificacao) && !/^risco ergon[ôo]mico (baixo|moderado|alto)/i.test(s(ia.classificacao))) saida.push('Classificação: comece por "Risco ergonômico baixo", "moderado" ou "alto".');
+  if (s(ia.classificacao) && !/^(predom[íi]nio de )?risco ergon[ôo]mico (baixo|moderado|alto)/i.test(s(ia.classificacao))) saida.push('Classificação: comece por "Predomínio de risco ergonômico" (AEP) ou "Risco ergonômico" (AET), seguido de baixo, moderado ou alto.');
   return [...new Set(saida)];
 }
 export async function escrever(aval, contexto, chave, { doc = 'AEP', fetch = globalThis.fetch, aoAvancar = () => {}, tempo = 180000 } = {}) {
@@ -645,7 +653,7 @@ const MEDIDAS = [
   ['treino', c => c.length > 0, 'Realizar treinamento prático no próprio posto, com as operações reais: ajuste da altura, uso dos meios mecânicos e técnica de movimentação.', 'a exposição residual depois das medidas de engenharia e de organização', TREINO],
 ];
 const semPonto = t => t.trim().replace(/\.+$/, ''), baixa = t => (/^\p{Lu}\p{Ll}/u.test(t) ? minusc(t) : t);
-const aO = t => (/^ações/.test(t) ? 'às ' : /^(manuseio|desvio|trabalho)/.test(t) ? 'ao ' : 'à ') + t;
+const aO = t => (/^ações/.test(t) ? 'às ' : /^(manuseio|desvio|trabalho)/.test(t) ? 'ao ' : 'à ') + t, daO = t => (/^ações/.test(t) ? 'das ' : /^(manuseio|desvio|trabalho)/.test(t) ? 'do ' : 'da ') + t;
 const PRONTA = /^(A preencher|Atividade no posto de trabalho|Manuseio de carga( |$))/;
 function racional(a, { refDe, temRec }) {
   const linhas = a.analise.filter(x => x.avaliada || x.nova), info = new Map(linhas.map(x => { const p = x.previsao, estimada = !!p?.cat && !!x.exposicao?.sugerido; return [x.n0, { e: nivelExpo(estimada ? p.cat : txt(x.exposicao)), estimada, travas: p?.travas || [['instavel', 'instabilidade postural'], ['estatico', 'postura mantida']].filter(([k]) => x.fatores?.includes(k)).map(([, t]) => t), semCarga: p ? p.semCarga : !x.fatores?.includes('carga') }]; })), doc = a.doc === 'AET' ? 'AET' : 'AEP';
@@ -679,7 +687,14 @@ function racional(a, { refDe, temRec }) {
     else if (e === 1 && com('carga').length) faltaCarga = com('carga');
     if (topo === 1 && Object.keys(ext).length && maiorExpo(unir(...Object.values(ext))) === 3) { n = 2; porque = `. A classe sobe pela exposição frequente${unir(...Object.values(ext)).some(x => info.get(x)?.estimada) ? ' estimada' : ''} a ${lista(ext)}`; }
     const falta = [!e && criticas.length && `a exposição da ${ops(criticas)}`.replace('da ops.', 'das ops.'), estim.length && `a exposição da ${ops(estim)}, estimada pela função`.replace('da ops.', 'das ops.'), faltaCarga.length && `a carga da ${ops(faltaCarga)}, que não pode passar de ${CARGA_TRAVA} kg para reduzir a classe`.replace('da ops.', 'das ops.'), abertas.length && `a pontuação de ${eLista(abertas.map(f => f.nome))}`].filter(Boolean);
-    a.classificacao = sug(`Risco ergonômico ${tipos[n - 1].toLowerCase()}, determinado por ${det = eLista(quem.filter(f => altos.some(x => x.f === f)).map(f => cita({ ...f, refs: unir(altos.filter(x => x.f === f && x.op).map(x => [x.op])) })))}${porque}.` + (falta.length ? ` A confirmar: ${eLista(falta)}.` : ''));
+    det = eLista(quem.filter(f => altos.some(x => x.f === f)).map(f => cita({ ...f, refs: unir(altos.filter(x => x.f === f && x.op).map(x => [x.op])) })));
+    const nivel = tipos[n - 1].toLowerCase(), conf = falta.length ? ` A confirmar: ${eLista(falta)}.` : '';
+    if (doc === 'AEP') {
+      // A frase dela: "Predomínio de risco ergonômico [nível] para [segmentos], decorrente de [...], com os demais segmentos em nível de atenção ou dentro da referência."
+      const l0 = linhas.filter(x => criticas.includes(x.n0)), base = l0.length ? l0 : linhas, segs = [...new Set(base.flatMap(x => segmentos(x.fatores || [])))], causas = [...new Set(base.flatMap(x => x.fatores || []))].map(k => FALA[k]).filter(Boolean);
+      const extra = porque.startsWith(', com exposição ') ? 'Exposição ' + porque.slice(', com exposição '.length) + '.' : porque ? porque.replace(/^\.\s*/, '') + '.' : '';
+      a.classificacao = sug(`Predomínio de risco ergonômico ${nivel} para ${segs.length ? eLista(segs) : 'os segmentos avaliados'}, decorrente ${causas.length ? eLista(causas.map(daO)) + ', conforme ' + det : 'do resultado de ' + det}, com os demais segmentos em nível de atenção ou dentro da referência.` + (extra ? ' ' + extra : '') + conf);
+    } else a.classificacao = sug(`Risco ergonômico ${nivel}, determinado por ${det}${porque}.` + conf);
   }
   // Recomendações na hierarquia, cada uma com as operações, o mecanismo e a ferramenta que a sustenta.
   if (!temRec) for (const [k, quando, texto, mecanismo, tipo] of MEDIDAS) {
@@ -693,24 +708,31 @@ function racional(a, { refDe, temRec }) {
   // Conclusão, um parágrafo por assunto, na ordem dela.
   a.concluir = () => {
     if (txt(a.conclusao) || !linhas.length) return;
-    const posto = txt(Object.fromEntries(a.identificacao || [])['Posto de Trabalho/GHE:']), p = [], um = linhas.length === 1, cod = k => linhas.filter(x => x.fatores?.includes(k)).map(x => x.n0);
+    const id0 = Object.fromEntries(a.identificacao || []), posto = txt(id0['Posto de Trabalho/GHE:']), p = [], P = {}, um = linhas.length === 1, cod = k => linhas.filter(x => x.fatores?.includes(k)).map(x => x.n0);
     const CONTA = ['', 'uma', 'duas', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze'], usadas = [...new Set(fs.map(f => f.nome.replace(/ – Op\. \d+$/, '')))];
-    p.push(`Esta ${doc === 'AET' ? 'Análise Ergonômica do Trabalho (AET)' : 'Avaliação Ergonômica Preliminar (AEP)'} foi elaborada a partir da análise da atividade real do posto ${posto || 'avaliado'}, conforme a NR-17, por meio do desdobramento da atividade em ${CONTA[linhas.length] || linhas.length} ${um ? 'operação' : 'operações'}` + (usadas.length ? `, da análise das amplitudes articulares por segmento corporal e da aplicação ${usadas.length === 1 ? 'da ferramenta' : 'das ferramentas'} ${eLista(usadas)}.` : ' e da análise das amplitudes articulares por segmento corporal.'));
-    const ciclo = [...new Set(nomes.values())].map(baixa); if (ciclo.length) p.push(ciclo.length === 1 ? `A atividade compreende ${ciclo[0]}.` : `O ciclo de trabalho compreende ${ciclo.slice(0, -1).join('; ')}; e ${ciclo.at(-1)}.`);
+    (P.abre = `Esta ${doc === 'AET' ? 'Análise Ergonômica do Trabalho (AET)' : 'Avaliação Ergonômica Preliminar (AEP)'} foi elaborada a partir da análise da atividade real do posto ${posto || 'avaliado'}, conforme a NR-17, por meio do desdobramento da atividade em ${CONTA[linhas.length] || linhas.length} ${um ? 'operação' : 'operações'}` + (usadas.length ? `, da análise das amplitudes articulares por segmento corporal e da aplicação ${usadas.length === 1 ? 'da ferramenta' : 'das ferramentas'} ${eLista(usadas)}.` : ' e da análise das amplitudes articulares por segmento corporal.'));
+    const ciclo = [...new Set(nomes.values())].map(baixa); if (ciclo.length) (P.ciclo = ciclo.length === 1 ? `A atividade compreende ${ciclo[0]}.` : `O ciclo de trabalho compreende ${ciclo.slice(0, -1).join('; ')}; e ${ciclo.at(-1)}.`);
     const seg = Object.keys(SEGMENTOS).map(s0 => [s0, linhas.filter(x => segmentos(x.fatores || []).includes(s0)).map(x => x.n0)]).filter(([, l]) => l.length), outros = ['carga', 'repeticao', 'estatico', 'instavel'].map(k => [FALA[k], cod(k)]).filter(([, l]) => l.length);
-    if (seg.length) p.push(`A análise evidenciou sobrecarga ${eLista(seg.map(([s0, l]) => `${DOS[s0]} (${ops(l)})`))}` + (outros.length ? `, associada ${eLista(outros.map(([t, l]) => `${aO(t)} (${ops(l)})`))}.` : ', decorrente das posturas adotadas na operação.'));
-    if (Object.keys(ext).length || Object.keys(aten).length) p.push('A avaliação das amplitudes articulares evidenciou classificação ' + [Object.keys(ext).length && `de Alto Risco para ${lista(ext)}`, Object.keys(aten).length && `de Atenção para ${lista(aten)}`].filter(Boolean).join(' e ') + '.');
+    if (seg.length) (P.sobre = `A análise evidenciou sobrecarga ${eLista(seg.map(([s0, l]) => `${DOS[s0]} (${ops(l)})`))}` + (outros.length ? `, associada ${eLista(outros.map(([t, l]) => `${aO(t)} (${ops(l)})`))}.` : ', decorrente das posturas adotadas na operação.'));
+    if (Object.keys(ext).length || Object.keys(aten).length) (P.amp = 'A avaliação das amplitudes articulares evidenciou classificação ' + [Object.keys(ext).length && `de Alto Risco para ${lista(ext)}`, Object.keys(aten).length && `de Atenção para ${lista(aten)}`].filter(Boolean).join(' e ') + '.');
     if (prontas.length) {
       const iguais = prontas.length > 1 && quem.length === prontas.length, nivelDe = f => `risco ${tipos[f.n - 1].toLowerCase()}`;
-      p.push((iguais ? `Os resultados das ferramentas aplicadas demonstraram convergência: ${eLista(prontas.map(cita))} classificaram a atividade como de ${nivelDe(prontas[0])}.`
+      (P.ferr = (iguais ? `Os resultados das ferramentas aplicadas demonstraram convergência: ${eLista(prontas.map(cita))} classificaram a atividade como de ${nivelDe(prontas[0])}.`
         : prontas.length === 1 ? `A ferramenta ${cita(prontas[0])} indicou ${nivelDe(prontas[0])}.` : `As ferramentas aplicadas indicaram ${eLista(prontas.map(f => `${nivelDe(f)} pelo ${cita(f)}`))}.`) + (abertas.length ? ` Permanece a fechar a pontuação de ${eLista(abertas.map(f => f.nome))}.` : ''));
     }
     const org = ['cognitivos', 'organizacionais', 'psicossociais'].flatMap(g => Object.entries(a[g] || {}).filter(([, v]) => !(v.previsto && v.sugerido)).map(([r, v]) => [r.replace(/^[\d.]+\s*/, ''), LISTAS[({ cognitivos: COGNITIVOS, organizacionais: ORGANIZACIONAIS, psicossociais: PSICOSSOCIAIS })[g].find(([x]) => x === r)?.[1]]?.indexOf(txt(v)) ?? -1])).filter(([, i]) => i >= 0 && i < 3);
-    if (org.length) p.push(org.some(([, i]) => i) ? `Quanto aos aspectos cognitivos, organizacionais e psicossociais, merecem atenção: ${eLista(org.filter(([, i]) => i).map(([r]) => r))}.` : 'Os aspectos cognitivos, organizacionais e psicossociais avaliados apresentaram-se compatíveis com as características da função, sem inadequações identificadas.');
+    if (org.length) (P.org = org.some(([, i]) => i) ? `Quanto aos aspectos cognitivos, organizacionais e psicossociais, merecem atenção: ${eLista(org.filter(([, i]) => i).map(([r]) => r))}.` : 'Os aspectos cognitivos, organizacionais e psicossociais avaliados apresentaram-se compatíveis com as características da função, sem inadequações identificadas.');
     const pri = a.recomendacoes.filter(r => txt(r.recomendacao).trim()).slice(0, 3).map(r => baixa(semPonto(txt(r.recomendacao)).split(', com ')[0])), causas = [...Object.keys(ext).map(minusc), ...outros.map(([t]) => t)], cl = semPonto(txt(a.classificacao).split(' A confirmar:')[0]).replace('determinado por ' + (det || eLista(quem.map(cita))), x => (causas.length ? 'associado principalmente ' + eLista(causas.map(aO)) : x)), classe = cl.match(/^risco ergon[ôo]mico (baixo|moderado|alto)/i);
-    if (cl) p.push((classe ? `Conclui-se que o posto de trabalho apresenta ${classe[0].toUpperCase()}${cl.slice(classe[0].length)}.` : `${cl}.`) + (pri.length ? ` ${doc === 'AET' ? 'Recomenda-se a implantação do Plano de Ação, com prioridade para' : 'Recomenda-se priorizar'}: ${pri.join('; ')}.` + (doc === 'AET' ? ' Após as intervenções, recomenda-se a reavaliação ergonômica do posto.' : '') : ''));
-    // Na AEP, mais curta, os assuntos vizinhos dividem o parágrafo.
-    if (doc === 'AEP' && p.length > 4) p.splice(0, p.length, p.slice(0, 2).join(' '), ...(p.length > 5 ? [p.slice(2, 4).join(' '), p.slice(4, -1).join(' ')] : [p.slice(2, -1).join(' ')]), p.at(-1));
+    if (cl) (P.fim = (classe ? `Conclui-se que o posto de trabalho apresenta ${classe[0].toUpperCase()}${cl.slice(classe[0].length)}.` : `${cl}.`) + (pri.length ? ` ${doc === 'AET' ? 'Recomenda-se a implantação do Plano de Ação, com prioridade para' : 'Recomenda-se priorizar'}: ${pri.join('; ')}.` + (doc === 'AET' ? ' Após as intervenções, recomenda-se a reavaliação ergonômica do posto.' : '') : ''));
+    if (doc === 'AET') p.push(...[P.abre, P.ciclo, P.sobre, P.amp, P.ferr, P.org, P.fim].filter(Boolean));
+    else {
+      // Os 5 parágrafos do modelo dela: abertura, demandas físicas, amplitudes, ferramentas e síntese.
+      const setor = txt(id0['Setor:']), nivel = cl.match(/\b(baixo|moderado|alto)\b/i)?.[1].toLowerCase();
+      const abre = `Esta Avaliação Ergonômica Preliminar foi elaborada a partir da análise das atividades reais desenvolvidas no posto ${posto || 'avaliado'}${setor ? ' do setor ' + setor : ''}, conforme a NR-17, considerando a avaliação biomecânica ${um ? 'da operação executada' : `das ${CONTA[linhas.length] || linhas.length} operações executadas`}, as posturas adotadas durante a jornada de trabalho e as exigências físicas, cognitivas e organizacionais identificadas` + (usadas.length ? `, bem como os resultados obtidos por meio da aplicação ${usadas.length === 1 ? 'da ferramenta ergonômica' : 'das ferramentas ergonômicas'} ${eLista(usadas)}.` : '.');
+      const sintese = nivel ? `Dessa forma, conclui-se que as atividades avaliadas apresentam exposição ergonômica de nível ${nivel}` + (causas.length ? `, principalmente em decorrência ${eLista(causas.map(daO))}` : '') + '.' : cl ? cl + '.' : '';
+      const recom = pri.length ? `Recomenda-se a continuidade das ações de melhoria ergonômica, priorizando ${eLista(pri)}, bem como orientações periódicas sobre boas práticas de execução das atividades, visando minimizar a sobrecarga biomecânica.` : '';
+      p.push(...[abre, [P.ciclo, P.sobre, P.org].filter(Boolean).join(' '), P.amp, P.ferr && 'Complementarmente, ' + P.ferr.replace(/^\p{Lu}(?=[\p{Ll}\s])/u, m => m.toLowerCase()), [sintese, recom].filter(Boolean).join(' ')].filter(Boolean));
+    }
     a.conclusao = sug(p.join('\n\n'));
   };
 }
@@ -775,7 +797,7 @@ export function finalizar(a0, { ids = [], riscos = [], ed = {}, limpar = false, 
   if (!('conclusao' in ed)) a.concluir(); // apagada de propósito, fica em branco
   delete a.concluir; for (const x of a.analise) delete x.previsao; for (const g of ['fisicos', 'cognitivos', 'organizacionais', 'psicossociais']) for (const v of Object.values(a[g] || {})) delete v.previsto;
   for (const [k, x] of Object.entries(a.mobiliario || {})) if (!Object.values(x).some(Boolean)) delete a.mobiliario[k];
-  if (a.doc === 'AET') a.plano = planoDeAcao({ ...a, plano: null }).map((ln, i) => { const id = a.recomendacoes[i].id; return { ...ln, ...(plano[id] || {}), id }; });
+  a.plano = planoDeAcao({ ...a, plano: null }).map((ln, i) => { const id = a.recomendacoes[i].id; return { ...ln, ...(plano[id] || {}), id }; });
   return a;
 }
 // As seções do documento, na ordem e com os nomes do Excel, com os campos que a tela edita.
@@ -798,6 +820,6 @@ export function secoes(a) {
       }
     }
   }
-  if (a.doc === 'AET') l.push({ titulo: 'Plano de Ação', notas: ['Uma linha por recomendação da Conclusão.'], itens: planoDeAcao(a).map((ln, i) => ({ titulo: 'Linha ' + (i + 1), campos: PLANO.map(n => campo(n, c(ln[n]), null, `plano|${ln.id ?? 'i' + i}|${n}`)) })) });
+  l.push({ titulo: 'Plano de Ação', notas: [a.doc === 'AET' ? 'Uma linha por recomendação da Conclusão.' : 'Uma linha por recomendação. Descrição e exigências vêm iguais às da Análise da Atividade.'], itens: planoDeAcao(a).map((ln, i) => ({ titulo: 'Linha ' + (i + 1), campos: PLANO.map(n => campo(n, c(ln[n]), null, `plano|${ln.id ?? 'i' + i}|${n}`)) })) });
   return l;
 }
