@@ -207,3 +207,21 @@ export function indicarFerramentas(fatos, { texto = '', itens = [], area = '' } 
   if (EMPURRA.test(t)) poe('liberty', 'Quando houver medida de força com dinamômetro.');
   return l.slice(0, 4);
 }
+
+// ---------- Ferramentas de cada foto: o que dá para pré-preencher sem IA ----------
+// Só o que a foto mede (o tronco) e o padrão prudente para o sexo do grupo. O resto fica para quem avalia ou para a IA.
+// { campo: { valor, porque } }, só para os campos que a ferramenta tem.
+export function estimarExtras(campos = [], fatos = {}) {
+  const r = {}, f = fatos || {}, tem = id => campos.find(c => c.id === id), t = f.tronco, gira = f.tronco_torcido === 'sim', acima = alto(f);
+  if (tem('sexo')?.opcoes?.some(([v, x]) => v === '2' && /homens e mulheres/i.test(x))) r.sexo = { valor: '2', porque: 'Sem o grupo informado: calcula para os dois e vale o mais exigente.' };
+  const post = tem('postura'), ops = (post?.opcoes || []).filter(([v]) => v !== '');
+  if (ops.length === 4 && num(t)) {
+    const ft = Math.abs(t), graus = Math.round(ft) + '°', de = ' (' + graus + (gira ? ', com rotação' : '') + ').';
+    // KIM de cargas: a 3ª opção fala de carga acima do ombro. KIM de empurrar e puxar: a 3ª é corpo baixo.
+    if (/acima da altura do ombro/.test(ops[2][1])) {
+      const v = ft > 60 && gira ? '3' : ft > 60 || acima ? '2' : ft > 20 || gira ? '1' : '0';
+      r.postura = { valor: v, porque: v === '2' && ft <= 60 ? 'Braço acima do ombro na foto.' : 'Pelo tronco medido na foto' + de };
+    } else if (/Corpo baixo/.test(ops[2][1])) r.postura = { valor: ft > 60 && gira ? '3' : ft > 60 ? '2' : ft > 20 || gira ? '1' : '0', porque: 'Pelo tronco medido na foto' + de };
+  }
+  return r;
+}

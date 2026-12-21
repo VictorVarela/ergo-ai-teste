@@ -41,12 +41,12 @@ Devolva o parecer final já corrigido e, em "correcoes", uma frase por correçã
 ${NORMAS}
 ${REGRAS}`;
 
-export async function chamar({ chave, sistema, conteudo, esquema, fetch, tempo }) {
+export async function chamar({ chave, sistema, conteudo, esquema, fetch, tempo, max = 16000 }) {
   let r;
   try {
     r = await fetch(API, { method: 'POST', signal: AbortSignal.timeout(tempo),
       headers: { 'content-type': 'application/json', 'x-api-key': chave, 'anthropic-version': '2026-10-21', 'anthropic-beta': 'server-side-fallback-2026-07-01', 'anthropic-dangerous-direct-browser-access': 'true' },
-      body: JSON.stringify({ model: MODELO, max_tokens: 16000, system: sistema, messages: [{ role: 'user', content: conteudo }],
+      body: JSON.stringify({ model: MODELO, max_tokens: max, system: sistema, messages: [{ role: 'user', content: conteudo }],
         output_config: { effort: 'medium', format: { type: 'json_schema', schema: esquema } }, fallbacks: 'default' }) });
   } catch (e) { throw new Error(e?.name === 'TimeoutError' ? 'a IA demorou demais. Tente de novo.' : 'sem conexão com a IA. Confira a internet.'); }
   if (!r.ok) {
@@ -79,4 +79,29 @@ export async function pedirParecer({ chave, dados, fetch = globalThis.fetch, aoA
   aoAvancar('O agente crítico está conferindo o parecer…');
   const b = await chamar({ chave: k, sistema: CRITICO, conteudo: 'Dados do posto (JSON):\n' + json + '\n\nRascunho do parecer (JSON):\n' + JSON.stringify(a.dados), esquema: ESQUEMA_CRITICO, fetch, tempo });
   return { ...arrumar(b.dados), modelo: b.modelo, rascunhoCorrigido: true };
+}
+
+// ---------- Ferramentas preenchidas pela IA ----------
+// Uma chamada por foto. Vão as medidas da foto, os escores e as perguntas das ferramentas; nada de foto, legenda, empresa, posto ou nome.
+// A IA só propõe: quem chama confere cada valor contra as opções da ferramenta e marca tudo como "a conferir".
+const CAMPO = obj({ id: texto, valor: texto, porque: texto });
+export const ESQUEMA_FERRAMENTAS = obj({ ferramentas: { type: 'array', items: obj({ ferramenta: texto, campos: { type: 'array', items: CAMPO } }) }, avisos: lista });
+const PREENCHER = `Você é um ergonomista no Brasil preenchendo as ferramentas de avaliação de um posto de trabalho. Recebe o tipo de trabalho, o setor, a tarefa, o que um aplicativo mediu numa foto (ângulos estimados por visão computacional e respostas de quem avaliou), os escores do RULA e do REBA e as perguntas de cada ferramenta, com as opções.
+Para cada ferramenta, responda os campos sem valor e os que estão marcados como estimados. Nunca mude um campo que quem avaliou respondeu.
+- Use primeiro o que foi medido na foto (ângulos, carga, pega, apoio).
+- O que a foto não mostra (tempo, frequência, duração, força, sexo do grupo, condições do local), estime pelo valor típico desta função no Brasil, uma predição média e prudente.
+- Sem dado nenhum sobre o grupo de trabalhadores, use "Homens e mulheres" quando houver essa opção.
+- Em campo com opções, responda só o código da opção (o campo "valor" de uma das opções), nunca o texto. Em campo numérico, só o número, com ponto decimal, na unidade pedida. Em campo de marcar, "sim" ou "nao".
+- Se nem uma estimativa razoável é possível, deixe o campo de fora.
+- "porque": uma frase curta, de até 15 palavras, dizendo de onde veio: da medida da foto ou típico da função.
+- Não escreva nome de pessoa, de empresa nem de lugar.
+É um teste sem validade técnica ou legal. Tudo o que você preencher será conferido pelo profissional.`;
+
+export async function preencherFerramentas({ chave, contexto = {}, foto, fetch = globalThis.fetch, tempo = 240000 }) {
+  if (!chave?.trim()) throw new Error('falta a chave da IA.');
+  const conteudo = 'Dados do posto e da foto (JSON):\n' + JSON.stringify({ ...contexto, foto }, null, 1);
+  const r = await chamar({ chave: chave.trim(), sistema: PREENCHER, conteudo, esquema: ESQUEMA_FERRAMENTAS, fetch, tempo, max: 32000 });
+  const l = v => (Array.isArray(v) ? v.filter(x => x && typeof x === 'object') : []), s = v => (typeof v === 'string' ? v.trim() : typeof v === 'number' ? String(v) : '');
+  return { ferramentas: l(r.dados?.ferramentas).map(f => ({ ferramenta: s(f.ferramenta), campos: l(f.campos).map(c => ({ id: s(c.id), valor: s(c.valor), porque: s(c.porque) })).filter(c => c.id && c.valor !== '') })).filter(f => f.ferramenta && f.campos.length),
+    avisos: Array.isArray(r.dados?.avisos) ? r.dados.avisos.map(s).filter(Boolean) : [], modelo: r.modelo };
 }

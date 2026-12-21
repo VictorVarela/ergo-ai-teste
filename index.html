@@ -311,6 +311,8 @@ details.pos[open] > summary > span { display: flex; justify-content: space-betwe
 .fc.falta select { border-color: var(--color-estimate); box-shadow: inset 0 0 0 1px var(--color-estimate); }
 .fc.meu select { border-color: var(--color-accent); box-shadow: inset 0 0 0 1px var(--color-accent); }
 .fc.est select { border-style: dashed; border-color: var(--color-estimate); background: var(--color-review); }
+.xest select, .xest input.t { border-style: dashed; border-color: var(--color-estimate); background: var(--color-review); }
+.xpq { display: block; }
 .fiConta table { width: 100%; }
 .fiConta td:last-child { text-align: right; white-space: nowrap; }
 .fiConta .tot td { font-weight: 700; background: var(--color-paper-2); }
@@ -545,7 +547,12 @@ details.pos[open] > summary > span { display: flex; justify-content: space-betwe
  </div>
  <div id="ferBox" hidden><div id="ferP"></div></div>
  <div id="maisBox" hidden><h2>Carga mental do posto</h2><p class="sec">Valem para o posto inteiro, não para uma foto. As outras ferramentas estão em cada foto, acima.</p><div id="mais"></div></div>
- <button class="prim" data-ir="3">Ver o documento</button>
+ <section class="bloco" id="iaGer" aria-labelledby="iaGerT" hidden><h2 id="iaGerT">Gerar por IA</h2>
+ <p class="sec">A IA preenche o que está em branco nas ferramentas de cada foto e escreve os textos do documento. O que ela preencher fica em amarelo, a conferir.</p>
+ <p class="ajuda">Vão pela internet: tipo de trabalho, setor, descrição da tarefa, ângulos, escores e as perguntas das ferramentas. Não vão: legendas, empresa, posto, quem avaliou e relatos. Fotos, só se você marcar isso no Documento, em Textos escritos por IA.</p>
+ <button class="prim" id="iaGerar" type="button">Gerar por IA</button>
+ <p class="sec" id="iaGerTxt" role="status"></p></section>
+ <button data-ir="3">Ver o documento</button>
  <div id="antigo" hidden>
  <div class="avGrade"><div class="avLado"><div class="avAng">
  <div class="aviso" id="escDica" hidden>Neste tipo de trabalho, os escores dizem pouco: a mesa esconde o corpo e o esforço está em ficar parado. Dê mais peso à Verificação NR-17, abaixo.</div>
@@ -670,13 +677,13 @@ import { olharTudo, pareceFrente as ehFrente } from './olhar.js';
 import * as explicar from './explicar.js';
 import { EXTRAS, INDICADOS } from './extras.js';
 import { avaliar } from './parecer.js';
-import { pedirParecer } from './ia.js';
+import { pedirParecer, preencherFerramentas } from './ia.js';
 import * as textosAep from './aep.js';
 import * as previa from './previa.js';
 import * as antesDepois from './comparar.js';
 const LIMIAR = 0.6;
 const $ = id => document.getElementById(id);
-let mais = { ...explicar, ...previa, ...antesDepois, EXTRAS, INDICADOS, avaliar, pedirParecer }; // no app do celular: outros métodos e explicação do resultado
+let mais = { ...explicar, ...previa, ...antesDepois, EXTRAS, INDICADOS, avaliar, pedirParecer, preencherFerramentas }; // no app do celular: outros métodos e explicação do resultado
 let textoFoto = textosAep; // textos da postura, os mesmos da AEP
 let olharFoto = olharTudo; // leitura da postura em cada foto do posto
 let olhar = olharTudo, pareceFrente = ehFrente; // o app do celular responde às perguntas de postura pela imagem
@@ -1264,10 +1271,10 @@ function campo(pai, id, rotulo, tipo, obj, chave, aoMudar, ajuda) {
 let telaAtual = 1;
 function tela(n) {
   if ($('agBox')) $('agBox').hidden = true;
-  telaAtual = n; if (n === 1) for (const f of fotos) if (f.aval) pintarFoto(f); $('imgs').hidden = !quadros.length; $('vidBox').hidden = !comVideo(); $('semImg').hidden = !!quadros.length; if (n === 2) { sugerir(); pintarFicha(); entrarQuest(); }
+  telaAtual = n; if (n === 1) for (const f of fotos) if (f.aval) pintarFoto(f); $('imgs').hidden = !quadros.length; $('vidBox').hidden = !comVideo(); $('semImg').hidden = !!quadros.length; if (n === 2) { sugerir(); pintarFicha(); entrarQuest(); pintarGer(); }
   $('inicio').hidden = n !== 1; $('res').hidden = n !== 2; $('fim').hidden = n !== 3;
   document.querySelectorAll('nav button').forEach(b => +b.dataset.ir === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { $('revBox').hidden = !textoFoto; pintarDocTipo(); if (textoFoto) abrirRev(docTipo()).then(() => { if (telaAtual === 3) { pintarParecer(); montarFatores(); } }); if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); montarFerr(); pintarPosturas(); }
+  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { $('revBox').hidden = !textoFoto; pintarDocTipo(); if (textoFoto) abrirRev(docTipo(), false).then(() => { if (telaAtual === 3) { pintarParecer(); montarFatores(); } }); if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); montarFerr(); pintarPosturas(); }
   if (n === 2 && quadros[atual]?.p) mostrar(); $('semImg').hidden ||= fotos.length > 0;
 }
 function falha(t) { $('falha').textContent = t; $('falha').hidden = !t; }
@@ -1456,8 +1463,16 @@ function cartoes(cartaoBase) {
 const DO_POSTO = ['tlx', 'ergos'], pintaX = new Map();
 const lerRes = (r, comecou) => (r.fora ? [no('p', { className: 'niv' }, r.fora)] : r.faltam ? (comecou ? [no('p', { className: 'ajuda' }, 'Falta: ' + r.faltam.join(', ') + '.')] : []) : [no('p', { className: 'niv' }, 'Resultado: ' + r.escore + '. ' + r.leitura[0].toUpperCase() + r.leitura.slice(1) + '.')]);
 // O formulário de uma ferramenta. o: onde ficam as respostas (val na foto principal; a própria foto nas outras). pre: prefixo dos ids.
+function limparEst(caixa) { caixa.classList.remove('xest'); caixa.querySelectorAll('.tagEst,.xpq').forEach(e => e.remove()); }
 function formExtra(k, d, { o = val, pre = '', fatos = ft, mudou = () => {} } = {}) {
   const x = mais.EXTRAS[k], id = c => pre + 'x_' + k + '_' + c, ch_ = c => 'x_' + k + '_' + c, res = no('div', { id: pre + 'xr_' + k, role: 'status' });
+  // Estimado pelo app ou pela IA: amarelo, "a conferir" e o motivo. Quem mexe no campo assume o valor.
+  const marcarEst = (c, el, caixa, lb) => {
+    const e = 'xe_' + k + '_' + c.id; if (!o[e]) return;
+    caixa.classList.add('xest'); lb?.append(no('span', { className: 'tag3 tagEst' }, 'a conferir'));
+    const pq = no('span', { className: 'ajuda xpq', id: el.id + '-est' }, o[e]); caixa.append(pq); el.setAttribute('aria-describedby', [el.getAttribute('aria-describedby'), pq.id].filter(Boolean).join(' '));
+    el.addEventListener(c.marca ? 'change' : 'input', () => { o[e] = ''; limparEst(caixa); mudou(); }, { once: true });
+  };
   d.append(no('p', { className: 'ajuda' }, x.serve));
   if (x.info || x.ref) d.append(no('details', { className: 'info' }, no('summary', {}, 'Como funciona e referência'), ...(x.info ? [no('p', { className: 'ajuda' }, x.info)] : []), ...(x.ref ? [no('p', { className: 'ajuda' }, 'Referência: ' + x.ref)] : [])));
   const pinta = (ja = false) => { if (!ja && !res.isConnected) return false; res.replaceChildren(...lerRes(x.calcular(dadosExtra(k, o), fatos()), Object.values(dadosExtra(k, o)).some(Boolean))); };
@@ -1465,7 +1480,7 @@ function formExtra(k, d, { o = val, pre = '', fatos = ft, mudou = () => {} } = {
   let alvo = d, par = null; // par: campos do mesmo nível, lado a lado
   for (const c of x.campos) if (c.marca) {
     const ch = no('input', { type: 'checkbox', checked: o[ch_(c.id)] === 'sim', onchange: () => { o[ch_(c.id)] = ch.checked ? 'sim' : ''; muda(); } });
-    ch.id = id(c.id); d.append(no('label', { className: 'ck' }, ch, c.rotulo));
+    ch.id = id(c.id); const lb = no('label', { className: 'ck' }, ch, c.rotulo); d.append(lb); marcarEst(c, ch, lb, lb);
   } else {
     if (c.secao) {
       alvo = d;
@@ -1479,7 +1494,11 @@ function formExtra(k, d, { o = val, pre = '', fatos = ft, mudou = () => {} } = {
     const inteiro = no('p', { className: 'ajuda' }), ver = e => { const t = c.opcoes && e.value !== '' ? e.selectedOptions[0]?.text || '' : ''; inteiro.textContent = t.length > (innerWidth < 640 ? 36 : 66) ? t : ''; inteiro.hidden = !inteiro.textContent; };
     const el = campo(par?.g || alvo, id(c.id), par ? c.curto : c.rotulo, c.opcoes || 'n', o, ch_(c.id), e => { ver(e); muda(); }, c.ajuda);
     if (par) el.setAttribute('aria-label', c.rotulo);
-    if (c.opcoes) { el.after(inteiro); ver(el); } }
+    if (c.opcoes) { el.after(inteiro); ver(el); }
+    marcarEst(c, el, el.parentElement, el.parentElement.querySelector('label')); }
+  const nEst = x.campos.filter(c => o['xe_' + k + '_' + c.id]).length;
+  if (nEst) { const b = no('button', { type: 'button', className: 'leve', onclick: () => { for (const c of x.campos) if (o['xe_' + k + '_' + c.id]) o['xe_' + k + '_' + c.id] = ''; for (const e of d.querySelectorAll('.xest')) limparEst(e); b.remove(); mudou(); agendarSalvar(); } }, 'Conferi ' + (nEst > 1 ? 'os ' + nEst + ' estimados' : 'o estimado'));
+    (d.querySelector(':scope > details.info') || d.querySelector(':scope > p.ajuda'))?.after(b); }
   d.append(res); pinta(true); pintaX.set(pre + k, pinta); return d;
 }
 function pintarCamposExtras() {
@@ -1500,11 +1519,12 @@ const resumoFerr = r => (r.fora ? 'não se aplica' : r.escore != null ? r.escore
 function marcadaNaFoto(x, k, ind) {
   const pr = ehPrincipal(x), v = pr ? val['fe_' + nomeFerr(k)] : x.dono.fe?.[k]; if (v === '1' || v === '0') return v === '1';
   const o = pr ? val : x.dono.ext || {};
-  return Object.values(dadosExtra(k, o)).some(Boolean) || (ind.includes(k) && resExtra(k, o, fatosDe(x)).escore != null);
+  return mais.EXTRAS[k].campos.some(c => o['x_' + k + '_' + c.id] && !o['xe_' + k + '_' + c.id]) || (ind.includes(k) && resExtra(k, o, fatosDe(x)).escore != null);
 }
 // Uma ferramenta de levantar, empurrar, repetição etc. na foto: o formulário é montado quando abre.
 function caixaExtra(x, k, { o, fx, pr, ch, ind, extra }) {
-  const xx = mais.EXTRAS[k], ab = chavePos(x) + '|' + k, txt = () => xx.nome + ': ' + resumoFerr(xx.calcular(dadosExtra(k, o), fx())), nm = no('span', {}, txt());
+  const xx = mais.EXTRAS[k], ab = chavePos(x) + '|' + k, nE = () => xx.campos.filter(c => o['xe_' + k + '_' + c.id]).length;
+  const txt = () => xx.nome + ': ' + resumoFerr(xx.calcular(dadosExtra(k, o), fx())) + (nE() ? '. ' + nE() + (nE() > 1 ? ' campos' : ' campo') + ' a conferir' : ''), nm = no('span', {}, txt());
   const d = no('details', { className: 'fi', ontoggle: () => { fichaAberta[d.open ? 'add' : 'delete'](ab); if (d.open) montar(); } }, no('summary', { id: 'fs_' + x.n + '_' + k }, nm, ...extra));
   d.dataset.ferr = k;
   const montar = () => {
@@ -1513,6 +1533,15 @@ function caixaExtra(x, k, { o, fx, pr, ch, ind, extra }) {
   };
   if (fichaAberta.has(ab)) { d.open = true; montar(); }
   return d;
+}
+// Pré-preenche o que a foto mede, só onde ainda não houve resposta nem estimativa: o que ela apagou não volta.
+function preencherLocal(o, k, f) {
+  if (!mais.estimarExtras) return; let mudou = false;
+  for (const [id, e] of Object.entries(mais.estimarExtras(mais.EXTRAS[k].campos, f))) {
+    const ch = 'x_' + k + '_' + id, ee = 'xe_' + k + '_' + id; if (o[ee] !== undefined || (o[ch] ?? '') !== '') continue;
+    o[ch] = e.valor; o[ee] = e.porque; mudou = true;
+  }
+  if (mudou) agendarSalvar();
 }
 // As ferramentas da foto: as indicadas pelo que ela mostra e as que ela marcou, com a caixa "entra no documento"; as outras, num seletor.
 function ferrDaFoto(x, r, r2, est) {
@@ -1527,6 +1556,7 @@ function ferrDaFoto(x, r, r2, est) {
     const extra = porque[k] ? [no('span', { className: 'ajuda fP' }, 'Indicada para esta foto: ' + porque[k].replace(/^./, c => c.toLowerCase()))] : [];
     return no('li', {}, ch, mais.FICHAS[k] ? fichaRR(x, k, r, r2, est, extra) : caixaExtra(x, k, { o, fx, pr, ch, ind, extra }));
   };
+  if (!op) for (const k of listadas) if (mais.EXTRAS[k]) preencherLocal(o, k, fx());
   const resto = todas.filter(k => !listadas.includes(k)), sel = 'fa_' + x.n;
   return [
     no('p', { className: 'niv' }, 'Ferramentas desta foto'),
@@ -2197,7 +2227,7 @@ function dadosIA(q) {
 $('iaGuardar').onclick = () => {
   const v = $('iaChave').value.trim();
   if (!/^sk-ant-\S{20,}$/.test(v)) { $('iaTxt').textContent = 'Isso não parece uma chave da Claude. Ela começa com sk-ant-.'; return; }
-  localStorage.setItem(IA_CHAVE, v); $('iaTxt').textContent = 'Chave guardada neste aparelho.'; iaPintar();
+  localStorage.setItem(IA_CHAVE, v); $('iaTxt').textContent = 'Chave guardada neste aparelho. Agora volte à Avaliação e toque em "Gerar por IA".'; iaPintar();
 };
 $('iaApagar').onclick = () => { localStorage.removeItem(IA_CHAVE); $('iaTxt').textContent = 'Chave apagada deste aparelho.'; iaPintar(); };
 iaPintar();
@@ -2206,7 +2236,7 @@ async function carregarMais() {
   if (mais || olhar) return;
   try {
     const [e, x, p, i, o, a, v, c] = await Promise.all(['explicar', 'extras', 'parecer', 'ia', 'olhar', 'aep', 'previa', 'comparar'].map(n => import('/mod/' + n + '.js')));
-    mais = { ...e, ...v, ...c, EXTRAS: x.EXTRAS, INDICADOS: x.INDICADOS, avaliar: p.avaliar, pedirParecer: i.pedirParecer }; olharFoto = o.olharTudo; textoFoto = a; fotos.forEach(avaliarFoto); pintarNR(true);
+    mais = { ...e, ...v, ...c, EXTRAS: x.EXTRAS, INDICADOS: x.INDICADOS, avaliar: p.avaliar, pedirParecer: i.pedirParecer, preencherFerramentas: i.preencherFerramentas }; olharFoto = o.olharTudo; textoFoto = a; fotos.forEach(avaliarFoto); pintarNR(true); pintarGer();
     iaPintar(); if (metodos) pintarResExtras?.(); tela(telaAtual);
   } catch (e) { console.warn('Módulos extras não carregaram:', e); }
 }
@@ -2347,6 +2377,77 @@ async function gerarAEP(doc = 'AEP') {
   } catch (e) { sit('aepTxt', 'aviso erro'); $('aepTxt').textContent = 'Não deu certo: ' + e.message; }
   finally { bs.forEach(x => { x.disabled = false; }); }
 }
+// ---------- Gerar por IA: preenche as ferramentas de cada foto e escreve os textos do documento ----------
+let gerEm = false, gerCerto = false; const semPonto = t => String(t || '').replace(/^sem os textos da IA:\s*/i, '').replace(/[.\s]+$/, '');
+const diGer = (t, tipo = 'info') => { sit('iaGerTxt', tipo); $('iaGerTxt').replaceChildren(...[].concat(t)); };
+function pintarGer() { $('iaGer').hidden = !mais?.preencherFerramentas || !textoFoto; if (!gerEm && !gerCerto) $('iaGerar').textContent = val.ia_ger ? 'Gerar de novo por IA' : 'Gerar por IA'; }
+function irChave() { tela(3); setTimeout(() => { for (let p = $('iaBox'); p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true; $('iaBox').scrollIntoView({ block: 'center' }); $('iaChave').focus({ preventScroll: true }); }, 60); }
+const txtCampo = (id, v) => { try { return mais.texto(id, v) || v; } catch { return v; } };
+// O que vai de uma foto: as medidas e respostas com o nome de cada campo, os escores e as perguntas das ferramentas. Nada de legenda.
+function fotoIA(x, ks, o) {
+  const medidas = {}, escores = {};
+  if (x) {
+    for (const [id, v] of Object.entries(fatosDe(x))) { const c = campos.find(y => y.id === id); if (!c || v == null || v === '') continue; medidas[c.rotulo.replace(/\?$/, '')] = typeof v === 'number' ? v + (c.unidade ? ' ' + c.unidade : '') : txtCampo(id, v); }
+    for (const [n, m] of Object.entries(mais.calcularMetodos(x.fatos || {}))) if (mais.FICHAS[n]) escores[n] = escore(m) + ' (' + leituraCurta(m) + ')';
+  }
+  const ferramentas = ks.map(k => { const xx = mais.EXTRAS[k]; return { ferramenta: k, nome: xx.titulo, campos: xx.campos.map(c => { const v = o['x_' + k + '_' + c.id], est = !!o['xe_' + k + '_' + c.id];
+    return { id: c.id, pergunta: c.secao && !c.rotulo.startsWith(c.secao) ? c.secao + ': ' + c.rotulo : c.rotulo, ...(c.ajuda ? { ajuda: c.ajuda } : {}),
+      ...(c.marca ? { tipo: 'marcar' } : c.opcoes ? { opcoes: c.opcoes.filter(([w]) => w !== '').map(([w, t]) => ({ valor: w, texto: t })) } : { tipo: 'número' }),
+      ...(v ? { valor_atual: c.opcoes ? c.opcoes.find(([w]) => w === v)?.[1] ?? v : v, de_quem: est ? 'estimado: pode mudar' : 'quem avaliou: não mude' } : {}) }; }) }; });
+  return x ? { n: x.n, nome: x.rotulo, medidas, escores, ...(expoDita(x) ? { exposicao: expoDita(x) } : {}), ferramentas } : { n: 0, nome: 'Posto inteiro: carga mental', ferramentas };
+}
+// Confere cada valor contra a ferramenta. Nunca troca o que ela respondeu.
+function aplicarIA(o, k, l) {
+  let n = 0; const xx = mais.EXTRAS[k];
+  for (const r of l) {
+    const c = xx.campos.find(y => y.id === r.id), ch = 'x_' + k + '_' + r.id, ee = 'xe_' + k + '_' + r.id; if (!c || (o[ch] && !o[ee])) continue;
+    let v = r.valor.trim();
+    if (c.marca) v = /^s/i.test(v) ? 'sim' : '';
+    else if (c.opcoes) { if (!c.opcoes.some(([w]) => w === v && w !== '')) continue; }
+    else { const x = Number(v.replace(',', '.')); if (!v || !isFinite(x) || x < 0) continue; v = String(x).replace('.', ','); }
+    o[ch] = v; o[ee] = 'IA: ' + (r.porque || 'estimado.').replace(/^./, t => t.toLowerCase()).slice(0, 240); n++;
+  }
+  return n;
+}
+async function gerarPorIA() {
+  const chave = localStorage.getItem(IA_CHAVE) || '', b = $('iaGerar');
+  if (gerEm || iaEm) return diGer('A IA já está trabalhando. Espere terminar.', 'aviso');
+  if (!chave) return diGer(['Falta a chave da IA. ', no('button', { type: 'button', className: 'leve', onclick: irChave }, 'Guardar a chave')], 'aviso');
+  if (val.ia_ger && !gerCerto) { gerCerto = true; b.textContent = 'Toque de novo: gasta créditos e refaz o que a IA preencheu'; setTimeout(() => { gerCerto = false; pintarGer(); }, 5000); return; }
+  gerCerto = false; gerEm = true; b.disabled = true; b.textContent = 'Gerando por IA…';
+  try {
+    if (fotos.some(f => f.estado !== 'pronta')) throw new Error('há foto do posto que não terminou. Espere ou remova, na Captura.');
+    const pedidos = [];
+    for (const x of posturasFicha()) {
+      if (operacoes.includes(x.dono)) continue;
+      const ind = indicadasDe(x).map(([k]) => k), pr = ehPrincipal(x), o = extDe(x);
+      const ks = Object.keys(mais.EXTRAS).filter(k => !DO_POSTO.includes(k) && (v => v !== '0' && (v === '1' || ind.includes(k) || marcadaNaFoto(x, k, ind)))(pr ? val['fe_' + nomeFerr(k)] : x.dono.fe?.[k]));
+      if (ks.length) pedidos.push({ x, o, ks, nome: x.rotulo });
+    }
+    // Carga mental do posto: o ERGOS, quando indicado ou começado. O NASA TLX quem responde é o trabalhador.
+    if (mais.EXTRAS.ergos && ((indicados()?.metodos || []).includes('ergos') || mais.EXTRAS.ergos.campos.some(c => val['x_ergos_' + c.id]))) pedidos.push({ x: null, o: val, ks: ['ergos'], nome: 'Carga mental' });
+    const fn = textoFoto.funcaoTipica(textosFuncao(), val.id_area), contexto = { aviso: 'Teste sem validade técnica ou legal.', tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...(fn ? { funcao_tipica: fn.nome } : {}) };
+    const falhas = [], fila = [...pedidos]; let n = 0, prontas = 0; const ferr = new Set();
+    diGer('1 de 2. A IA está preenchendo as ferramentas de ' + (pedidos.length > 1 ? pedidos.length + ' fotos' : 'uma foto') + '. Leva de 1 a 3 minutos…');
+    const trab = async () => { while (fila.length) { const p = fila.shift();
+      try { const r = await mais.preencherFerramentas({ chave, contexto, foto: fotoIA(p.x, p.ks, p.o) }); for (const t of r.ferramentas) if (p.ks.includes(t.ferramenta)) { const m = aplicarIA(p.o, t.ferramenta, t.campos); if (m) { n += m; ferr.add(p.nome + '|' + t.ferramenta); } } }
+      catch (e) { falhas.push(p.nome + ': ' + semPonto(e.message)); }
+      if (++prontas < pedidos.length) diGer('1 de 2. A IA está preenchendo as ferramentas: ' + prontas + ' de ' + pedidos.length + ' prontas…'); } };
+    await Promise.all(Array.from({ length: Math.min(3, pedidos.length) }, trab));
+    if (pedidos.length && falhas.length === pedidos.length) throw new Error(falhas[0].replace(/^[^:]+: /, ''));
+    val.ia_ger = '1'; fichaMsg = ''; salvar(); pintarFicha(); pintarCamposExtras(); metodosDepois();
+    const feito = pedidos.length ? (n ? 'A IA preencheu ' + n + (n > 1 ? ' campos' : ' campo') + ' em ' + ferr.size + (ferr.size > 1 ? ' ferramentas' : ' ferramenta') : 'Nenhuma ferramenta das fotos pedia preenchimento') : 'Nenhuma ferramenta escolhida nas fotos';
+    const doc = docTipo(); let texto = '';
+    try {
+      iaEm = prepararDoc(doc, 'nova', t => diGer('2 de 2. ' + t)); const r = await iaEm; iaEm = null;
+      texto = r.comIA && !r.aviso ? ' e escreveu os textos da ' + doc : '. Os textos da ' + doc + ' não saíram' + (r.aviso ? ': ' + semPonto(r.aviso) : '');
+      if (telaAtual === 3) abrirRev(doc, false);
+    } catch (e) { iaEm = null; texto = '. Os textos da ' + doc + ' não saíram: ' + semPonto(e.message); }
+    diGer([feito + texto + '. O que ela preencheu está em amarelo, a conferir.' + (falhas.length ? ' Não deu em ' + falhas.join('; ') + '.' : '')], falhas.length || !/escreveu/.test(texto) ? 'aviso' : 'ok');
+  } catch (e) { diGer('A IA não preencheu: ' + semPonto(e.message) + '.', 'aviso'); }
+  finally { gerEm = false; b.disabled = false; pintarGer(); }
+}
+$('iaGerar').onclick = gerarPorIA;
 // ---------- Questionário do posto: as perguntas da planilha da ergonomista, já respondidas pelo app ----------
 // Usa a mesma base e os mesmos campos de "Revisar documento": o que ela muda aqui vai direto para a AEP ou a AET.
 const docTipo = () => (val.id_doc === 'AET' ? 'AET' : 'AEP');
@@ -2374,10 +2475,7 @@ async function montarQuest(ia = false) {
     pintarSelos();
   } catch (e) { if (meu === vezQ) qDiz('Ainda não dá para montar o questionário: ' + e.message, 'aviso'); }
 }
-async function entrarQuest() {
-  pintarDocTipo(); await montarQuest(false);
-  if (telaAtual === 2 && docBase && localStorage.getItem(IA_CHAVE) && !docEd.ia[docTipo()]) montarQuest(true);
-}
+async function entrarQuest() { pintarDocTipo(); await montarQuest(false); }
 // As respostas dos métodos mudaram: refaz a base, sem atrapalhar quem está escrevendo no questionário.
 function questMudou() {
   clearTimeout(relogioQ); if (!docBase || !textoFoto) return;
@@ -2586,7 +2684,7 @@ async function abrirRev(doc, ia = true) {
     const b = await prepararDoc(doc, false, t => { if (!iaEm) { sit('revTxt', 'info'); $('revTxt').textContent = t; } }); if (meu !== vezRev) return;
     docBase = b; revDoc = doc; revAberta = true; desenharDoc();
     const escrever = !!localStorage.getItem(IA_CHAVE) && (ia === 'nova' || (ia === true && !b.comIA));
-    if (!iaEm) { sit('revTxt', b.aviso || b.velha ? 'aviso' : 'sec'); $('revTxt').textContent = b.aviso ? doc + ' montada, ' + b.aviso : b.velha ? 'Você mudou respostas depois que a IA escreveu. Os textos dela podem estar desatualizados: use "Escrever de novo com a IA", ao lado.' : !b.comIA && !escrever ? 'Sem a chave da IA, os textos ficam em branco para você escrever.' : ''; }
+    if (!iaEm) { sit('revTxt', b.aviso || b.velha ? 'aviso' : 'sec'); $('revTxt').textContent = b.aviso ? doc + ' montada, ' + b.aviso : b.velha ? 'Você mudou respostas depois que a IA escreveu. Os textos dela podem estar desatualizados: use "Escrever de novo com a IA", ao lado.' : !b.comIA && !escrever ? (localStorage.getItem(IA_CHAVE) ? 'A IA ainda não escreveu os textos. Use "Gerar por IA", no fim da Avaliação, ou o botão ao lado.' : 'Sem a chave da IA, os textos ficam em branco para você escrever.') : ''; }
     pintarIaDoc(b); if (escrever) escreverIA(doc, ia);
   } catch (e) { if (meu === vezRev) erroRev('Não deu para montar o documento: ' + e.message); }
 }
@@ -2614,7 +2712,7 @@ function docMudou(e) {
   const tudo = !!e.target.closest('#ferrEsc'); clearTimeout(relDoc); relDoc = setTimeout(() => (tudo ? abrirRev(revDoc, false) : desenharDoc()), 250);
 }
 $('maisDoc').addEventListener('change', docMudou); $('maisDoc').addEventListener('click', e => { if (e.target.closest('button')) docMudou(e); });
-$('trocaDoc').onclick = () => { val.id_doc = docTipo() === 'AEP' ? 'AET' : 'AEP'; salvar(); montarIdent(); pintarDocTipo(); abrirRev(docTipo()); };
+$('trocaDoc').onclick = () => { val.id_doc = docTipo() === 'AEP' ? 'AET' : 'AEP'; salvar(); montarIdent(); pintarDocTipo(); abrirRev(docTipo(), false); };
 function fecharRev() { vezRev++; revAberta = false; $('rev').replaceChildren(); $('docSum').replaceChildren(); sit('revTxt', 'sec'); $('revTxt').textContent = ''; }
 function novaRev() { docEd = { ed: {}, ia: {}, n: 0 }; docCap = []; fecharRev(); docBase = null; revDoc = ''; vezQ++; if ($('qLista')) $('qLista').replaceChildren(); }
 $('aepBox').hidden = false; $('aepGerar').onclick = () => gerarAEP('AEP'); $('aetGerar').onclick = () => gerarAEP('AET'); pintarDocTipo();
@@ -2683,6 +2781,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 50.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 51.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
