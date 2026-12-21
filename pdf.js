@@ -108,7 +108,7 @@ export function gerar(p, principal, fotos, momentos = []) {
   const ex = p.explicacao;
   if (ex?.resumo?.length) { titulo('Por que deu esse resultado'); for (const t of ex.resumo) par('• ' + t); }
   for (const t of ex?.tabelas || []) { titulo(t.titulo, 90); if (t.nota) { par(t.nota, 8, false, SEC); y -= 4; } tabela(t.cab, t.linhas, [105, 190, 110, L - 405]); }
-  pares('Respostas usadas nos métodos', p.respostas); pares('Verificação NR-17', p.checklist); pares('Escuta dos trabalhadores e fatores psicossociais', p.escuta);
+  pares('Respostas usadas nos métodos', p.respostas); pares('Questionário do posto e itens da NR-17', p.checklist); pares('Escuta dos trabalhadores e fatores psicossociais', p.escuta);
   // ---------- Montagem do arquivo ----------
   const bin = s => Uint8Array.from(s, c => c.charCodeAt(0)), partes = [], pos = []; let tam = 0;
   const poe = x => { const b = typeof x === 'string' ? bin(x) : x; partes.push(b); tam += b.length; };

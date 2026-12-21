@@ -709,7 +709,11 @@ export function finalizar(a0, { ids = [], riscos = [], ed = {}, limpar = false, 
   // Pré-análise da tela: só preenche o que está em branco, sempre em amarelo. Chave: 'fisicos|11.1': [nível, motivo]; nível 0 é não se aplica.
   for (const [k, [n, obs]] of Object.entries(estimados)) {
     const [g, item] = k.split('|'); if (g === 'ambiente') { const l = (a.ambiente || []).find(x => x[0] === item); if (l && !txt(l[1])) l[1] = sug(semPonto(n) + '.'); continue; }
-    const [r, lista] = ({ fisicos: FISICOS, cognitivos: COGNITIVOS })[g].find(([x]) => x.split(' ')[0] === item) || []; if (!r || txt(a[g]?.[r]) || a[g]?.[r]?.obs) continue;
+    if (g === 'mobiliario') {
+      for (const r of [...MESA, ...CADEIRA]) { const m = a.mobiliario?.[r] || {}; if (!['texto', 'atende', 'obs'].some(q => txt(m[q]))) (a.mobiliario ||= {})[r] = { texto: sug('Não aplicável – sem posto administrativo de trabalho'), atende: sug('Não se Aplica (N/A)'), obs: sug(obs) }; }
+      continue;
+    }
+    const [r, lista] = ({ fisicos: FISICOS, cognitivos: COGNITIVOS, organizacionais: ORGANIZACIONAIS, psicossociais: PSICOSSOCIAIS })[g]?.find(([x]) => x.split(' ')[0] === item) || []; if (!r || txt(a[g]?.[r]) || a[g]?.[r]?.obs) continue;
     (a[g] ||= {})[r] = { ...sug(n ? LISTAS[lista][n - 1] : 'Não se Aplica (N/A)', obs), previsto: true };
   }
   // Linha em branco não existe no documento dela: o que nenhuma foto mostrou sai como não observado.
@@ -748,7 +752,7 @@ export function finalizar(a0, { ids = [], riscos = [], ed = {}, limpar = false, 
   for (const r of riscos) if (String(r.acao || '').trim() && (!daIA || r.mexido) && (r.id !== 'postura' || r.mexido || !temRegra)) a.recomendacoes.push({ id: 'r:' + r.id, recomendacao: { texto: r.acao, sugerido: !r.acao_dela }, justificativa: { texto: [r.fator, r.origem && '(' + r.origem + ')'].filter(Boolean).join(' '), sugerido: !r.extra }, ref: '', tipo: '', risco: r.nivel || '', responsavel: r.responsavel || '', prazo: r.prazo || '', sugerido: true });
   aplicar(entradas.filter(([k]) => !antes.has(partir(k)[0]))); tirar();
   if (!('conclusao' in ed)) a.concluir(); // apagada de propósito, fica em branco
-  delete a.concluir; for (const x of a.analise) delete x.previsao; for (const g of ['fisicos', 'cognitivos']) for (const v of Object.values(a[g] || {})) delete v.previsto;
+  delete a.concluir; for (const x of a.analise) delete x.previsao; for (const g of ['fisicos', 'cognitivos', 'organizacionais', 'psicossociais']) for (const v of Object.values(a[g] || {})) delete v.previsto;
   for (const [k, x] of Object.entries(a.mobiliario || {})) if (!Object.values(x).some(Boolean)) delete a.mobiliario[k];
   if (a.doc === 'AET') a.plano = planoDeAcao({ ...a, plano: null }).map((ln, i) => { const id = a.recomendacoes[i].id; return { ...ln, ...(plano[id] || {}), id }; });
   return a;

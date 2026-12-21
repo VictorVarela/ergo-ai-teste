@@ -112,8 +112,14 @@ const COG = { 'Operador de caixa': [2, 1, 1, 1, 2, 2], 'Operador de teleatendime
   'Soldador ou serralheiro': [3, 1, 1, 1, 1, 2], 'Mecânico de manutenção': [2, 2, 2, 2, 2, 2], 'Trabalhador de frigorífico ou açougue': [2, 1, 1, 1, 1, 2], 'Cozinheiro ou auxiliar de cozinha': [2, 1, 1, 1, 1, 1], Costureiro: [2, 1, 1, 1, 1, 1], 'Técnico de enfermagem ou cuidador': [3, 2, 3, 2, 2, 3], 'Coletor de resíduos': [2, 1, 1, 1, 1, 1],
   'Montador ou operador de produção': [2, 1, 1, 1, 1, 1], 'Trabalhador administrativo': [2, 2, 2, 2, 2, 2], 'Trabalho de escritório': [2, 2, 2, 2, 2, 2], 'Montagem e trabalho repetitivo': [2, 1, 1, 1, 1, 1], 'Condução de veículo ou máquina': [3, 1, 2, 1, 2, 2], 'Cuidado de pessoas': [3, 2, 3, 2, 2, 3] };
 const COMUM = [1, 1, 1, 1, 1, 1];
+// [pausas, turnos, remuneração por produção, ritmo, metas, capacitação], de 1 a 3. Típico da função no Brasil [a confirmar].
+const ORG = { 'Operador de caixa': [2, 1, 1, 2, 2, 1], 'Operador de teleatendimento': [2, 1, 1, 2, 2, 1], 'Montador ou operador de produção': [2, 1, 1, 2, 2, 1],
+  'Montagem e trabalho repetitivo': [2, 1, 1, 2, 2, 1], 'Trabalhador de frigorífico ou açougue': [2, 2, 1, 2, 2, 1], Costureiro: [2, 1, 2, 2, 2, 1], Motorista: [2, 2, 1, 2, 2, 1],
+  'Condução de veículo ou máquina': [2, 2, 1, 2, 2, 1], 'Ajudante de carga e descarga': [1, 1, 1, 2, 2, 1], 'Movimentação de cargas': [1, 1, 1, 2, 2, 1], 'Repositor de mercadorias': [1, 1, 1, 2, 1, 1],
+  'Almoxarife ou separador': [1, 1, 1, 2, 2, 1], 'Operador de empilhadeira ou máquina móvel': [1, 2, 1, 2, 2, 1], 'Técnico de enfermagem ou cuidador': [2, 2, 1, 2, 1, 1], 'Cuidado de pessoas': [2, 2, 1, 2, 1, 1],
+  'Coletor de resíduos': [1, 1, 1, 2, 2, 1] };
 // { 'fisicos|11.1': [nível, motivo], 'cognitivos|12.1': [...] }. Nível 0: não se aplica. O documento casa pelo número do item.
-export function estimarFatores({ posturas = [], area = '', semCarga = false, textos = [], extras = {} }) {
+export function estimarFatores({ posturas = [], area = '', semCarga = false, textos = [], extras = {}, relatos = 0 }) {
   const ps = posturas.filter(p => p.fatos), r = {}, fn = funcaoTipica(textos, area), txt = textos.join(' '), pos = ps.map(p => p.fatos.posicao).filter(Boolean), em = a => eLista(ps.filter(a).map(p => p.rotulo));
   const pela = fn && 'Estimativa pela função (' + fn.nome + '), a confirmar.', poe = (k, n, t) => { if (t) r[k] = [n, t]; };
   if (pos.length && pos.length === ps.length) {
@@ -131,6 +137,13 @@ export function estimarFatores({ posturas = [], area = '', semCarga = false, tex
   if (extras.rosa?.prob) poe('fisicos|11.12', extras.rosa.prob, 'ROSA ' + extras.rosa.escore + '.');
   if (area === 'dirigir') poe('fisicos|11.15', 2, pela + ' Medir a vibração.'); else if (semCarga) poe('fisicos|11.15', 1, pela);
   if (fn) (COG[fn.nome] || COMUM).forEach((n, i) => poe('cognitivos|12.' + (i + 1), n, pela));
+  if (fn) (ORG[fn.nome] || COMUM).forEach((n, i) => poe('organizacionais|13.' + (i + 1), n, pela + ' Confirmar na entrevista.'));
+  const rep = ps.filter(p => p.fatos.repeticao === 'sim');
+  if (rep.length && !(r['organizacionais|13.4']?.[0] >= 2)) poe('organizacionais|13.4', 2, 'Ações repetidas, 4 ou mais por minuto (' + em(p => p.fatos.repeticao === 'sim') + '). Picos de ritmo a confirmar na entrevista.');
+  // Psicossociais: só pelo que a escuta registrou; sem relato, fica para a entrevista.
+  if (relatos > 0) poe('psicossociais|14.1', 2, 'Há ' + relatos + (relatos > 1 ? ' fatores psicossociais relatados' : ' fator psicossocial relatado') + ' na escuta dos trabalhadores. Confirmar o nível.');
+  // Mesa e cadeira de escritório só se aplicam a quem trabalha sentado.
+  if (pos.length && pos.length === ps.length && !pos.includes('sentado') && !/escritorio|tele|caixa/.test(area)) poe('mobiliario|*', 0, 'Sem posto sentado nas operações avaliadas.');
   return r;
 }
 

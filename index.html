@@ -63,7 +63,7 @@ button.leve,#perg button.leve,.fotos button.leve,.pos button.leve,.opItem button
 #perg .op2{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#perg .op2 .op{justify-content:center;text-align:center}
 #perg .trilha{height:6px;border-radius:3px;background:var(--borda);overflow:hidden;margin:10px 0 0}#perg .trilha span{display:block;height:100%;background:var(--roxo);transition:width .3s}#perg.ok .trilha span{background:#1E7A4D}
 @media(prefers-reduced-motion:reduce){#perg .trilha span{transition:none}}
-nav{position:sticky;top:0;z-index:5;background:#FAFAFC}h2,#perg,#nr17,#docs{scroll-margin-top:64px}
+nav{position:sticky;top:0;z-index:5;background:#FAFAFC}h2,#perg,#nr17,#quest,#docs{scroll-margin-top:64px}
 #inicio:has(#irAval:not([hidden])) #dicas{display:none}
 #inicio:has(#irAval:not([hidden])) #escolha{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}#inicio:has(#irAval:not([hidden])) #escolha .arq{min-height:48px;font-size:15px;padding:8px;background:#fff;color:var(--roxo)}
 #fotos{margin-top:16px}.fotos figure{background:#fff;border:1px solid var(--borda);border-radius:12px;padding:8px}.fotos figure>.img{border-radius:8px}.fotos .sec{font-size:14px;margin:8px 0 0}.fotos select{margin-top:6px;font-size:16px}
@@ -76,11 +76,11 @@ details.pos .niv{margin:0}details.pos .corpo{display:grid;gap:12px;padding:0 14p
 .fixo{position:sticky;bottom:0;z-index:4;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#FAFAFC00,#FAFAFC 30%)}.fixo button{margin:0;min-height:52px}
 #docs .bloco h3{margin:10px 0 4px;font-size:17px}#docs .bloco .prim{min-height:52px;font-size:16px}
 /* Revisar documento: campo amarelo com "a conferir" é sugestão do app ou da IA. */
-#rev .item{border:1px solid var(--borda);border-radius:10px;padding:8px 12px 12px;background:#fff}#rev .item h4{margin:4px 0 2px;font-size:15px}#rev .corpo{display:grid;gap:10px;margin:4px 0 8px}
-#rev label.l{margin:6px 0 3px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}#rev .tag{font-size:13px;font-weight:600;color:#5C3D00;white-space:nowrap}#rev .suj :is(textarea,select){background:#FFF4D6;border-color:#8A6A1F}
-#rev textarea{min-height:46px;padding:10px 12px;line-height:1.4;font-size:16px;resize:none;overflow:hidden}#rev .leve{font-size:14px;margin:0}#rev .bloco{margin:8px 0}
-.selo{display:inline-block;font-size:13px;font-weight:600;border-radius:12px;padding:2px 10px;margin-left:6px;background:#F1EEF8;color:var(--sec)}.selo.c{background:#FFF4D6;color:#5C3D00}.selo.f{background:#E9F6EF;color:#14532D}
-#rev .mini{width:100%;max-height:170px;object-fit:contain;background:var(--borda);border-radius:8px;display:block;margin-bottom:4px}
+:is(#rev,#qLista) .item{border:1px solid var(--borda);border-radius:10px;padding:8px 12px 12px;background:#fff}:is(#rev,#qLista) .item h4{margin:4px 0 2px;font-size:15px}:is(#rev,#qLista) .corpo{display:grid;gap:10px;margin:4px 0 8px}
+:is(#rev,#qLista) label.l{margin:6px 0 3px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}:is(#rev,#qLista) .tag{font-size:13px;font-weight:600;color:#5C3D00;white-space:nowrap}:is(#rev,#qLista) .suj :is(textarea,select){background:#FFF4D6;border-color:#8A6A1F}
+:is(#rev,#qLista) textarea{min-height:46px;padding:10px 12px;line-height:1.4;font-size:16px;resize:none;overflow:hidden}:is(#rev,#qLista) .leve{font-size:14px;margin:0}:is(#rev,#qLista) .bloco{margin:8px 0}
+.frase{font-size:14px;line-height:1.35;margin:4px 2px 0;color:var(--sec)}.selo{display:inline-block;font-size:13px;font-weight:600;border-radius:12px;padding:2px 10px;margin-left:6px;background:#F1EEF8;color:var(--sec)}.selo.c{background:#FFF4D6;color:#5C3D00}.selo.f{background:#E9F6EF;color:#14532D}
+:is(#rev,#qLista) .mini{width:100%;max-height:170px;object-fit:contain;background:var(--borda);border-radius:8px;display:block;margin-bottom:4px}
 /* Resultados no PC: painel com 3 blocos por linha. No celular, uma coluna. */
 #kpis,#irDocs2{display:none}
 @media(min-width:1000px){
@@ -96,7 +96,7 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
 #pq>.bloco{margin:0}#pq .mapa{max-height:340px}
 #fim details.pos[open] .corpo{grid-template-columns:minmax(0,2fr) minmax(0,3fr)}
 #cmp button,#momMais,#usar,#pesOutra button,#addFator,#irPerg,#novo,#opGuardar,#agPrep{width:auto;padding-inline:24px}#novo{margin-top:24px}
-#rev .corpo{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}#rev .corpo>.larga{grid-column:1/-1}#rev .bloco{margin:0}.g3>details.rs[open]{grid-column:1/-1}#revBox>.lado button,#revPe button{width:auto;margin:0}#rev :is(textarea,select){font-size:15px}
+:is(#rev,#qLista) .corpo{grid-template-columns:repeat(3,minmax(0,1fr));align-items:start}:is(#rev,#qLista) .corpo>.larga{grid-column:1/-1}:is(#rev,#qLista) .bloco{margin:0}.g3>details.rs[open]{grid-column:1/-1}#revBox>.lado button,#revPe button{width:auto;margin:0}:is(#rev,#qLista) :is(textarea,select){font-size:15px}
 #matriz>div{min-width:0}#matriz :is(input,select){min-height:44px;font-size:15px}#fatores+#addFator{margin-top:12px}#matBox{margin-top:16px}#opBox{margin-top:24px}}
 .expoRisco{font-weight:600;margin-top:8px}.expo{display:grid;grid-template-columns:1fr 1fr;gap:12px}.expo select,.expo input{margin-top:4px}
 .fiTopo{display:flex;gap:14px;align-items:flex-start}.fiTopo img{width:110px;height:110px;object-fit:cover;border-radius:8px;background:var(--borda);flex:none}.fiTopo>div{flex:1;min-width:0}
@@ -192,12 +192,15 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
  <details class="bloco"><summary>Ver ou mudar todas as respostas</summary><div id="fatos"></div></details>
  <div id="ferBox" hidden><h2 id="ferT" tabindex="-1">REBA e RULA</h2><p class="sec">Confira e corrija cada item. O que você marcar vale mais que a medida do app e muda a pontuação e os documentos.</p><div id="ferP"></div></div>
  <div id="maisBox" hidden><h2>Outros métodos</h2><p class="sec">Preencha os que combinam com o trabalho. Os indicados vêm primeiro.</p><div id="mais"></div></div>
- <h2 id="nr17">Verificação NR-17</h2>
- <p class="sec">Lista curta para o teste, não cobre a norma inteira. <span id="nrConta" role="status"></span></p>
- <p class="ajuda">O app já respondeu o que dá para deduzir das fotos, da tarefa e dos métodos. Confira cada motivo. Onde a foto não mostra, ele diz o que verificar.</p>
+ <h2 id="quest">Questionário do posto</h2>
+ <p class="sec">As perguntas da <span id="qDoc">AEP</span>, com as listas e as frases da ergonomista. O app já respondeu o que dá para deduzir das fotos, das ferramentas e da função. Em amarelo: sugestão do app, a conferir. O que você muda aqui vai direto para o documento.</p>
+ <p class="sec" id="qTxt" role="status"></p>
+ <div id="qLista" class="g3"></div>
+ <div id="nrBox" hidden><h3 id="nr17">Itens da NR-17 para este tipo de trabalho</h3>
+ <p class="sec"><span id="nrConta" role="status"></span></p>
  <button type="button" id="nrOk" class="prim" hidden></button>
 <details class="bloco"><summary>Como escolher a resposta</summary><dl class="escala"><dt>Atende</dt><dd>Cumpre o item em todas as situações vistas.</dd><dt>Atende parcialmente</dt><dd>Cumpre só em parte: em alguns turnos, pessoas ou operações, ou a medida existe e está incompleta. Continua sendo pendência e entra em Riscos e ações.</dd><dt>Não atende</dt><dd>Não cumpre, ou a medida existe e não funciona.</dd><dt>Não se aplica</dt><dd>O item não existe neste trabalho.</dd><dt>Não verificado</dt><dd>Ainda não foi visto. Nunca conta como atendido.</dd></dl></details>
- <div class="bloco" id="check"></div>
+ <div class="bloco" id="check"></div></div>
  <h2>Escuta dos trabalhadores</h2>
  <div class="bloco" id="escuta"></div>
  <button class="prim" data-ir="3">Ver resultados</button>
@@ -238,7 +241,7 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
  <div class="sec" id="revTxt" role="status"></div><div id="rev"></div></div>
  <div class="fixo"><button class="prim" id="irDocs">Gerar documentos</button></div>
  <div id="docs" class="g3"><h2>Documentos</h2>
- <div class="bloco" id="aepBox" hidden><h3>AEP e AET, em Excel e Word</h3>
+ <div class="bloco" id="aepBox" hidden><h3 id="docT">AEP e AET, em Excel e Word</h3>
  <p class="sec">No modelo da ergonomista. Amarelo é para conferir. Para corrigir antes de gerar, use "Revisar documento".</p>
  <div class="duas"><button id="aepGerar" class="prim">Gerar AEP</button><button id="aetGerar" class="prim">Gerar AET</button></div>
  <div class="sec" id="aepTxt" role="status"></div>
@@ -835,7 +838,7 @@ let nrFeita = '';
 function pintarNR(forca) {
   const pre = preNR(), m = JSON.stringify([val.id_area, pre]), c = $('check'), a = c.contains(document.activeElement) ? document.activeElement : null;
   if (!forca && (m === nrFeita || a?.tagName === 'TEXTAREA')) return;
-  nrFeita = m; const foco = a?.id; c.replaceChildren(); for (const x of itensCheck()) itemNR(c, x, pre); contaNR(pre);
+  nrFeita = m; const foco = a?.id; c.replaceChildren(); for (const x of itensCheck()) itemNR(c, x, pre); contaNR(pre); $('nrBox').hidden = !itensCheck().length;
   if (foco) ($(foco) || $(foco.replace(/_ok$/, ''))?.querySelector('input:checked'))?.focus({ preventScroll: true });
 }
 function contaNR(pre) {
@@ -867,10 +870,10 @@ function campo(pai, id, rotulo, tipo, obj, chave, aoMudar, ajuda) {
 let telaAtual = 1;
 function tela(n) {
   if ($('agBox')) $('agBox').hidden = true;
-  telaAtual = n; if (n === 1) for (const f of fotos) if (f.aval) pintarFoto(f); $('imgs').hidden = !quadros.length; $('semImg').hidden = !!quadros.length; if (n === 2) { sugerir(); pintarFicha(); }
+  telaAtual = n; if (n === 1) for (const f of fotos) if (f.aval) pintarFoto(f); $('imgs').hidden = !quadros.length; $('semImg').hidden = !!quadros.length; if (n === 2) { sugerir(); pintarFicha(); entrarQuest(); }
   $('inicio').hidden = n !== 1; $('res').hidden = n !== 2; $('fim').hidden = n !== 3;
   document.querySelectorAll('nav button').forEach(b => +b.dataset.ir === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { $('revBox').hidden = !textoFoto; if (revDoc) abrirRev(revDoc, false); if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); montarFerr(); pintarPosturas(); }
+  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { $('revBox').hidden = !textoFoto; pintarDocTipo(); if (revAberta) abrirRev(docTipo(), false); else if (!docBase && textoFoto) montarQuest().then(() => { if (telaAtual === 3) { pintarParecer(); montarFatores(); } }); if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); montarFerr(); pintarPosturas(); }
   if (n === 2 && quadros[atual]?.p) mostrar(); $('semImg').hidden ||= fotos.length > 0;
 }
 function falha(t) { $('falha').textContent = t; $('falha').hidden = !t; }
@@ -910,6 +913,9 @@ function montarIdent() {
   c.append(no('p', { className: 'ajuda', id: 'areaDica' }));
   campo(c, 'id_atividade', 'O que a pessoa faz', 1, val, 'id_atividade', () => { val.id_mexeu = !!val.id_atividade.trim(); }, 'Vem do cadastro. Para falar em vez de digitar, toque no microfone do teclado.');
   campo(c, 'id_avaliador', 'Quem está avaliando', lista(cadastro.avaliadores), val, 'id_avaliador', lembrar);
+  val.id_doc ||= 'AEP';
+  campo(c, 'id_doc', 'Documento que será gerado', [['AEP', 'AEP – Avaliação Ergonômica Preliminar'], ['AET', 'AET – Análise Ergonômica do Trabalho']], val, 'id_doc', () => { pintarDocTipo(); salvar(); if (telaAtual === 2) montarQuest(); },
+    'A AET pede mais: dados ambientais medidos, processo e metas, e entrevista com os trabalhadores.');
   if (foco?.startsWith('id_')) $(foco)?.focus({ preventScroll: true });
   if (campos.length) aplicarArea();
 }
@@ -928,7 +934,7 @@ async function calcularJa() {
   clearTimeout(relogio); const meu = ++vez;
   try {
     const r = await (await pedir('/calcular', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify(ft()) })).json();
-    if (meu === vez) { metodos = r; pintarMetodos(); perguntar(meu); pintarSugestoes(); fotos.forEach(avaliarFoto); }
+    if (meu === vez) { metodos = r; pintarMetodos(); perguntar(meu); pintarSugestoes(); fotos.forEach(avaliarFoto); questMudou(); }
   } catch (e) { if (meu === vez) { metodos = null; pintarMetodos(e.message); } }
 }
 const escore = m => m.min === m.max ? String(m.min) : m.min + ' a ' + m.max;
@@ -1203,7 +1209,7 @@ function parecer(comObs = true) {
 function parecerBase(comObs) {
   const c = mais.corpo(ft()), m = mais.melhorias(ft()), h = Number(String(val.x_niosh_h || '').replace(',', '.'));
   return mais.avaliar({ area: { chave: val.id_area || '', nome: area().nome, semCarga: !!area().semCarga }, fatos: ft(), metodos, extras: Object.fromEntries(metodosExtras().map(([k, x, r]) => [k, { ...r, nome: x.nome }])), nioshH: metodosExtras().some(([k]) => k === 'niosh') ? h : null,
-    corpo: Object.fromEntries(Object.entries(c).map(([k, x]) => [k, x.nivel])), partes: PARTES_CORPO, checks: ((pre = preNR()) => itensCheck().map(([k, g, p, ac]) => { const s = respNR(k, pre); return { id: k, cap: g, pergunta: p, resp: s.sug ? '' : s.v, sug: s.sug ? s.v : '', porque: s.sug ? s.porque : '', obs: comObs ? obsNR(k) : '', acao: ac }; }))(),
+    corpo: Object.fromEntries(Object.entries(c).map(([k, x]) => [k, x.nivel])), partes: PARTES_CORPO, checks: ((pre = preNR()) => [...checksQuest(comObs), ...itensCheck().map(([k, g, p, ac]) => { const s = respNR(k, pre); return { id: k, cap: g, pergunta: p, resp: s.sug ? '' : s.v, sug: s.sug ? s.v : '', porque: s.sug ? s.porque : '', obs: comObs ? obsNR(k) : '', acao: ac }; })])(),
     ouvidos: parseInt(val.e_ouvidos, 10) || 0, psico: (val.e_psico || '').split('\n').map(t => t.trim()).filter(Boolean), aet: val.e_aet || '', melhorias: m.juntas, video: exposicaoVideo(), fotos: posturasFotos() });
 }
 const CORES_SIT = { nao: '#C62828', parcial: '#8A5A00', indicio: '#A84300', falta: '#5B5670', sim: '#2E7D32', na: '#5B5670' };
@@ -1299,7 +1305,7 @@ function pintarPergunta(r) {
   } else el.push(no('p', { className: 'p' }, pronto ? 'Pronto, é o suficiente.' : 'Não há mais perguntas.'), no('p', { className: 'ajuda' }, pronto ? 'O que falta responder não muda a classificação dos métodos.' : pendentes().length ? 'Confirme as sugestões acima para definir melhor a classificação.' : 'A classificação segue em faixa por causa das perguntas puladas.'));
   if (historico.length) lado.push(leve('Voltar uma pergunta', () => { const id = historico.pop(); if (pulos.includes(id)) pulos = pulos.filter(x => x !== id); else responder(id, null); }));
   if (!c && pulos.length) lado.push(leve('Rever as puladas', () => { historico = historico.filter(x => !pulos.includes(x)); pulos = []; }));
-  if (!c) lado.push(no('button', { className: 'leve', onclick: () => $('nr17').scrollIntoView() }, 'Seguir para a NR-17'));
+  if (!c) lado.push(no('button', { className: 'leve', onclick: () => $('quest').scrollIntoView() }, 'Seguir para o questionário'));
   el.push(...(lado.length ? [no('div', { className: 'lado' }, ...lado)] : []), no('div', { className: 'trilha', 'aria-hidden': 'true' }, trilha), no('p', { className: 'ajuda' }, 'Métodos definidos: ' + r.definidos + ' de ' + r.total), ...(c ? caixaTodas('pg') : []));
   b.replaceChildren(...el);
 }
@@ -1389,7 +1395,7 @@ const SO_RITMO = ['estatico', 'repeticao', 'repeticao_curta'], AREAS = {
 };
 const SEM_AREA = { ...AREAS.outro, nome: '' }, CH_AREAS = 'ergo-areas';
 const area = () => AREAS[val.id_area] || SEM_AREA;
-const itensCheck = () => [...CHECK.filter(x => !area().semBase?.includes(x[0])), ...area().check];
+const itensCheck = () => [...area().check]; // os itens gerais (CHECK) agora saem do questionário do posto: checksQuest
 const lerAreas = () => { try { const a = JSON.parse(localStorage.getItem(CH_AREAS)); return a && typeof a === 'object' ? a : {}; } catch { return {}; } };
 function sugerirArea() {
   const acha = t => [['tele', /ligaç|fone\b/], ['caixa', /leitor|caixa registradora/], ['escritorio', /computador|teclado/], ['dirigir', /dirige|empilhadeira|caminhonete|motorista/], ['cuidado', /paciente|idoso|enferm/], ['limpeza', /limpa|limpeza|varre|manutenção/], ['cargas', /descarrega|empilha|palete|carrega|garrafas|pega produtos|guarda e retira/], ['montagem', /monta|parafus|encaixa|solda|torno/], ['empe', /balcão|corta|cozinh|atende/]].find(([, re]) => re.test(t))?.[0];
@@ -1603,6 +1609,7 @@ function listaFatores() {
     l.push({ id: 'postura', fator: 'Postura e esforço na tarefa' + (mais ? pesaTxt() : ''), origem: ms.map(([n, m]) => n + ' ' + escore(m)).join(', '), prob: String(Math.max(...ms.map(([, m]) => m.probabilidade))), acao });
   }
   for (const [k, x, r] of metodosExtras()) if (r.prob) l.push({ id: 'm_' + k, fator: { rosa: 'Posto com computador', niosh: 'Levantamento de peso', strain: 'Esforço das mãos e punhos' }[k] || x.titulo.split(': ').pop().replace(/^./, c => c.toUpperCase()), origem: x.nome + ' ' + r.escore + ', ' + r.leitura, prob: String(r.prob), acao: r.acao });
+  l.push(...riscosQuest());
   for (const [k, g, , ac] of itensCheck()) if (['nao', 'parcial'].includes(val['c_' + k])) l.push({ id: 'c_' + k, fator: rotNR(k) + ': ' + itensCheck().find(x => x[0] === k)[2].replace('?', '') + (obsNR(k) ? '. ' + obsNR(k) : ''), origem: 'Verificação NR-17, ' + g, acao: ac });
   (val.e_psico || '').split('\n').map(t => t.trim()).filter(Boolean).slice(0, 15).forEach(t => l.push({ id: 'p_' + t, fator: t.slice(0, 500), origem: 'Escuta dos trabalhadores', acao: '' }));
   for (let i = 0; i < extras; i++) l.push({ id: 'x_' + i, extra: true, fator: '', origem: 'Incluído por quem avalia', acao: '' });
@@ -1638,7 +1645,7 @@ function dadosPosto(q, comObs = false) {
       respostas: campos.map((c, _i, _l, fx = ft()) => ({ rotulo: c.rotulo, valor: fx[c.id] == null ? '' : c.tipo === 'numero' && rots[c.id]?.v === fx[c.id] ? rots[c.id].l : c.tipo === 'numero' ? String(fx[c.id]).replace('.', ',') + ' ' + c.unidade : rotulo(c.opcoes, fx[c.id]) })),
       metodos: Object.entries(metodos).map(([n, m]) => ({ nome: n, escore: escore(m) + ' (máximo ' + m.maximo + ')', leitura: m.leitura, faltam: m.faltam })).concat(metodosExtras().filter(([k]) => k !== 'tlx').map(([, x, r]) => ({ nome: x.nome, escore: r.escore, leitura: r.leitura, faltam: [] }))),
       explicacao: { ...explicacaoPdf(), tabelas: explicacaoPdf().tabelas.filter(t => !t.tlx) },
-      checklist: ((pre = preNR()) => itensCheck().map(([k, g, p]) => { const s = respNR(k, pre); return { rotulo: g + ': ' + p, valor: rotulo(RESP, s.v) + (s.sug ? ' (sugestão do app, a conferir). ' + s.porque : comObs && obsNR(k) ? '. ' + obsNR(k) : '') }; }))(),
+      checklist: ((pre = preNR()) => [...pdfQuest(), ...itensCheck().map(([k, g, p]) => { const s = respNR(k, pre); return { rotulo: g + ': ' + p, valor: rotulo(RESP, s.v) + (s.sug ? ' (sugestão do app, a conferir). ' + s.porque : comObs && obsNR(k) ? '. ' + obsNR(k) : '') }; })].slice(0, 80))(),
   };
 }
 // ---------- Pacote para os agentes ----------
@@ -1765,7 +1772,7 @@ pintarOps();
 // ---------- AEP e AET no modelo da ergonomista (no app do celular, montadas no próprio aparelho) ----------
 const urlsAep = [];
 // O que a pessoa mudou no documento: { chave: { v: texto, de: o que o app dizia } }. Chave com "AEP::" ou "AET::" vale só para aquele documento.
-let docEd = { ed: {}, ia: {}, n: 0 }, docCap = [], docBase = null, revDoc = '', vezRev = 0; const revAbertas = new Set();
+let docEd = { ed: {}, ia: {}, n: 0 }, docCap = [], docBase = null, revDoc = '', vezRev = 0, revAberta = false; const revAbertas = new Set();
 const resumoDe = x => { let h = 5381; for (const c of JSON.stringify(x)) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h; };
 const aspa = (doc, k) => (textoFoto.soDoDocumento(k) ? doc + '::' : '') + k, idLinha = x => x.id + '/' + x.quadro;
 // Busca o documento como o app e a IA o deixaram. ia: false = não chama; true = chama se ainda não escreveu; 'nova' = escreve de novo.
@@ -1790,7 +1797,7 @@ async function prepararDoc(doc, ia, aoAvancar) {
   aoAvancar(chamar ? 'A IA está escrevendo a ' + doc + (verFotos ? ' (lê as fotos, escreve e revisa). Leva de 2 a 6 minutos…' : ' (um redator e um revisor). Leva de 1 a 3 minutos…') : 'Montando a ' + doc + '…');
   const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json', ...(chamar ? { 'x-ia-chave': chave } : {}), ...(verFotos ? { 'x-ia-fotos': 'sim' } : {}) }, body: JSON.stringify({ ...corpo, contexto: chamar ? corpo.contexto : {}, previa: true, pericia: lidas, ia: chamar ? null : antes?.dados ?? null }) })).json();
   if (chamar && r.ia) {
-    docEd.ia[doc] = { dados: r.ia, marca }; fotos.forEach(legendar); pintarNR();
+    docEd.ia[doc] = { dados: r.ia, marca }; fotos.forEach(legendar); pintarNR(); questMudou();
     for (const k of Object.keys(docEd.ed)) if (k.startsWith(doc + '::recomendacoes|i') || k.startsWith(doc + '::plano|i')) delete docEd.ed[k]; // eram das recomendações antigas
     salvar();
   }
@@ -1805,19 +1812,18 @@ function riscosDoc() {
   return listaFatores().map(g => ({ id: Object.keys(fatores).find(k => fatores[k] === g), fator: g.fator || '', origem: g.origem, acao: g.acao || '', acao_dela: !!(g.mexeuAcao || g.extra), extra: !!g.extra, mexido: !!(g.sev || g.resp || g.prazo || g.mexeuAcao || g.extra), nivel: nivel(g), responsavel: g.resp || '', prazo: g.prazo ? g.prazo.split('-').reverse().join('/') : '' }));
 }
 // O documento com as correções. cru: só o app e a IA, para saber o que mudou.
-function docFinal(b, { limpar = false, cru = false } = {}) {
+function docFinal(b, { limpar = false, cru = false, semRiscos = false } = {}) {
   const ed = {}, ls = linhasPostura();
   if (!cru) {
     for (const [k, x] of Object.entries(docEd.ed)) { const m = k.match(/^(AEP|AET)::(.*)$/s); if (!m) ed[k] = x.v; else if (m[1] === b.doc) ed[m[2]] = x.v; }
     for (const x of ls) { if (x.dono.postura) ed['analise|' + idLinha(x) + '|exigencias'] = x.dono.postura; if (x.foto?.mexida) ed['analise|' + idLinha(x) + '|descricao'] = x.foto.legenda; }
   }
-  return textoFoto.finalizar(b.aval, { ids: ls.map(idLinha), riscos: riscosDoc(), ed, limpar, previsao: ls.map(x => (x.gente === false ? null : preverExpo(x))), estimados: estimadosDoc() });
+  return textoFoto.finalizar(b.aval, { ids: ls.map(idLinha), riscos: semRiscos ? [] : riscosDoc(), ed, limpar, previsao: ls.map(x => (x.gente === false ? null : preverExpo(x))), estimados: estimadosDoc() });
 }
-// Fatores físicos e cognitivos pelas posturas e pela função; conforto pelo que foi conferido na NR-17. Tudo em amarelo.
+// Fatores físicos, cognitivos e organizacionais pelas posturas e pela função; psicossociais pela escuta; mobiliário. Tudo em amarelo.
 function estimadosDoc() {
-  if (!mais?.estimarFatores) return {}; const r = mais.estimarFatores({ posturas: posturasPrevia(), area: val.id_area || '', semCarga: !!area().semCarga, textos: textosFoto(), extras: extrasPrevia() });
-  for (const [k, l] of [['amb_temp', 'Conforto Térmico'], ['amb_ruido', 'Conforto Acústico'], ['amb_luz', 'Iluminamento']]) if (val['c_' + k]) r['ambiente|' + l] = [rotNR(k) + (obsNR(k) ? '. ' + obsNR(k) : '')];
-  return r;
+  if (!mais?.estimarFatores) return {};
+  return mais.estimarFatores({ posturas: posturasPrevia(), area: val.id_area || '', semCarga: !!area().semCarga, textos: textosFoto(), extras: extrasPrevia(), relatos: (val.e_psico || '').split('\n').filter(t => t.trim()).length });
 }
 async function gerarAEP(doc = 'AEP') {
   const bs = [$('aepGerar'), $('aetGerar')]; bs.forEach(x => { x.disabled = true; });
@@ -1842,6 +1848,123 @@ async function gerarAEP(doc = 'AEP') {
   } catch (e) { sit('aepTxt', 'aviso erro'); $('aepTxt').textContent = 'Não deu certo: ' + e.message; }
   finally { bs.forEach(x => { x.disabled = false; }); }
 }
+// ---------- Questionário do posto: as perguntas da planilha da ergonomista, já respondidas pelo app ----------
+// Usa a mesma base e os mesmos campos de "Revisar documento": o que ela muda aqui vai direto para a AEP ou a AET.
+const docTipo = () => (val.id_doc === 'AET' ? 'AET' : 'AEP');
+const Q_GRUPOS = ['populacao', 'turnos', 'infraestrutura', 'equipamentos', 'organizacao', 'ambiente', 'ambientais', 'processo', 'posturas', 'amplitudes', 'fisicos', 'cognitivos', 'organizacionais', 'psicossociais', 'mobiliario'];
+const Q_DICA = { populacao: 'Do RH ou da liderança.', turnos: 'Horário, intervalos, trabalho noturno e horas extras.', infraestrutura: 'Onde o trabalho acontece.', equipamentos: 'Máquinas, veículos, mobiliário e ferramentas usados.',
+  organizacao: 'Pergunte à liderança: a foto não mostra.', ambiente: 'Pelo que foi visto ou medido no local. Os botões preenchem a conformidade.', ambientais: 'Medição no local, quando houver. Os botões preenchem a conformidade.', processo: 'Pergunte à liderança e a quem faz o trabalho.',
+  posturas: 'Vem das fotos e do vídeo.', amplitudes: 'Vem das fotos. O que nenhuma foto mostra fica como Não Observado.', fisicos: 'Das fotos, das ferramentas e da função.', cognitivos: 'Estimado pela função: confirme na entrevista.',
+  organizacionais: 'Estimado pela função: confirme na entrevista e com a liderança.', psicossociais: 'Confira na entrevista com os trabalhadores. Os relatos da escuta entram aqui.', mobiliario: 'Só para posto sentado, com mesa e cadeira.' };
+const grupoSec = s => s.itens[0]?.campos[0]?.k.split('|')[0];
+let vezQ = 0, relogioQ = 0; const qAbertas = new Set();
+function pintarDocTipo() {
+  const d = docTipo(); if ($('qDoc')) $('qDoc').textContent = d;
+  $('aepGerar').hidden = d !== 'AEP'; $('aetGerar').hidden = d !== 'AET'; document.querySelectorAll('[data-rev]').forEach(b => { b.hidden = b.dataset.rev !== d; });
+  $('docT').textContent = d + ', em Excel e Word';
+}
+const qDiz = (t, tipo = 'sec') => { sit('qTxt', tipo); $('qTxt').replaceChildren(...[].concat(t)); };
+// ia: false monta só com o app; true pede à IA se ela ainda não escreveu este documento.
+async function montarQuest(ia = false) {
+  if (!textoFoto || !$('qLista')) return; const doc = docTipo(), meu = ++vezQ; pintarDocTipo();
+  try {
+    const b = await prepararDoc(doc, ia, t => { if (meu === vezQ) qDiz(t, 'info'); }); if (meu !== vezQ) return;
+    if (revAberta && revDoc !== doc) fecharRev();
+    docBase = b; revDoc = doc; pintarQuest();
+    qDiz([no('span', { id: 'qConta' }), b.aviso ? '. ' + b.aviso : b.velha ? '. Você mudou respostas depois que a IA escreveu: os textos dela podem estar desatualizados.' : b.comIA ? '. A IA completou o que dava a partir das medidas e respostas.' : localStorage.getItem(IA_CHAVE) ? '' : '. Sem a chave da IA, o app preenche pelas regras e pela função.'], b.aviso || b.velha ? 'aviso' : 'sec');
+    pintarSelos();
+  } catch (e) { if (meu === vezQ) qDiz('Ainda não dá para montar o questionário: ' + e.message, 'aviso'); }
+}
+async function entrarQuest() {
+  pintarDocTipo(); await montarQuest(false);
+  if (telaAtual === 2 && docBase && localStorage.getItem(IA_CHAVE) && !docEd.ia[docTipo()]) montarQuest(true);
+}
+// As respostas dos métodos mudaram: refaz a base, sem atrapalhar quem está escrevendo no questionário.
+function questMudou() {
+  clearTimeout(relogioQ); if (!docBase || !textoFoto) return;
+  relogioQ = setTimeout(() => { if ($('qLista').contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return questMudou(); if (telaAtual === 2) montarQuest(); }, 1500);
+}
+function pintarQuest() {
+  const secs = textoFoto.secoes(docFinal(docBase, { semRiscos: true })).filter(s => Q_GRUPOS.includes(grupoSec(s)));
+  $('qLista').replaceChildren(...secs.map(s => {
+    const corpo = no('div', { className: 'corpo' }), selo = no('span', { className: 'selo' }), g = grupoSec(s); selo.dataset.selo = s.titulo.replace(/"/g, '');
+    const d = no('details', { className: 'bloco rs', open: qAbertas.has(s.titulo), ontoggle: () => { qAbertas[d.open ? 'add' : 'delete'](s.titulo); if (d.open) encherSecao(s.titulo, corpo); } }, no('summary', {}, s.titulo, selo), no('p', { className: 'ajuda' }, Q_DICA[g] || ''), corpo);
+    if (d.open) encherSecao(s.titulo, corpo); return d;
+  }));
+  pintarSelos();
+}
+// Os campos do questionário como estão agora. Sem a base (antes de abrir a Avaliação), só a pré-análise do app.
+function questValores() {
+  if (docBase && textoFoto) return camposDe(textoFoto.secoes(docFinal(docBase, { semRiscos: true })));
+  const m = new Map(); if (!textoFoto) return m;
+  const G = { fisicos: textoFoto.FISICOS, cognitivos: textoFoto.COGNITIVOS, organizacionais: textoFoto.ORGANIZACIONAIS, psicossociais: textoFoto.PSICOSSOCIAIS };
+  for (const [k, [n, obs]] of Object.entries(estimadosDoc())) {
+    const [g, item] = k.split('|'), r = G[g]?.find(([x]) => x.split(' ')[0] === item)?.[0]; if (!r) continue;
+    m.set(g + '|' + r + '|texto', { texto: '', nivel: n, sugerido: true }); m.set(g + '|' + r + '|obs', { texto: obs || '', sugerido: true });
+  }
+  return m;
+}
+// Nível da frase escolhida: a 1ª opção atende, a 2ª atende em parte, a 3ª não atende.
+function respDe(c) {
+  if (!c) return ''; if (c.nivel != null) return ['na', 'sim', 'parcial', 'nao'][c.nivel] || '';
+  const t = String(c.texto || '').trim(); if (!t || /^Não Observado/i.test(t)) return ''; if (/^Não se Aplica/i.test(t)) return 'na';
+  const i = c.opcoes ? c.opcoes.indexOf(t) : -1; if (i >= 0 && i < 3) return ['sim', 'parcial', 'nao'][i];
+  return /^Não atende/i.test(t) ? 'nao' : /^Atende parcialmente/i.test(t) ? 'parcial' : /^Atende/i.test(t) ? 'sim' : '';
+}
+// Os itens gerais da NR-17 que o parecer analisa, tirados das respostas do questionário. [id, capítulo, campo(s), ação]
+const Q_NR = [
+  ['q_pausas', '17.4 Organização do trabalho', 'organizacionais|13.1 Pausas para Descanso', 'Rever ritmo e pausas com os trabalhadores.'],
+  ['q_ritmo', '17.4 Organização do trabalho', 'organizacionais|13.4 Ritmo de Trabalho', 'Rever o ritmo com a gestão e os trabalhadores.'],
+  ['q_metas', '17.4 Organização do trabalho', 'organizacionais|13.5 Metas de Trabalho', 'Rever as metas considerando os recursos disponíveis.'],
+  ['q_carga', '17.5 Cargas', 'fisicos|11.11 Manuseio de Carga', 'Reduzir o peso ou usar meio mecânico para mover a carga.'],
+  ['q_empurra', '17.5 Cargas', 'fisicos|11.7 Empurrar e Puxar', 'Manter rodas e piso em bom estado e reduzir a carga dos carrinhos.'],
+  ['q_altura', '17.6 Mobiliário', 'fisicos|11.4 Altura de Trabalho', 'Ajustar a altura do plano de trabalho à tarefa e a quem a executa.'],
+  ['q_alcance', '17.6 Mobiliário', 'fisicos|11.14 Alcance Horizontal', 'Aproximar o que é usado com frequência.'],
+  ['q_empe', '17.6 Mobiliário', 'fisicos|11.1 Postura Ortostática em Longos Períodos', 'Colocar assento para alternar a postura durante as pausas.'],
+  ['q_mobil', '17.6 Mobiliário', 'fisicos|11.12 Mobiliário e Acessórios Inadequados', 'Adequar o mobiliário e os acessórios às medidas de quem trabalha.'],
+  ['q_vibra', '17.7 Máquinas e ferramentas', 'fisicos|11.15 Vibração', 'Avaliar e reduzir a vibração na fonte.'],
+  ['q_termico', '17.8 Conforto no ambiente', ['ambiente|Conforto Térmico', 'ambientais|Temperatura Efetiva|1'], 'Medir e corrigir a temperatura.'],
+  ['q_ruido', '17.8 Conforto no ambiente', ['ambiente|Conforto Acústico', 'ambientais|Ruído|1'], 'Medir e reduzir o ruído na fonte.'],
+  ['q_luz', '17.8 Conforto no ambiente', ['ambiente|Iluminamento', 'ambientais|Iluminância|1'], 'Medir e corrigir a iluminação.'],
+];
+const nomeItem = k => { const n = k.split('|')[1].replace(/^[\d.]+\s*/, ''); return n.charAt(0) + n.slice(1).toLowerCase(); };
+function checksQuest(comObs = true) {
+  const v = questValores(), l = [];
+  for (const [id, cap, ks, acao] of Q_NR) for (const k of [].concat(ks)) {
+    const lista = v.has(k + '|texto'), c = v.get(lista ? k + '|texto' : k); if (!c) continue;
+    const r = respDe(c), o = lista ? String(v.get(k + '|obs')?.texto || '').trim() : '';
+    l.push({ id, cap, pergunta: nomeItem(k), resp: c.sugerido ? '' : r, sug: c.sugerido ? r : '', porque: c.sugerido ? o || 'Estimativa do app.' : '', obs: comObs && !c.sugerido ? o : '', acao });
+    break;
+  }
+  return l;
+}
+// O que ela confirmou com problema (2ª ou 3ª frase) vira risco. Postura e elevação dos braços já vêm dos métodos.
+const ACOES_Q = { '11.1': 'Colocar assento para alternar a postura e prever pausas sentado.', '11.2': 'Prever pausas e alternância para sair da postura sentada.', '11.3': 'Reduzir a força exigida com meio auxiliar ou mudança na tarefa.',
+  '11.4': 'Ajustar a altura do plano de trabalho à tarefa e a quem a executa.', '11.5': 'Aproximar materiais e destinos para reduzir os deslocamentos.', '11.6': 'Ampliar ou reorganizar o espaço para permitir a movimentação.',
+  '11.7': 'Manter rodas e piso em bom estado e reduzir a carga dos carrinhos.', '11.10': 'Corrigir pisos e acessos e prever pontos de apoio.', '11.11': 'Reduzir o peso ou usar meio mecânico para mover a carga.',
+  '11.12': 'Adequar o mobiliário e os acessórios às medidas de quem trabalha.', '11.13': 'Introduzir pausas e alternância de tarefas para reduzir a repetição.', '11.14': 'Aproximar o que é usado com frequência para a zona de alcance confortável.',
+  '11.15': 'Avaliar e reduzir a vibração na fonte.', '13.1': 'Rever ritmo e pausas com os trabalhadores.', '13.2': 'Rever a organização das jornadas e dos turnos.', '13.3': 'Rever o sistema de remuneração por produção.',
+  '13.4': 'Rever o ritmo com a gestão e os trabalhadores.', '13.5': 'Rever as metas considerando os recursos disponíveis.', '13.6': 'Prever treinamento prático aplicado à tarefa.' };
+const numDoc = r => (docTipo() === 'AET' && textoFoto ? textoFoto.numeroAet(r) : r);
+function riscosQuest() {
+  const v = questValores(), l = [];
+  for (const [k, c] of v) {
+    const m = k.match(/^(fisicos|cognitivos|organizacionais|psicossociais)\|((\d+\.\d+)[^|]*)\|texto$/); if (!m || c.sugerido || ['11.8', '11.9', '11.16'].includes(m[3])) continue;
+    const r = respDe(c); if (!['parcial', 'nao'].includes(r)) continue; const ob = v.get(m[1] + '|' + m[2] + '|obs'), o = ob && !ob.sugerido ? String(ob.texto || '').trim() : '';
+    l.push({ id: 'q_' + m[3], fator: nomeItem(k) + ': ' + c.texto.replace(/\.$/, '') + (o ? '. ' + o : ''), origem: 'Questionário do posto, ' + numDoc(m[2]).split(' ')[0], acao: ACOES_Q[m[3]] || (m[1] === 'cognitivos' ? 'Reduzir interrupções e organizar as informações da tarefa.' : m[1] === 'psicossociais' ? 'Aprofundar na avaliação de riscos psicossociais do PGR (NR-01).' : '') });
+  }
+  return l;
+}
+// Para o PDF: o que está respondido, com o aviso quando é sugestão do app.
+function pdfQuest() {
+  const v = questValores(), l = [];
+  for (const [k, c] of v) {
+    const m = k.match(/^(organizacao|ambiente|ambientais|fisicos|cognitivos|organizacionais|psicossociais)\|(.*?)(\|texto|\|1)?$/); if (!m || k.endsWith('|obs') || k.endsWith('|2')) continue;
+    const t = String(c.texto || '').trim(); if (!t) continue; const o = String(v.get(m[1] + '|' + m[2] + (m[3] === '|texto' ? '|obs' : m[3] === '|1' ? '|2' : '|-'))?.texto || '').trim();
+    l.push({ rotulo: numDoc(m[2]).replace(/\|.*$/, ''), valor: ((o ? t.replace(/\.+$/, '') + '. ' + o : t) + (c.sugerido ? ' (sugestão do app, a conferir)' : '')).slice(0, 1900) });
+  }
+  return l.slice(0, 60);
+}
 // ---------- Revisar documento: os mesmos campos do Excel, na mesma ordem ----------
 const linhaDaChave = k => { const m = k.match(/^analise\|(.*)\|(exigencias|descricao)$/s), x = m && linhasPostura().find(y => idLinha(y) === m[1]); return x ? [x, m[2]] : []; };
 function gravarDoc(k, v, de, certo) {
@@ -1854,11 +1977,12 @@ function gravarDoc(k, v, de, certo) {
 const camposDe = secs => new Map(secs.flatMap(s => s.itens.flatMap(i => i.campos)).map(c => [c.k, c]));
 const contaDe = s => { const cs = s.itens.flatMap(i => i.campos); return [cs.filter(c => c.sugerido && c.texto).length, cs.filter(c => !c.texto.trim()).length, cs.length]; };
 function pintarSelos(secs = textoFoto.secoes(docFinal(docBase))) {
-  let conf = 0, vaz = 0;
+  let conf = 0, vaz = 0, qc = 0, qv = 0;
   for (const s of secs) {
-    const [c, v, n] = contaDe(s), e = $('rev').querySelector('[data-selo="' + s.titulo.replace(/"/g, '') + '"]'); conf += c; vaz += v; if (!e) continue;
-    e.className = 'selo' + (c ? ' c' : n && !v ? ' f' : ''); e.textContent = c ? c + ' a conferir' : !n ? '' : v ? (v === n ? 'em branco' : v + ' em branco') : '✓ completo'; e.hidden = !e.textContent;
+    const [c, v, n] = contaDe(s); conf += c; vaz += v; if (Q_GRUPOS.includes(grupoSec(s))) { qc += c; qv += v; }
+    for (const e of document.querySelectorAll('[data-selo="' + s.titulo.replace(/"/g, '') + '"]')) { e.className = 'selo' + (c ? ' c' : n && !v ? ' f' : ''); e.textContent = c ? c + ' a conferir' : !n ? '' : v ? (v === n ? 'em branco' : v + ' em branco') : '✓ completo'; e.hidden = !e.textContent; }
   }
+  if ($('qConta')) $('qConta').textContent = qc + ' a conferir, ' + qv + ' em branco';
   if ($('revConta')) $('revConta').textContent = conf + ' a conferir, ' + vaz + ' em branco';
 }
 function campoDoc(c, cru, refaz) {
@@ -1870,8 +1994,12 @@ function campoDoc(c, cru, refaz) {
   const diz = sug => { cx.className = sug && el.value ? 'suj' : ''; tag.textContent = sug && el.value ? 'a conferir' : ''; const s = salvo(), meu = qual === 'exigencias' ? linha.dono.postura != null : !!s; volta.hidden = !meu || c.k.includes('|+'); const mudou = s && s.de !== auto; aviso.hidden = !mudou; aviso.textContent = mudou ? 'O app mudou este campo depois que você escreveu: ' + (auto || 'em branco') : ''; };
   el.oninput = () => { gravarDoc(c.k, el.value, auto); alta(); diz(false); };
   el.onchange = () => { salvar(); pintarSelos(); if (linha) pintarPosturas(); if (/\|r:/.test(c.k)) montarFatores(); };
-  diz(c.sugerido); cx.append(no('label', { className: 'l', htmlFor: id }, c.rot, tag), el, aviso, volta);
+  // A frase da lista é longa e a caixa corta: mostra a escolhida inteira logo abaixo.
+  const frase = no('p', { className: 'frase' }), poeFrase = () => { frase.textContent = el.value; frase.hidden = !c.opcoes || el.value.length < 28; };
+  el.addEventListener('input', poeFrase); poeFrase();
+  diz(c.sugerido); cx.append(no('label', { className: 'l', htmlFor: id }, c.rot, tag), el, frase, aviso, volta);
   // Atalhos: um toque preenche, e ainda dá para escrever os números, como "12 homens e 3 mulheres".
+  if (/^ambiente\||^ambientais\|[^|]*\|1$/.test(c.k)) el.after(no('div', { className: 'ops' }, ...['Atende', 'Atende parcialmente', 'Não atende', 'Não se aplica'].map(t => no('button', { type: 'button', className: 'op', onclick: () => { const resto = el.value.replace(/^(Atende parcialmente|Atende|Não atende|Não se aplica)\.?\s*/i, ''); el.value = t + (resto ? '. ' + resto : ''); el.oninput(); el.onchange(); } }, t))));
   if (c.k === 'populacao|Gênero:') el.after(no('div', { className: 'ops' }, ...['Homens', 'Mulheres', 'Homens e mulheres'].map(t => no('button', { type: 'button', className: 'op', onclick: () => { el.value = t; el.oninput(); el.onchange(); } }, t))));
   cx.alta = alta; return cx;
 }
@@ -1910,7 +2038,7 @@ async function abrirRev(doc, ia = true) {
   const meu = ++vezRev, bs = [...document.querySelectorAll('[data-rev]')]; bs.forEach(x => { x.disabled = true; });
   try {
     const b = await prepararDoc(doc, ia, t => { sit('revTxt', 'info'); $('revTxt').textContent = t; }); if (meu !== vezRev) return;
-    docBase = b; revDoc = doc; const secs = textoFoto.secoes(docFinal(b)), chave = !!localStorage.getItem(IA_CHAVE);
+    docBase = b; revDoc = doc; revAberta = true; const secs = textoFoto.secoes(docFinal(b)), chave = !!localStorage.getItem(IA_CHAVE);
     sit('revTxt', b.aviso || b.velha ? 'aviso' : 'sec'); $('revTxt').textContent = b.aviso ? doc + ' aberta, ' + b.aviso : b.velha ? 'Você mudou respostas depois que a IA escreveu. Os textos dela podem estar desatualizados.' : !b.comIA ? 'Sem a chave da IA, os textos ficam em branco para você escrever.' : '';
     let certo; const deNovo = no('button', { type: 'button', className: 'leve', onclick: () => { if (b.comIA && !certo) { certo = true; deNovo.textContent = 'Toque de novo: gasta créditos e troca as recomendações da IA'; setTimeout(() => { certo = false; deNovo.textContent = 'Escrever de novo com a IA'; }, 5000); return; } abrirRev(doc, 'nova'); } }, b.comIA ? 'Escrever de novo com a IA' : 'Escrever os textos com a IA');
     $('rev').replaceChildren(no('div', { className: 'lado' }, no('b', {}, doc), no('span', { id: 'revConta', className: 'sec' }), ...(chave ? [deNovo] : []), no('button', { type: 'button', className: 'leve', onclick: fecharRev }, 'Fechar revisão')),
@@ -1923,10 +2051,10 @@ async function abrirRev(doc, ia = true) {
   } catch (e) { if (meu === vezRev) erroRev('Não deu certo: ' + e.message); }
   finally { bs.forEach(x => { x.disabled = false; }); }
 }
-function fecharRev() { vezRev++; docBase = null; revDoc = ''; revAbertas.clear(); $('rev').replaceChildren(); sit('revTxt', 'sec'); $('revTxt').textContent = ''; }
-function novaRev() { docEd = { ed: {}, ia: {}, n: 0 }; docCap = []; fecharRev(); }
+function fecharRev() { vezRev++; revAberta = false; revAbertas.clear(); $('rev').replaceChildren(); sit('revTxt', 'sec'); $('revTxt').textContent = ''; }
+function novaRev() { docEd = { ed: {}, ia: {}, n: 0 }; docCap = []; fecharRev(); docBase = null; revDoc = ''; vezQ++; if ($('qLista')) $('qLista').replaceChildren(); }
 document.querySelectorAll('[data-rev]').forEach(b => { b.onclick = () => abrirRev(b.dataset.rev); });
-$('aepBox').hidden = false; $('aepGerar').onclick = () => gerarAEP('AEP'); $('aetGerar').onclick = () => gerarAEP('AET');
+$('aepBox').hidden = false; $('aepGerar').onclick = () => gerarAEP('AEP'); $('aetGerar').onclick = () => gerarAEP('AET'); pintarDocTipo();
 carregarMais();
 let pdfUrl = null;
 async function baixarPdf() {
@@ -1992,6 +2120,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 45.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 46.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
