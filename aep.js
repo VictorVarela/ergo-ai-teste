@@ -701,7 +701,7 @@ function racional(a, { refDe, temRec }) {
 
 // a0: o documento como o app e a IA deixaram. ids: quem é cada linha da análise (a foto), para a edição seguir a foto certa.
 // riscos: linhas de "Riscos e ações". ed: { chave: texto }. O que a pessoa escreveu vence e sai sem amarelo.
-export function finalizar(a0, { ids = [], riscos = [], ed = {}, limpar = false, previsao = [], estimados = {} } = {}) {
+export function finalizar(a0, { ids = [], riscos = [], ed = {}, limpar = false, previsao = [], estimados = {}, ferramentasFotos = [] } = {}) {
   const a = JSON.parse(JSON.stringify(a0)), plano = {}, fora = new Set(), novas = new Set();
   a.analise = (a.analise || []).map((x, i) => ({ ...x, id: a.analise.length === ids.length ? ids[i] : 'n' + (i + 1), n0: i + 1 }));
   // Exposição prevista, uma por linha: entra como sugestão onde ninguém informou.
@@ -718,7 +718,12 @@ export function finalizar(a0, { ids = [], riscos = [], ed = {}, limpar = false, 
   }
   // Linha em branco não existe no documento dela: o que nenhuma foto mostrou sai como não observado.
   if (Object.keys(estimados).length && a.analise.some(x => x.avaliada)) for (const [r, lista] of AMPLITUDES) if (!txt(a.amplitudes?.[r]) && !a.amplitudes?.[r]?.obs && LISTAS[lista].includes('Não Observado')) (a.amplitudes ||= {})[r] = sug('Não Observado', 'As fotos não mostram este movimento.');
-  a.ferramentas = (a.ferramentas || []).map(x => ({ ...x, id: x.texto }));
+  // Ferramentas preenchidas nas outras fotos: uma linha cada, com a referência da foto. A mesma ferramenta em duas fotos vira duas linhas.
+  for (const x of ferramentasFotos) {
+    const dup = (a.ferramentas || []).some(y => (y.id ?? y.texto) === x.nome);
+    (a.ferramentas ||= []).push({ ...sug(String(x.nome || ''), ''), ref: String(x.ref ?? ''), ...Object.fromEntries(['resultado', 'risco', 'estruturas'].map(k => [k, String(x[k] || '')])), ...(dup ? { id: x.nome + ' · Ref. ' + x.ref } : {}) });
+  }
+  a.ferramentas = (a.ferramentas || []).map(x => ({ ...x, id: x.id ?? x.texto }));
   a.recomendacoes = (a.recomendacoes || []).map((x, i) => ({ ...x, id: 'i' + i }));
   const daIA = a.recomendacoes.length > 0;
   // Primeiro o que ela corrigiu nas operações, amplitudes e ferramentas; depois o racional sobre isso; por fim as outras correções, que vencem.

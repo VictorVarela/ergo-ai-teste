@@ -179,3 +179,31 @@ export function descreverFoto(fatos, { texto = '', textos = [], area = '', itens
   const onde = leva && a.nome !== 'Transporte' ? '' : LUGAR.find(([k]) => itens.includes(k))?.[1] || a?.onde || '';
   return (acao + (onde ? ' ' + onde : '')).slice(0, 150);
 }
+
+// ---------- Ferramentas indicadas para cada foto ----------
+// Pelo que a foto mostra (postura, carga, repetição, mãos, objetos) e pela tarefa descrita. Proposta a conferir pela ergonomista;
+// todas as ferramentas continuam à mão. Devolve [chave, motivo], da mais para a menos importante, no máximo 4.
+const COMPUTADOR = /monitor|tela|teclado|mouse|notebook|computador/i, EMPURRA = /\b(carrinhos?|paleteiras?|transpaleteiras?|empurr\w*|pux\w*|gaiolas?|rolltainers?)\b/i;
+export function indicarFerramentas(fatos, { texto = '', itens = [], area = '' } = {}) {
+  const f = fatos || {}, l = [], poe = (k, porque) => { if (!l.some(([x]) => x === k)) l.push([k, porque]); };
+  const t = String(texto || ''), pc = itens.some(i => COMPUTADOR.test(i)) || /\b(computador|monitor|teclado|digita\w*)\b/i.test(t), sim = k => f[k] === 'sim';
+  const kg = typeof f.carga === 'number' ? f.carga : null, kgTxt = kg == null ? '' : ' de ' + String(kg).replace('.', ',') + ' kg';
+  const medida = ['tronco', 'braco', 'pescoco', 'posicao'].some(k => f[k] != null), sentado = f.posicao === 'sentado';
+  if (sentado && (pc || ['escritorio', 'tele'].includes(area))) poe('rosa', 'Posto sentado com computador: cadeira, monitor, mouse e teclado.');
+  if (medida) {
+    const bracos = (f.braco ?? 0) >= 45 || ['um', 'dois'].includes(f.bracos_altura);
+    if (sentado || (bracos && [undefined, 'duas'].includes(f.posicao) && (f.tronco ?? 0) <= 20)) poe('RULA', 'Exigência concentrada no pescoço, nos ombros e nos braços.');
+    if (!sentado || !l.length) poe('REBA', 'Postura do corpo inteiro: tronco, pescoço, pernas e braços.');
+  }
+  if (kg >= 3 && ['duas', 'uma'].includes(f.posicao)) poe('niosh', 'Levantamento de carga' + kgTxt + ', em pé.');
+  if (kg >= 3) poe('kim_lhc', (f.posicao === 'andando' ? 'Transporte manual de carga' : 'Movimentação manual de carga') + kgTxt + '.');
+  if (EMPURRA.test(t)) poe('kim_pp', 'A tarefa cita carrinho, paleteira, empurrar ou puxar.');
+  const regioes = [(f.pescoco ?? 0) > 20 && 'pescoço', ((f.braco ?? 0) >= 60 || ['um', 'dois'].includes(f.bracos_altura)) && 'ombros', (f.tronco ?? 0) > 20 && 'tronco', (sim('forca_repetida') || f.punho === 'mais15') && 'mãos'].filter(Boolean);
+  if (regioes.length && (sim('estatico') || sim('forca_repetida') || regioes.length >= 2)) poe('rodgers', 'Esforço mantido ou repetido: ' + regioes.join(', ') + '.');
+  const rep = sim('repeticao') || sim('repeticao_curta');
+  if (rep && (f.punho === 'mais15' || sim('punho_desviado') || sim('forca_repetida') || ['ruim', 'inaceitavel'].includes(f.pega))) poe('strain', 'Esforço repetido de mão e punho.');
+  if (rep) poe('ocra', 'Movimentos repetitivos dos membros superiores.');
+  if (rep && !(kg >= 3)) poe('kim_mho', 'Operação manual repetitiva com peças leves.');
+  if (EMPURRA.test(t)) poe('liberty', 'Quando houver medida de força com dinamômetro.');
+  return l.slice(0, 4);
+}
