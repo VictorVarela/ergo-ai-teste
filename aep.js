@@ -489,15 +489,16 @@ A voz dela, campo a campo (exemplos fictícios: copie o jeito, nunca o conteúdo
 Racional da especialista (siga nesta ordem):
 1. A unidade de análise é a OPERAÇÃO do ciclo real de trabalho, não a foto nem o ângulo. Descreva o que a pessoa faz, com qual objeto ou equipamento e onde; nunca comece pela postura.
 2. "Exigências" é leitura biomecânica com consequência: tipo de esforço (levantamento, empurrar, puxar, alcance, preensão), segmento e movimento pela faixa de referência (> 60°, 20° a 60°), carga, ambiente, frequência e o que isso sobrecarrega. Não escreva grau medido, "estimado", "falta responder" nem faixa de pontuação.
-3. A exposição (ocasional, pontual, intermitente, frequente) modula o risco. Em "exposicoes", "estimada": true é previsão pela função, não medida: use-a, escreva "exposição estimada como …" e ponha a confirmação em "limites". Se não foi informada nem estimada, não presuma.
+3. A exposição (ocasional, pontual, intermitente, frequente) modula o risco. Em "exposicoes", "estimada": true é previsão pela função, não medida: use-a como a exposição da operação, sem escrever "estimada" no texto, e ponha a confirmação em "limites". Se não foi informada nem estimada, não presuma.
 4. Nas amplitudes vale o pior caso do ciclo inteiro, dizendo em que operação acontece.
 5. Cada ferramenta responde a uma pergunta sobre a operação crítica: REBA, corpo inteiro com carga ou nível baixo; RULA, membros superiores; NIOSH, o pior levantamento; KIM, manuseio, empurrar e puxar; Suzanne Rodgers, fadiga por segmento no ciclo.
 6. A classificação final é a convergência entre ferramentas, amplitudes e exposição. Uma pontuação alta isolada, em operação eventual ou curta, não define sozinha o risco do posto: RULA e REBA pontuam a postura e não descontam o que é raro. Operação ocasional ou pontual reduz a classe em um nível, salvo carga acima de 10 kg, força brusca, instabilidade ou postura mantida. A recomendação prioriza a operação mais frequente.
-7. As recomendações seguem a hierarquia: primeiro engenharia e fonte (altura, equipamento, mecanização, acesso), depois organização (rodízio, micropausas), por último treinamento prático. Cada uma aponta as operações e diz qual mecanismo de sobrecarga reduz. Cinta lombar não é medida de controle: se aparecer em uso, recomende descontinuar o uso rotineiro e diga por quê.
+7. As recomendações seguem a hierarquia: primeiro engenharia e fonte (altura, equipamento, mecanização, acesso), depois organização (rodízio, micropausas), por último treinamento prático. Cada uma aponta as operações e diz qual mecanismo de sobrecarga reduz. Nunca recomende ginástica laboral. Cinta lombar não é medida de controle: se aparecer em uso, recomende descontinuar o uso rotineiro e diga por quê.
 8. Tudo é coerente entre as seções: a mesma operação, o mesmo risco e a mesma causa na análise, nas ferramentas, na conclusão e nas recomendações.
 
 Regras que não podem ser quebradas:
 - Use só os dados recebidos. Não invente medidas, pesos, tempos, quantidades, equipamentos, nomes nem respostas.
+- Risco é baixo, moderado ou alto: nunca escreva "médio".
 - Itens (aspectos físicos, cognitivos, organizacionais e psicossociais): escolha o nível 1, 2 ou 3 só quando os dados sustentam; senão, "sem_dado". Em "obs", a causa concreta e as operações. Organizacionais e psicossociais só com resposta ou escuta informada; nunca pela imagem.
 - Itens já sugeridos pelo cálculo (em "ja_sugerido") não devem ser repetidos.
 - A imagem não mede luz, ruído nem temperatura.
@@ -520,6 +521,13 @@ Corrija: o que não tem base; nível de item sem dado que o sustente; texto que 
 Corrija também todo texto que ela não escreveria: lista no lugar de raciocínio, frase genérica que serviria para qualquer posto, menção a foto, imagem ou aplicativo. Se vier uma "Conferência automática", resolva cada ponto dela.
 Devolva o rascunho final completo e, em "correcoes", uma frase por correção (lista vazia se nada mudou).`;
 
+export const LEITURA = `
+
+Em "contexto.leitura_do_posto" está a leitura do posto inteiro, feita com todas as fotos juntas: a atividade, cada etapa pelo número da foto em "n" (o que se faz e o contexto que a foto mostra), as etapas críticas, as ferramentas escolhidas para o posto e os segmentos de foco. Com ela:
+- A análise é do posto, não de posturas isoladas: as fotos são etapas do mesmo trabalho. A descrição de cada linha parte da "etapa"; as exigências juntam a medida ao "contexto" daquela foto (objeto, carga e pega, equipamento, espaço, piso, pessoas ao redor).
+- "atividade_real", amplitudes, classificação e conclusão olham o ciclo inteiro: dizem em que etapas a exigência se concentra ("critica") e o que é favorável nas demais.
+- A conclusão cita as ferramentas do posto pelo nome, ligadas às etapas críticas e aos "segmentos_foco".
+- O que está em "perguntas_de_campo" não foi respondido: não presuma. Em "limites", diga o que faria a classificação subir ou descer.`;
 export const CORRECOES = `
 
 Em "contexto.da_ergonomista" está o que a ergonomista deixou no documento, na tela. Em "correcoes": a seção, o campo, o que estava ("antes") e o que ela deixou ("valor"). Em "recomendacoes_removidas": as recomendações que ela tirou.
@@ -602,7 +610,8 @@ export async function escrever(aval, contexto, chave, { doc = 'AEP', fetch = glo
   const dados = JSON.stringify({ contexto, amplitudes_medidas: Object.fromEntries(Object.entries(aval.amplitudes || {}).map(([k, v]) => [k, (v.texto || 'A classificar') + (v.refs?.length ? ` (${opsTxt(v.refs)})` : '')])),
     ferramentas: (aval.ferramentas || []).map(f => ({ nome: f.texto, resultado: f.resultado, risco: f.risco })), ja_sugerido: ja }, null, 1);
   const dela = contexto?.da_ergonomista || {};
-  const base = regras(doc) + (contexto?.pericia?.length ? PERICIA : '') + (dela.correcoes?.length || dela.recomendacoes_removidas?.length ? CORRECOES : ''), k = chave.trim();
+  const leitura = contexto?.leitura_do_posto || {};
+  const base = regras(doc) + (contexto?.pericia?.length ? PERICIA : '') + (leitura.etapas?.length || leitura.atividade ? LEITURA : '') + (dela.correcoes?.length || dela.recomendacoes_removidas?.length ? CORRECOES : ''), k = chave.trim();
   aoAvancar(`A IA está escrevendo a ${doc} (redator)…`);
   const r = await chamar({ chave: k, sistema: base, conteudo: 'Dados (JSON):\n' + dados, esquema: ESQUEMA_AEP, fetch, tempo });
   aoAvancar(`O revisor está conferindo a ${doc}…`);

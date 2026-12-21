@@ -71,7 +71,7 @@ function reba(f) {
 }
 const METODOS = {
   RULA: { calculo: rula, partes: ['rula_a', 'rula_b', 'rula_extra'], maximo: 7, ler: n => (n <= 2 ? [1, 'nível de ação 1; aceitável se não for mantida ou repetida'] : n <= 4 ? [2, 'nível de ação 2; investigar, pode ser preciso mudar'] : n <= 6 ? [3, 'nível de ação 3; investigar e mudar em breve'] : [4, 'nível de ação 4; investigar e mudar imediatamente']) },
-  REBA: { calculo: reba, partes: ['reba_a', 'reba_carga', 'reba_b', 'reba_pega', 'reba_atividade'], maximo: 15, ler: n => (n <= 1 ? [0, 'risco insignificante; ação não necessária'] : n <= 3 ? [1, 'risco baixo; ação pode ser necessária'] : n <= 7 ? [2, 'risco médio; ação necessária'] : n <= 10 ? [3, 'risco alto; ação necessária em breve'] : [4, 'risco muito alto; ação necessária imediatamente']) },
+  REBA: { calculo: reba, partes: ['reba_a', 'reba_carga', 'reba_b', 'reba_pega', 'reba_atividade'], maximo: 15, ler: n => (n <= 1 ? [0, 'risco insignificante; ação não necessária'] : n <= 3 ? [1, 'risco baixo; ação pode ser necessária'] : n <= 7 ? [2, 'risco moderado; ação necessária'] : n <= 10 ? [3, 'risco alto; ação necessária em breve'] : [4, 'risco muito alto; ação necessária imediatamente']) },
   OWAS: { calculo: f => valores('owas', f), partes: ['owas'], maximo: 4, ler: n => [n, ['sem ação especial', 'corrigir em breve', 'corrigir o quanto antes', 'corrigir já'][n - 1]] },
 };
 const limpos = fatos => Object.fromEntries(Object.entries(fatos).filter(([k, v]) => POR_ID[k] && v != null));
