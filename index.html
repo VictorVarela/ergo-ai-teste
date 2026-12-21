@@ -2371,7 +2371,7 @@ async function prepararDoc(doc, ia, aoAvancar) {
     identificacao: { empresa: val.id_empresa || '', setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '', avaliador: val.id_avaliador || '', tipo: area().nome },
     contexto: !chave && !docEd.ia[doc] ? {} : { ...(!atualOp ? { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '' } : mais ? dadosIA(q) : { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q) }),
       ...(ops.length >= 2 ? { operacoes: ops.map((o, i) => ({ n: i + 1, nome: o.nome, respostas: o.fatos, metodos: o.resumo })) } : {}), ...exposicoesIA(), ...(chave ? { da_ergonomista: paginaIA(doc) } : {}) } };
-  const antes = docEd.ia[doc], chamar = !!chave && (ia === 'nova' || (ia && !antes)), marca = resumoDe([{ ...corpo.contexto, da_ergonomista: undefined }, corpo.fatos, marcaDela(doc)]), dela = chamar && antes ? recsDela(doc) : [];
+  const antes = docEd.ia[doc], chamar = !!chave && (ia === 'nova' || (ia && !antes)), marca = resumoDe([{ ...corpo.contexto, da_ergonomista: undefined, checklist: undefined }, corpo.fatos, marcaDela(doc)]), dela = chamar && antes ? recsDela(doc) : [];
   // O que a IA já leu para o outro documento é aproveitado: a mesma foto não vai nem é cobrada duas vezes.
   const lidas = chamar && $('iaFotos').checked ? { ...docEd.ia.AEP?.dados?.pericia, ...docEd.ia.AET?.dados?.pericia } : {};
   const nVer = [...corpo.fotos.filter(f => !f.frente).map(f => f.id + '/0'), ...(varias ? ops.filter(o => o.analise).map(o => o.analise + '/' + o.quadro) : corpo.analise ? [corpo.analise + '/' + corpo.quadro] : [])].filter(k => !lidas[k]).length;
@@ -2379,7 +2379,7 @@ async function prepararDoc(doc, ia, aoAvancar) {
   aoAvancar(chamar ? 'A IA está escrevendo a ' + doc + (verFotos ? ' (lê as fotos, escreve e revisa). Leva de 2 a 6 minutos…' : ' (um redator e um revisor). Leva de 1 a 3 minutos…') : 'Montando a ' + doc + '…');
   const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json', ...(chamar ? { 'x-ia-chave': chave } : {}), ...(verFotos ? { 'x-ia-fotos': 'sim' } : {}) }, body: JSON.stringify({ ...corpo, contexto: chamar ? corpo.contexto : {}, previa: true, pericia: lidas, ia: chamar ? null : antes?.dados ?? null }) })).json();
   if (chamar && r.ia) {
-    // A marca fica para a primeira vez que o documento for montado depois: o que a IA escreveu também muda a página (o checklist, por exemplo).
+    // A marca fica para a primeira vez que o documento for montado depois. O checklist sai da marca: ele vem do próprio documento, que a IA acabou de mudar; o que ela responde nele está nas correções (marcaDela).
     docEd.ia[doc] = { dados: r.ia, marca: null }; fotos.forEach(legendar); pintarNR(); questMudou();
     for (const k of Object.keys(docEd.ed)) if (k.startsWith(doc + '::recomendacoes|i') || k.startsWith(doc + '::plano|i')) delete docEd.ed[k]; // eram das recomendações antigas
     // As recomendações da IA que ela corrigiu viram dela: ficam no documento, com a linha do plano.
