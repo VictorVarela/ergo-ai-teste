@@ -74,7 +74,6 @@ details.pos{display:block;padding:0}details.pos>summary{display:grid;grid-templa
 details.pos .mini{width:88px;height:88px;border-radius:8px;object-fit:cover;background:var(--borda);display:block}details.pos .previa{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-weight:400;font-size:14px;color:var(--sec)}details.pos .abre{font-size:14px;color:var(--roxo);text-decoration:underline;text-underline-offset:3px}
 details.pos .niv{margin:0}details.pos .corpo{display:grid;gap:12px;padding:0 14px 14px}details.pos .corpo label{display:block;margin-bottom:10px;font-size:15px}details.pos[open] .mini,details.pos[open] .previa{display:none}details.pos[open]>summary{grid-template-columns:1fr;padding:10px 14px}details.pos[open]>summary>span{display:flex;justify-content:space-between;align-items:center}@media(min-width:640px){details.pos .corpo{grid-template-columns:2fr 3fr}}
 .fixo{position:sticky;bottom:0;z-index:4;padding:8px 0 calc(8px + env(safe-area-inset-bottom));background:linear-gradient(#FAFAFC00,#FAFAFC 30%)}.fixo button{margin:0;min-height:52px}
-#docs .bloco h3{margin:10px 0 4px;font-size:17px}#docs .bloco .prim{min-height:52px;font-size:16px}
 /* Revisar documento: campo amarelo com "a conferir" é sugestão do app ou da IA. */
 :is(#rev,#qLista) .item{border:1px solid var(--borda);border-radius:10px;padding:8px 12px 12px;background:#fff}:is(#rev,#qLista) .item h4{margin:4px 0 2px;font-size:15px}:is(#rev,#qLista) .corpo{display:grid;gap:10px;margin:4px 0 8px}
 :is(#rev,#qLista) label.l{margin:6px 0 3px;display:flex;justify-content:space-between;gap:8px;align-items:baseline}:is(#rev,#qLista) .tag{font-size:13px;font-weight:600;color:#5C3D00;white-space:nowrap}:is(#rev,#qLista) .suj :is(textarea,select){background:#FFF4D6;border-color:#8A6A1F}
@@ -82,10 +81,33 @@ details.pos .niv{margin:0}details.pos .corpo{display:grid;gap:12px;padding:0 14p
 .fiInd ul{margin:4px 0 6px;padding-left:20px}.fiInd li{margin:3px 0}.fiInd li button{width:auto;margin:0;padding:2px 8px;font-weight:700}.frase{font-size:14px;line-height:1.35;margin:4px 2px 0;color:var(--sec)}.selo{display:inline-block;font-size:13px;font-weight:600;border-radius:12px;padding:2px 10px;margin-left:6px;background:#F1EEF8;color:var(--sec)}.selo.c{background:#FFF4D6;color:#5C3D00}.selo.f{background:#E9F6EF;color:#14532D}
 :is(#rev,#qLista) .mini{width:100%;max-height:170px;object-fit:contain;background:var(--borda);border-radius:8px;display:block;margin-bottom:4px}
 /* Resultados no PC: painel com 3 blocos por linha. No celular, uma coluna. */
-#kpis,#irDocs2{display:none}
+#kpis{display:none}
+/* Etapa 3: o documento na tela, como sai no Excel e no Word. Amarelo é para conferir. */
+.docGrade{display:grid;gap:16px;margin-top:8px}#revTxt:empty{display:none}
+.papel{background:#fff;border:1px solid var(--borda);border-radius:6px;box-shadow:0 1px 4px #1C183014;padding:24px 28px 32px;font-size:14px;line-height:1.4}
+.papel .capa{border-bottom:3px solid var(--roxo);padding-bottom:10px}.papel .capa p{margin:0;font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--sec)}.papel .capa h2{margin:2px 0 0;font-size:22px;color:var(--texto)}
+.ds{scroll-margin-top:64px;margin-top:22px}.ds>h3{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin:0 0 6px;padding:7px 10px;background:var(--lav);border-left:4px solid var(--roxo);color:var(--roxo);font-size:15px;line-height:1.3}.ds>h3 .selo{flex:none}
+#rev table{table-layout:fixed;font-size:14px;margin:0 0 4px}#rev :is(th,td){white-space:normal;text-align:left;vertical-align:top;border:1px solid var(--borda);padding:0}
+#rev th{background:#F7F6FA;color:var(--sec);font-size:13px;padding:6px 8px;overflow-wrap:anywhere}#rev td.t{padding:6px 8px;font-weight:600;overflow-wrap:anywhere}#rev td.t .mini{width:100%;max-height:120px;object-fit:contain;background:var(--borda);border-radius:4px;display:block;margin-bottom:4px}
+#rev :is(textarea,select){display:block;width:100%;min-height:34px;margin:0;border:0;border-radius:0;background:transparent;padding:6px 8px;font-size:14px;line-height:1.4;color:var(--texto);field-sizing:content}#rev select{min-height:34px;padding-right:4px}
+#rev :is(textarea,select):hover{background:#F7F6FA}#rev :is(textarea,select):focus-visible{outline:2px solid var(--medio);outline-offset:-2px;background:#fff}
+#rev td:has(>.cel.suj),#rev .dtxt:has(>.cel.suj),#rev .suj :is(textarea,select),#rev .suj :is(textarea,select):hover{background:#FFF4D6}#rev .cel{position:relative}
+#rev label.l{position:absolute;width:1px;height:1px;margin:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+#rev .frase{margin:0;padding:0 8px 6px;font-size:13px}#rev .cel>.ajuda{padding:0 8px 6px;margin:0;font-size:13px}#rev .cel>.leve{min-height:30px;margin:0 8px 4px;padding:0;font-size:13px}
+#rev .cel .ok1{display:none}#rev .cel:is(:hover,:focus-within) .ok1:not([hidden]){display:inline-flex}
+#rev .ops{display:none;margin:0;padding:0 8px 6px;gap:6px}#rev .cel:focus-within .ops{display:flex}#rev .ops .op{min-height:34px;width:auto;margin:0;padding:2px 10px;font-size:13px}
+#rev .dtxt{border:1px solid var(--borda)}#rev .dtxt textarea{min-height:56px}#rev .ajuda.larga{font-size:13px;margin:2px 0 6px}
+#rev .tira{width:30px;min-height:30px;height:30px;margin:2px auto;padding:0;border:1px solid var(--borda);border-radius:8px;font-size:17px;font-weight:400;color:var(--sec)}#rev .lado{gap:2px 20px;margin-top:4px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+.dc{font-weight:700;font-size:16px;margin:6px 0 4px}#docConf .duas button{min-height:44px;font-size:15px;margin-top:6px}
+.docSum{display:grid;gap:1px;margin-top:10px;border-top:1px solid var(--borda);padding-top:8px}.docSum a{display:flex;justify-content:space-between;align-items:center;gap:8px;min-height:36px;padding:4px 8px;border-radius:8px;color:var(--texto);text-decoration:none;font-size:14px}
+.docSum a:hover{background:var(--lav)}.docSum a>span:first-child{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.docSum .selo{flex:none;margin:0}
+#docs .bloco{margin:0 0 12px}#docs .bloco h3{margin:10px 0 4px;font-size:17px}#docs .bloco .prim{min-height:52px;font-size:16px}#docs #trocaDoc{margin-top:6px}
+#maisDoc .ext>summary{font-size:17px;color:var(--roxo)}#maisDoc .ext h3{margin:18px 0 6px;font-size:17px;color:var(--roxo)}
+@media(max-width:999px){#docs{display:contents}#docConf{order:-1}.docSum{display:none}.papel{padding:16px 12px 24px}}
 @media(min-width:1000px){
 body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
-#fim .topo{display:flex;align-items:center;justify-content:space-between;gap:24px}#irDocs2{display:flex;width:auto;min-height:48px;margin:0;font-size:16px;padding:10px 24px}#fim .fixo{display:none}
+.docGrade{grid-template-columns:minmax(0,1fr) 320px;align-items:start}#docs{position:sticky;top:60px;max-height:calc(100vh - 72px);overflow:auto;overscroll-behavior:contain}#docSub{max-width:900px}
 .cmpL{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 24px}#cmp .cmpIms{max-width:900px}#kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:16px 0 0}
 #kpis div{background:#fff;border:1px solid var(--borda);border-left:5px solid var(--cor,var(--borda));border-radius:12px;padding:10px 14px}#kpis p{margin:0;font-size:14px;color:var(--sec)}#kpis .v{font-size:22px;font-weight:700;line-height:1.25;color:var(--texto)}
 #fim h2{margin:24px 0 8px}
@@ -110,12 +132,12 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
 <meta name="robots" content="noindex">
 </head><body>
 <header>Ergo AI</header>
-<nav aria-label="Etapas"><button data-ir="1" aria-current="step">1. Captura</button><button data-ir="2" disabled>2. Avaliação</button><button data-ir="3" disabled>3. Resultados</button></nav>
+<nav aria-label="Etapas"><button data-ir="1" aria-current="step">1. Captura</button><button data-ir="2" disabled>2. Avaliação</button><button data-ir="3" disabled>3. Documento</button></nav>
 <main>
 <div id="falha" class="aviso erro" role="alert" hidden></div>
 <section id="inicio">
  <h1>Avaliar um posto de trabalho</h1>
- <p class="sec">Tudo é processado neste aparelho: nenhuma imagem é enviada, a não ser que você autorize a IA a olhar as fotos, em Resultados. As respostas e as imagens borradas ficam guardadas aqui por 7 dias.</p>
+ <p class="sec">Tudo é processado neste aparelho: nenhuma imagem é enviada, a não ser que você autorize a IA a olhar as fotos, no Documento. As respostas e as imagens borradas ficam guardadas aqui por 7 dias.</p>
  <div class="aviso">Versão de teste: os escores ainda não foram conferidos por ergonomista. Nada aqui vale como AEP ou laudo.</div>
  <p class="sec" id="semNet" role="status"></p>
  <div class="bloco" id="rascunho" hidden></div>
@@ -203,31 +225,64 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
  <div class="bloco" id="check"></div></div>
  <h2>Escuta dos trabalhadores</h2>
  <div class="bloco" id="escuta"></div>
- <button class="prim" data-ir="3">Ver resultados</button>
+ <button class="prim" data-ir="3">Ver o documento</button>
 </section>
 <section id="fim" hidden>
- <div class="topo"><h1>Resultados e plano de ação</h1><button class="prim" id="irDocs2">Gerar documentos</button></div>
+ <div class="topo"><div><h1 id="docH">Documento</h1>
+ <p class="sec" id="docSub">Confira e corrija no próprio documento: é o que sai no Excel e no Word. Amarelo é sugestão do app ou da IA, a conferir. O que você escrever vale mais que o app e a IA, fica neste aparelho e não vai para a IA.</p></div></div>
+ <div class="docGrade">
+ <div id="revBox">
+ <div class="sec" id="revTxt" role="status"></div>
+ <article id="rev" class="papel" aria-labelledby="docH"></article>
+ </div>
+ <aside id="docs" aria-label="Conferir e baixar o documento">
+ <div class="bloco" id="docConf"><h3>Para conferir</h3>
+ <p id="revConta" class="dc"></p>
+ <div class="duas"><button type="button" id="proxConf">Próximo a conferir</button><button type="button" id="proxBranco">Próximo em branco</button></div>
+ <p class="ajuda" id="proxTxt" role="status"></p>
+ <div id="docSum" class="docSum"></div>
+ <div id="iaDoc"></div></div>
+ <div class="bloco" id="aepBox" hidden><h3 id="docT">AEP, em Excel e Word</h3>
+ <p class="sec">No modelo da ergonomista, com o que está na tela. O que falta conferir sai em amarelo.</p>
+ <button id="aepGerar" class="prim">Baixar AEP</button><button id="aetGerar" class="prim">Baixar AET</button>
+ <div class="sec" id="aepTxt" role="status"></div>
+ <button type="button" class="leve" id="trocaDoc">Trocar para AET</button></div>
+ <div class="bloco"><h3>Relatório em PDF</h3>
+ <p class="sec">A avaliação, a NR-17 e tudo o que você preencheu. Sai marcado como "Teste, sem validade".</p>
+ <button id="pdf">Gerar PDF</button>
+ <div class="sec" id="pdfTxt" role="status"></div></div>
+ </aside>
+ </div>
+ <div id="maisDoc">
+ <h2>Mais da avaliação</h2>
+ <p class="sec">Fica recolhido. O que você mudar aqui atualiza o documento.</p>
+ <details class="bloco ext" id="resBox"><summary>Resultados e métodos</summary>
  <div id="kpis"></div>
- <div id="parBox" hidden><h2>Avaliação do posto</h2><div id="par"></div></div>
- <div id="posBox" hidden><h2>Postura em cada foto</h2>
+ <div id="parBox" hidden><h3>Avaliação do posto</h3><div id="par"></div></div>
+ <div id="posBox" hidden><h3>Postura em cada foto</h3>
  <p class="sec">Toque na foto para informar a exposição e corrigir o texto, que sai nos documentos. A pontuação se corrige nas ferramentas de cada foto, na Avaliação.</p>
  <div id="posLista" class="g3"></div></div>
- <div id="segBox" hidden><h2>Exposição por segmento do corpo</h2>
+ <div id="segBox" hidden><h3>Exposição por segmento do corpo</h3>
  <p class="sec">Quanto tempo do vídeo a pessoa passou em cada faixa de postura. As faixas e as cores seguem a pontuação da postura no RULA e no REBA. Toque em um momento para ver no vídeo.</p>
  <div id="segs" class="g3"></div><p class="ajuda" id="segNota"></p></div>
- <h2>Métodos</h2>
+ <h3>Métodos</h3>
  <div class="bloco g3" id="metodos2"></div>
  <button id="irPerg" hidden>Responder o que falta para fechar a pontuação</button>
  <details class="bloco" id="pqBox" hidden><summary>Por que deu esse resultado</summary><div id="pq" class="g3"></div></details>
  <details class="bloco" id="cmpBox" hidden><summary id="cmpT">Comparar antes e depois</summary><div id="cmp"></div></details>
- <h2>Riscos e ações</h2>
- <p class="sec">Confira as ações sugeridas. Elas vão para as recomendações dos documentos.</p>
+ </details>
+ <details class="bloco ext" id="riscoBox"><summary>Riscos e ações</summary>
+ <p class="sec">Confira as ações sugeridas. Elas vão para as recomendações do documento.</p>
  <div id="fatores" class="g3"></div>
  <button id="addFator">Adicionar risco</button>
  <details class="bloco" id="matBox"><summary id="matT">Matriz de risco (opcional)</summary>
  <p class="sec">Use só se a empresa pedir. Sem preencher, nada fica pendente e a matriz não sai no relatório. A severidade é sempre sua. A probabilidade vem sugerida. A matriz é provisória.</p>
  <div id="matriz" class="g3"></div></details>
- <div id="fichaFimBox" hidden><h2>Guardar para a próxima vez</h2><div class="bloco" id="fichaFim"></div></div>
+ </details>
+ <details class="bloco ext" id="ferPBox"><summary>Ferramentas da foto principal que entram</summary>
+ <p class="sec">Vêm marcadas as que você começou a preencher. Ferramenta incompleta entra dizendo o que falta. As das outras fotos são escolhidas em cada foto, na Avaliação.</p>
+ <div id="ferrEsc"></div></details>
+ <details class="bloco ext" id="fichaFimBox" hidden><summary>Guardar para a próxima vez</summary><div id="fichaFim"></div></details>
  <details class="bloco" id="opBox"><summary>Avaliar outra operação deste posto</summary>
  <p class="sec">Guarde esta operação e avalie a próxima, com outras fotos ou outro vídeo. A identificação, a NR-17, a escuta e as fotos continuam. Nos documentos, cada operação vira uma linha.</p>
  <div id="opLista"></div>
@@ -235,23 +290,6 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
  <input class="t" id="opNome" maxlength="150" placeholder="Ex.: Retirada de caixas do piso">
  <button id="opGuardar">Guardar e avaliar a próxima</button>
  <p class="sec" id="opTxt" role="status"></p></details>
- <div id="revBox" hidden><h2>Revisar documento</h2>
- <p class="sec">Corrija aqui tudo o que sai no Excel e no Word. O que você escrever vale mais que o app e a IA, fica neste aparelho e não vai para a IA.</p>
- <div class="lado"><button data-rev="AEP">Revisar AEP</button><button data-rev="AET">Revisar AET</button></div>
- <div class="sec" id="revTxt" role="status"></div><div id="rev"></div></div>
- <div class="fixo"><button class="prim" id="irDocs">Gerar documentos</button></div>
- <div id="docs" class="g3"><h2>Documentos</h2>
- <div class="bloco" id="aepBox" hidden><h3 id="docT">AEP e AET, em Excel e Word</h3>
- <p class="sec">No modelo da ergonomista. Amarelo é para conferir. Para corrigir antes de gerar, use "Revisar documento".</p>
- <div class="duas"><button id="aepGerar" class="prim">Gerar AEP</button><button id="aetGerar" class="prim">Gerar AET</button></div>
- <div class="sec" id="aepTxt" role="status"></div>
- <details class="mais"><summary>Escolher as ferramentas que entram</summary>
- <p>Da foto principal. Vêm marcadas as que você começou a preencher. Ferramenta incompleta entra dizendo o que falta. As das outras fotos são escolhidas em cada foto, na Avaliação.</p>
- <div id="ferrEsc"></div></details></div>
- <div class="bloco"><h3>Relatório em PDF</h3>
- <p class="sec">A avaliação, a NR-17 e tudo o que você preencheu. Sai marcado como "Teste, sem validade".</p>
- <button id="pdf" class="prim">Gerar PDF</button>
- <div class="sec" id="pdfTxt" role="status"></div></div>
  <details class="bloco" id="iaBox" hidden><summary>Textos escritos por IA <span id="iaSit"></span></summary>
  <p class="sec">Com uma chave da Claude, a IA escreve os textos da AEP e da AET e um parecer no PDF. Sem a chave, saem só as medidas. Cada documento gasta créditos da sua conta.</p>
  <p class="sec"><b>Vão pela internet:</b> tipo de trabalho, setor, descrição da tarefa, ângulos, métodos, respostas e a avaliação. <b>Não vão:</b> fotos (a menos que você marque abaixo), o texto que você corrigiu, empresa, posto, quem avaliou, relatos e responsáveis.</p>
@@ -261,12 +299,12 @@ body:has(#fim:not([hidden])) :is(main,nav){max-width:1360px}
  <label class="agOk"><input type="checkbox" id="iaFotos"> Deixar a IA olhar as fotos das operações: ela vê o objeto, a pega e o entorno, que a medida não vê. Gasta mais créditos e pede confirmação antes de enviar.</label>
  <label class="agOk" id="iaUsarRot"><input type="checkbox" id="iaUsar" checked> Incluir o parecer da IA no PDF</label>
  <p class="sec" id="iaTxt" role="status"></p></details>
- </div>
- <div id="agArea" hidden><h2>Avaliação por agentes de IA</h2>
+ <details class="bloco ext" id="agArea" hidden><summary>Avaliação por agentes de IA</summary>
  <p class="sec">Gera um pacote com os dados do posto e as fotos borradas. Ele não leva empresa, avaliador, escuta nem responsáveis. O envio é seu: daqui nada sai sozinho.</p>
  <button id="agPrep">Preparar pacote para os agentes</button>
  <div class="bloco" id="agBox" hidden></div>
- <p class="sec" id="agTxt" role="status"></p></div>
+ <p class="sec" id="agTxt" role="status"></p></details>
+ </div>
  <button id="novo">Começar outra avaliação</button>
 </section>
 </main>
@@ -794,7 +832,6 @@ function grafico() {
 $('cam').onchange = $('gal').onchange = e => { receber(e.target.files); e.target.value = ''; };
 $('verPq').onclick = () => { tela(3); $('pqBox').open = true; $('pqBox').scrollIntoView(); };
 $('irPerg').onclick = () => { tela(2); $('perg').scrollIntoView(); $('perg').focus({ preventScroll: true }); };
-$('irDocs').onclick = $('irDocs2').onclick = () => $('docs').scrollIntoView();
 $('frCam').onchange = $('frGal').onchange = e => { adicionarFrente(e.target.files); e.target.value = ''; };
 $('frIr').onclick = () => { tela(1); $('frBox').scrollIntoView({ block: 'center' }); };
 $('parar').onclick = () => { cancelar = true; envio?.abort(); $('trabTxt').textContent = 'Cancelando…'; };
@@ -878,7 +915,7 @@ function tela(n) {
   telaAtual = n; if (n === 1) for (const f of fotos) if (f.aval) pintarFoto(f); $('imgs').hidden = !quadros.length; $('semImg').hidden = !!quadros.length; if (n === 2) { sugerir(); pintarFicha(); entrarQuest(); }
   $('inicio').hidden = n !== 1; $('res').hidden = n !== 2; $('fim').hidden = n !== 3;
   document.querySelectorAll('nav button').forEach(b => +b.dataset.ir === n ? b.setAttribute('aria-current', 'step') : b.removeAttribute('aria-current'));
-  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { $('revBox').hidden = !textoFoto; pintarDocTipo(); if (revAberta) abrirRev(docTipo(), false); else if (!docBase && textoFoto) montarQuest().then(() => { if (telaAtual === 3) { pintarParecer(); montarFatores(); } }); if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); montarFerr(); pintarPosturas(); }
+  falha(''); scrollTo(0, 0); pintarVisto(); if (n === 2 && quadros.some(q => q.m)) grafico(); if (n === 1) montarFicha(); if (n === 3) { $('revBox').hidden = !textoFoto; pintarDocTipo(); if (textoFoto) abrirRev(docTipo()).then(() => { if (telaAtual === 3) { pintarParecer(); montarFatores(); } }); if (metodos) pintarMetodos(); montarFatores(); montarGuardar(); montarFerr(); pintarPosturas(); }
   if (n === 2 && quadros[atual]?.p) mostrar(); $('semImg').hidden ||= fotos.length > 0;
 }
 function falha(t) { $('falha').textContent = t; $('falha').hidden = !t; }
@@ -1843,7 +1880,7 @@ pintarOps();
 // ---------- AEP e AET no modelo da ergonomista (no app do celular, montadas no próprio aparelho) ----------
 const urlsAep = [];
 // O que a pessoa mudou no documento: { chave: { v: texto, de: o que o app dizia } }. Chave com "AEP::" ou "AET::" vale só para aquele documento.
-let docEd = { ed: {}, ia: {}, n: 0 }, docCap = [], docBase = null, revDoc = '', vezRev = 0, revAberta = false; const revAbertas = new Set();
+let docEd = { ed: {}, ia: {}, n: 0 }, docCap = [], docBase = null, revDoc = '', vezRev = 0, revAberta = false;
 const resumoDe = x => { let h = 5381; for (const c of JSON.stringify(x)) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h; };
 const aspa = (doc, k) => (textoFoto.soDoDocumento(k) ? doc + '::' : '') + k, idLinha = x => x.id + '/' + x.quadro;
 // Busca o documento como o app e a IA o deixaram. ia: false = não chama; true = chama se ainda não escreveu; 'nova' = escreve de novo.
@@ -1899,10 +1936,12 @@ function estimadosDoc() {
 async function gerarAEP(doc = 'AEP') {
   const bs = [$('aepGerar'), $('aetGerar')]; bs.forEach(x => { x.disabled = true; });
   try {
-    const diz = t => { sit('aepTxt', 'info'); $('aepTxt').textContent = t; }, b = await prepararDoc(doc, true, diz), chave = b.comIA;
+    const diz = t => { sit('aepTxt', 'info'); $('aepTxt').textContent = t; };
+    if (iaEm) { diz('Esperando a IA terminar os textos…'); await iaEm.catch(() => {}); }
+    const b = await prepararDoc(doc, true, diz), chave = b.comIA;
     diz('Gerando o Excel e o Word…');
     const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify({ ...b.corpo, aval: docFinal(b, { limpar: true }), capturas: docCap.map(({ jpeg, w, h }) => ({ jpeg, w, h })) }) })).json();
-    r.aviso = b.aviso || (b.velha ? 'com os textos que a IA escreveu antes das últimas mudanças. Para atualizar, use "Escrever de novo com a IA" em Revisar documento.' : null);
+    r.aviso = b.aviso || (b.velha ? 'com os textos que a IA escreveu antes das últimas mudanças. Para atualizar, use "Escrever de novo com a IA", ao lado do documento.' : null);
     urlsAep.splice(0).forEach(u => URL.revokeObjectURL(u));
     const XL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', WD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     const blob = (b64, tipo) => new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: tipo });
@@ -1932,7 +1971,7 @@ let vezQ = 0, relogioQ = 0; const qAbertas = new Set();
 function pintarDocTipo() {
   const d = docTipo(); if ($('qDoc')) $('qDoc').textContent = d;
   $('aepGerar').hidden = d !== 'AEP'; $('aetGerar').hidden = d !== 'AET'; document.querySelectorAll('[data-rev]').forEach(b => { b.hidden = b.dataset.rev !== d; });
-  $('docT').textContent = d + ', em Excel e Word';
+  $('docT').textContent = d + ', em Excel e Word'; $('trocaDoc').textContent = 'Trocar para ' + (d === 'AEP' ? 'AET' : 'AEP');
 }
 const qDiz = (t, tipo = 'sec') => { sit('qTxt', tipo); $('qTxt').replaceChildren(...[].concat(t)); };
 // ia: false monta só com o app; true pede à IA se ela ainda não escreveu este documento.
@@ -2054,37 +2093,42 @@ function pintarSelos(secs = textoFoto.secoes(docFinal(docBase))) {
     for (const e of document.querySelectorAll('[data-selo="' + s.titulo.replace(/"/g, '') + '"]')) { e.className = 'selo' + (c ? ' c' : n && !v ? ' f' : ''); e.textContent = c ? c + ' a conferir' : !n ? '' : v ? (v === n ? 'em branco' : v + ' em branco') : '✓ completo'; e.hidden = !e.textContent; }
   }
   if ($('qConta')) $('qConta').textContent = qc + ' a conferir, ' + qv + ' em branco';
-  if ($('revConta')) $('revConta').textContent = conf + ' a conferir, ' + vaz + ' em branco';
+  if ($('revConta')) $('revConta').textContent = conf || vaz ? [conf && conf + ' a conferir', vaz && vaz + ' em branco'].filter(Boolean).join(' · ') : '✓ Nada a conferir';
 }
 function campoDoc(c, cru, refaz) {
-  const id = 'rv_' + Math.random().toString(36).slice(2), auto = cru.get(c.k)?.texto ?? '', tag = no('span', { className: 'tag' }), cx = no('div'), curto = c.texto;
+  const id = 'rv_' + Math.random().toString(36).slice(2), auto = cru.get(c.k)?.texto ?? '', tag = no('span', { className: 'tag' }), cx = no('div', { className: 'cel' }), curto = c.texto;
   const el = c.opcoes ? no('select', { id }) : no('textarea', { id, maxLength: 4000, rows: 1, value: c.texto });
   if (c.opcoes) { for (const o of ['', ...c.opcoes, ...(c.texto && !c.opcoes.includes(c.texto) ? [c.texto] : [])]) el.add(new Option(o || 'A preencher', o)); el.value = curto; }
-  const salvo = () => docEd.ed[aspa(revDoc, c.k)], [linha, qual] = linhaDaChave(c.k), alta = () => { if (!c.opcoes) { el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; } };
+  el.dataset.k = c.k;
+  const salvo = () => docEd.ed[aspa(revDoc, c.k)], [linha, qual] = linhaDaChave(c.k), alta = () => { if (c.opcoes || (FS && el.closest('#rev'))) return; el.style.height = 'auto'; el.style.height = el.scrollHeight + 2 + 'px'; };
   const volta = no('button', { type: 'button', className: 'leve', onclick: () => { if (qual === 'exigencias') { delete linha.dono.postura; delete linha.dono.posturaDe; } else delete docEd.ed[aspa(revDoc, c.k)]; salvar(); refaz(); pintarPosturas(); } }, 'Voltar ao do app'), aviso = no('p', { className: 'ajuda' });
-  const diz = sug => { cx.className = sug && el.value ? 'suj' : ''; tag.textContent = sug && el.value ? 'a conferir' : ''; const s = salvo(), meu = qual === 'exigencias' ? linha.dono.postura != null : !!s; volta.hidden = !meu || c.k.includes('|+'); const mudou = s && s.de !== auto; aviso.hidden = !mudou; aviso.textContent = mudou ? 'O app mudou este campo depois que você escreveu: ' + (auto || 'em branco') : ''; };
+  const ok = no('button', { type: 'button', className: 'leve ok1', onclick: () => { gravarDoc(c.k, el.value, auto, true); salvar(); diz(false); pintarSelos(); if (linha) pintarPosturas(); if (/\|r:/.test(c.k)) montarFatores(); el.focus(); } }, 'Confirmar');
+  const diz = sug => { cx.classList.toggle('suj', !!(sug && el.value)); ok.hidden = !(sug && el.value); tag.textContent = sug && el.value ? 'a conferir' : ''; const s = salvo(), meu = qual === 'exigencias' ? linha.dono.postura != null : !!s; volta.hidden = !meu || c.k.includes('|+'); const mudou = s && s.de !== auto; aviso.hidden = !mudou; aviso.textContent = mudou ? 'O app mudou este campo depois que você escreveu: ' + (auto || 'em branco') : ''; };
   el.oninput = () => { gravarDoc(c.k, el.value, auto); alta(); diz(false); };
   el.onchange = () => { salvar(); pintarSelos(); if (linha) pintarPosturas(); if (/\|r:/.test(c.k)) montarFatores(); };
   // A frase da lista é longa e a caixa corta: mostra a escolhida inteira logo abaixo.
   const frase = no('p', { className: 'frase' }), poeFrase = () => { frase.textContent = el.value; frase.hidden = !c.opcoes || el.value.length < 28; };
   el.addEventListener('input', poeFrase); poeFrase();
-  diz(c.sugerido); cx.append(no('label', { className: 'l', htmlFor: id }, c.rot, tag), el, frase, aviso, volta);
+  diz(c.sugerido); cx.append(no('label', { className: 'l', htmlFor: id }, c.rot, tag), el, frase, aviso, ok, volta);
   // Atalhos: um toque preenche, e ainda dá para escrever os números, como "12 homens e 3 mulheres".
   if (/^ambiente\||^ambientais\|[^|]*\|1$/.test(c.k)) el.after(no('div', { className: 'ops' }, ...['Atende', 'Atende parcialmente', 'Não atende', 'Não se aplica'].map(t => no('button', { type: 'button', className: 'op', onclick: () => { const resto = el.value.replace(/^(Atende parcialmente|Atende|Não atende|Não se aplica)\.?\s*/i, ''); el.value = t + (resto ? '. ' + resto : ''); el.oninput(); el.onchange(); } }, t))));
   if (c.k === 'populacao|Gênero:') el.after(no('div', { className: 'ops' }, ...['Homens', 'Mulheres', 'Homens e mulheres'].map(t => no('button', { type: 'button', className: 'op', onclick: () => { el.value = t; el.oninput(); el.onchange(); } }, t))));
   cx.alta = alta; return cx;
 }
-function encherSecao(titulo, corpo) {
-  const refaz = () => { encherSecao(titulo, corpo); pintarSelos(); }, s = textoFoto.secoes(docFinal(docBase)).find(x => x.titulo === titulo), cru = camposDe(textoFoto.secoes(docFinal(docBase, { cru: true }))), l = [], cxs = [];
+function encherSecao(titulo, corpo, papel = false, pre = null) {
+  const refaz = () => { encherSecao(titulo, corpo, papel); pintarSelos(); }, s = pre?.s ?? textoFoto.secoes(docFinal(docBase)).find(x => x.titulo === titulo), cru = pre?.cru ?? camposDe(textoFoto.secoes(docFinal(docBase, { cru: true }))), l = [], cxs = [], linhas = [];
   if (!s) return corpo.replaceChildren();
   for (const n of s.notas) if (!/^Inserir a captura/.test(n)) l.push(no('p', { className: 'ajuda larga' }, n));
   if (/^Registro Fotográfico/.test(titulo)) l.push(no('p', { className: 'ajuda larga' }, 'As fotos que não estão na análise saem aqui. A legenda é editada na Captura.'));
   for (const it of s.itens) {
     const cs = it.campos.map(c => campoDoc(c, cru, refaz)); cxs.push(...cs);
     const f = it.grupo === 'analise' && (fotos.find(x => x.id === it.id.split('/')[0])?.url || imgPos.get(it.id));
-    const tirar = it.grupo && (it.grupo !== 'analise' || it.id[0] === '+') ? [no('button', { type: 'button', className: 'leve', onclick: () => { docEd.ed[aspa(revDoc, it.grupo + '|' + it.id + '|apagar')] = { v: '1', de: '' }; salvar(); refaz(); } }, 'Tirar do documento')] : [];
+    const tira = () => { docEd.ed[aspa(revDoc, it.grupo + '|' + it.id + '|apagar')] = { v: '1', de: '' }; salvar(); refaz(); };
+    const tirar = it.grupo && (it.grupo !== 'analise' || it.id[0] === '+') ? [papel ? no('button', { type: 'button', className: 'tira', title: 'Tirar do documento', 'aria-label': 'Tirar do documento', onclick: tira }, '×') : no('button', { type: 'button', className: 'leve', onclick: tira }, 'Tirar do documento')] : [];
+    if (papel) { linhas.push({ it, cs, foto: f, tirar }); continue; }
     l.push(no('div', { className: 'item' + (it.campos.length === 1 && it.campos[0].rot === 'Texto' ? ' larga' : '') }, ...(f ? [no('img', { className: 'mini', src: f, alt: '' })] : []), ...(it.titulo ? [no('h4', {}, it.titulo)] : []), ...cs, ...tirar));
   }
+  if (papel) l.push(...tabelasDoc(linhas));
   const pe = [], fora = s.nova ? Object.keys(docEd.ed).filter(k => k.replace(/^AE[PT]::/, '').startsWith(s.nova + '|') && k.endsWith('|apagar') && (!k.includes('::') || k.startsWith(revDoc))) : [];
   if (contaDe(s)[0]) pe.push(no('button', { type: 'button', style: 'width:auto;margin:0', onclick: () => { const ja = textoFoto.secoes(docFinal(docBase)).find(x => x.titulo === titulo); for (const c of ja?.itens.flatMap(i => i.campos) || []) if (c.sugerido && c.texto) gravarDoc(c.k, c.texto, cru.get(c.k)?.texto ?? '', true); salvar(); refaz(); pintarPosturas(); if (s.nova) montarFatores(); } }, 'Está tudo certo nesta seção'));
   const semVer = /Amplitudes Articulares/i.test(titulo) ? s.itens.flatMap(i => i.campos).filter(c => c.opcoes?.includes('Não Observado') && !c.texto) : [];
@@ -2099,32 +2143,91 @@ function encherSecao(titulo, corpo) {
     if (docCap.length < 6) pe.push(no('label', { className: 'arq', style: 'width:auto;margin:0' }, 'Incluir captura', inp));
   }
   if (pe.length) l.push(no('div', { className: 'lado larga' }, ...pe));
-  corpo.replaceChildren(...l); cxs.forEach(x => x.alta());
+  corpo.replaceChildren(...l); if (!papel) cxs.forEach(x => x.alta()); else if (!pre) altas(corpo);
 }
 async function lerCaptura(a) {
   const u = URL.createObjectURL(a); try { const im = new Image(); im.src = u; await im.decode(); const f = Math.min(1, 1400 / Math.max(im.naturalWidth, im.naturalHeight)), k = no('canvas', { width: Math.round(im.naturalWidth * f), height: Math.round(im.naturalHeight * f) }), x = k.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, k.width, k.height); x.drawImage(im, 0, 0, k.width, k.height); return { jpeg: k.toDataURL('image/jpeg', 0.88).split(',')[1], w: k.width, h: k.height }; } finally { URL.revokeObjectURL(u); }
 }
 const erroRev = t => { sit('revTxt', 'aviso erro'); $('revTxt').textContent = t; };
-async function abrirRev(doc, ia = true) {
-  const meu = ++vezRev, bs = [...document.querySelectorAll('[data-rev]')]; bs.forEach(x => { x.disabled = true; });
-  try {
-    const b = await prepararDoc(doc, ia, t => { sit('revTxt', 'info'); $('revTxt').textContent = t; }); if (meu !== vezRev) return;
-    docBase = b; revDoc = doc; revAberta = true; const secs = textoFoto.secoes(docFinal(b)), chave = !!localStorage.getItem(IA_CHAVE);
-    sit('revTxt', b.aviso || b.velha ? 'aviso' : 'sec'); $('revTxt').textContent = b.aviso ? doc + ' aberta, ' + b.aviso : b.velha ? 'Você mudou respostas depois que a IA escreveu. Os textos dela podem estar desatualizados.' : !b.comIA ? 'Sem a chave da IA, os textos ficam em branco para você escrever.' : '';
-    let certo; const deNovo = no('button', { type: 'button', className: 'leve', onclick: () => { if (b.comIA && !certo) { certo = true; deNovo.textContent = 'Toque de novo: gasta créditos e troca as recomendações da IA'; setTimeout(() => { certo = false; deNovo.textContent = 'Escrever de novo com a IA'; }, 5000); return; } abrirRev(doc, 'nova'); } }, b.comIA ? 'Escrever de novo com a IA' : 'Escrever os textos com a IA');
-    $('rev').replaceChildren(no('div', { className: 'lado' }, no('b', {}, doc), no('span', { id: 'revConta', className: 'sec' }), ...(chave ? [deNovo] : []), no('button', { type: 'button', className: 'leve', onclick: fecharRev }, 'Fechar revisão')),
-      no('div', { className: 'g3' }, ...secs.map(s => {
-        const corpo = no('div', { className: 'corpo' }), selo = no('span', { className: 'selo' }); selo.dataset.selo = s.titulo.replace(/"/g, '');
-        const d = no('details', { className: 'bloco rs', open: revAbertas.has(s.titulo), ontoggle: () => { revAbertas[d.open ? 'add' : 'delete'](s.titulo); if (d.open) encherSecao(s.titulo, corpo); } }, no('summary', {}, s.titulo, selo), corpo); return d;
-      })),
-      no('div', { className: 'lado', id: 'revPe' }, no('button', { type: 'button', className: 'prim', style: 'min-height:52px;font-size:16px', onclick: () => { $('docs').scrollIntoView(); gerarAEP(doc); } }, 'Gerar ' + doc + ' com as correções')));
-    pintarSelos(secs);
-  } catch (e) { if (meu === vezRev) erroRev('Não deu certo: ' + e.message); }
-  finally { bs.forEach(x => { x.disabled = false; }); }
+// ---------- Etapa 3: o documento na tela. Cada seção como no Excel, com os campos editáveis no lugar. ----------
+const FS = !!window.CSS?.supports?.('field-sizing', 'content');
+function altas(raiz) { if (FS) return; const ts = [...raiz.querySelectorAll('textarea')]; ts.forEach(t => { t.style.height = 'auto'; }); const hs = ts.map(t => t.scrollHeight); ts.forEach((t, i) => { t.style.height = hs[i] + 2 + 'px'; }); }
+const LARG = { Foto: '120px', Item: '24%', 'Item Avaliado': '24%', 'Sim/Não': '140px', 'Atende?': '130px', Exposição: '120px', Referência: '110px', Risco: '110px', Situação: '36%' };
+function tabelasDoc(linhas) {
+  const gs = [], forma = it => (it.campos.length === 1 && it.campos[0].rot === 'Texto' ? 'texto' : it.campos.length === 1 && !it.titulo ? 'par' : 'tab' + it.campos.map(c => c.rot).join('¦'));
+  for (const x of linhas) { const f = forma(x.it); if (gs.at(-1)?.f === f) gs.at(-1).l.push(x); else gs.push({ f, l: [x] }); }
+  const col = n => no('col', LARG[n] ? { style: 'width:' + LARG[n] } : {});
+  return gs.map(({ f, l }) => {
+    if (f === 'texto') return no('div', { className: 'dtxt' }, ...l.flatMap(x => [...x.cs, ...x.tirar]));
+    if (f === 'par' || (l.length === 1 && l[0].cs.length > 5)) return no('table', { className: 'dpar' }, no('colgroup', {}, no('col', { style: 'width:34%' }), no('col')), no('tbody', {}, ...l.flatMap(({ it, cs, tirar }) => [
+      ...(it.titulo ? [no('tr', {}, no('th', { colSpan: 2 }, it.titulo))] : []),
+      ...cs.map((cx, j) => no('tr', {}, no('th', { scope: 'row' }, it.campos[j].rot), no('td', {}, cx, ...(j === cs.length - 1 ? tirar : []))))])));
+    const comT = l.some(x => x.it.titulo || x.foto), comTira = l.some(x => x.tirar.length), cab = l[0].it.campos.map(c => c.rot), t0 = l[0].it.grupo === 'analise' ? 'Foto' : 'Item';
+    return no('table', { className: 'dtab' }, no('colgroup', {}, ...(comT ? [col(t0)] : []), ...cab.map(col), ...(comTira ? [no('col', { style: 'width:42px' })] : [])),
+      no('thead', {}, no('tr', {}, ...(comT ? [no('th', { scope: 'col' }, t0)] : []), ...cab.map(r => no('th', { scope: 'col' }, r)), ...(comTira ? [no('th', { scope: 'col' }, no('span', { className: 'sr' }, 'Tirar'))] : []))),
+      no('tbody', {}, ...l.map(({ it, cs, foto, tirar }) => no('tr', {}, ...(comT ? [no('td', { className: 't' }, ...(foto ? [no('img', { className: 'mini', src: foto, alt: '' })] : []), it.titulo || '')] : []), ...cs.map(cx => no('td', {}, cx)), ...(comTira ? [no('td', {}, ...tirar)] : [])))));
+  });
 }
-function fecharRev() { vezRev++; revAberta = false; revAbertas.clear(); $('rev').replaceChildren(); sit('revTxt', 'sec'); $('revTxt').textContent = ''; }
+const nomeDoc = d => (d === 'AET' ? 'Análise Ergonômica do Trabalho – AET' : 'Avaliação Ergonômica Preliminar - AEP');
+// Redesenha a partir da base já montada. Mantém na tela o que ela estava vendo: o campo em que estava, a seção ou o "Mais da avaliação".
+function desenharDoc() {
+  if (!docBase || !revAberta) return;
+  const a = document.activeElement, k = $('rev').contains(a) ? a.dataset.k : null, mais = $('maisDoc'), tinha = !!$('rev').querySelector('.ds'), vis = [...document.querySelectorAll('#rev .ds')].find(e => e.getBoundingClientRect().bottom > 70);
+  const ref = !tinha ? null : k ? () => $('rev').querySelector('[data-k="' + CSS.escape(k) + '"]') : mais.getBoundingClientRect().top < innerHeight * 0.6 ? () => mais : vis ? (id => () => $(id))(vis.id) : null, y0 = ref?.()?.getBoundingClientRect().top;
+  const secs = textoFoto.secoes(docFinal(docBase)), cru = camposDe(textoFoto.secoes(docFinal(docBase, { cru: true }))), toc = [];
+  $('rev').replaceChildren(no('div', { className: 'capa' }, no('p', {}, 'Teste, sem validade'), no('h2', {}, nomeDoc(revDoc))), ...secs.map((s, i) => {
+    const corpo = no('div', { className: 'dcorpo' }), selo = no('span', { className: 'selo' }), selo2 = no('span', { className: 'selo' }); selo.dataset.selo = selo2.dataset.selo = s.titulo.replace(/"/g, '');
+    encherSecao(s.titulo, corpo, true, { s, cru });
+    toc.push(no('a', { href: '#ds' + i, title: s.titulo, onclick: e => { e.preventDefault(); $('ds' + i)?.scrollIntoView({ block: 'start' }); } }, no('span', {}, s.titulo), selo2));
+    return no('section', { className: 'ds', id: 'ds' + i, 'aria-label': s.titulo }, no('h3', {}, no('span', {}, s.titulo), selo), corpo);
+  }));
+  $('docSum').replaceChildren(...toc); altas($('rev')); pintarSelos(secs);
+  const n = ref?.(); if (n && y0 != null) scrollBy(0, n.getBoundingClientRect().top - y0); if (k) n?.focus({ preventScroll: true });
+}
+function pintarIaDoc(b) {
+  if (!localStorage.getItem(IA_CHAVE) || iaEm) return $('iaDoc').replaceChildren();
+  let certo; const deNovo = no('button', { type: 'button', className: 'leve', onclick: () => { if (b.comIA && !certo) { certo = true; deNovo.textContent = 'Toque de novo: gasta créditos e troca as recomendações da IA'; setTimeout(() => { certo = false; deNovo.textContent = 'Escrever de novo com a IA'; }, 5000); return; } escreverIA(revDoc, 'nova'); } }, b.comIA ? 'Escrever de novo com a IA' : 'Escrever os textos com a IA');
+  $('iaDoc').replaceChildren(deNovo);
+}
+// ia: true escreve com a IA se ela ainda não escreveu (o documento aparece antes, sem esperar); false não chama; 'nova' escreve de novo.
+let iaEm = null;
+async function abrirRev(doc, ia = true) {
+  const meu = ++vezRev;
+  try {
+    const b = await prepararDoc(doc, false, t => { if (!iaEm) { sit('revTxt', 'info'); $('revTxt').textContent = t; } }); if (meu !== vezRev) return;
+    docBase = b; revDoc = doc; revAberta = true; desenharDoc();
+    const escrever = !!localStorage.getItem(IA_CHAVE) && (ia === 'nova' || (ia === true && !b.comIA));
+    if (!iaEm) { sit('revTxt', b.aviso || b.velha ? 'aviso' : 'sec'); $('revTxt').textContent = b.aviso ? doc + ' montada, ' + b.aviso : b.velha ? 'Você mudou respostas depois que a IA escreveu. Os textos dela podem estar desatualizados: use "Escrever de novo com a IA", ao lado.' : !b.comIA && !escrever ? 'Sem a chave da IA, os textos ficam em branco para você escrever.' : ''; }
+    pintarIaDoc(b); if (escrever) escreverIA(doc, ia);
+  } catch (e) { if (meu === vezRev) erroRev('Não deu para montar o documento: ' + e.message); }
+}
+async function escreverIA(doc, modo = true) {
+  if (iaEm) return;
+  const diz = t => { sit('revTxt', 'info'); $('revTxt').textContent = t + ' Enquanto isso, confira o resto.'; };
+  iaEm = prepararDoc(doc, modo, diz); $('iaDoc').replaceChildren();
+  try { const b = await iaEm; iaEm = null; if (telaAtual !== 3 || revDoc !== doc) return; await abrirRev(doc, false); if (b.comIA && !b.aviso) { sit('revTxt', 'ok'); $('revTxt').textContent = 'A IA escreveu os textos. O que ela escreveu está em amarelo, a conferir.'; } }
+  catch (e) { iaEm = null; erroRev('A IA não escreveu: ' + e.message); pintarIaDoc(docBase || {}); }
+}
+// "Próximo a conferir" e "Próximo em branco": vai ao campo seguinte, depois do último visitado.
+let ultimoDoc = null;
+function irProximo(branco) {
+  const fs = [...$('rev').querySelectorAll(branco ? '.cel' : '.cel.suj')].filter(e => !branco || !e.querySelector('textarea,select')?.value.trim());
+  const r = ultimoDoc?.isConnected ? ultimoDoc : null, alvo = (r ? fs.find(e => r.compareDocumentPosition(e) & Node.DOCUMENT_POSITION_FOLLOWING) : fs.find(e => e.getBoundingClientRect().top > 90)) || fs[0];
+  $('proxTxt').textContent = alvo ? '' : branco ? 'Nenhum campo em branco.' : 'Nada a conferir.';
+  if (!alvo) return; ultimoDoc = alvo; alvo.scrollIntoView({ block: 'center' }); alvo.querySelector('textarea,select')?.focus({ preventScroll: true });
+}
+$('proxConf').onclick = () => irProximo(false); $('proxBranco').onclick = () => irProximo(true);
+$('rev').addEventListener('focusin', e => { const c = e.target.closest('.cel'); if (c) ultimoDoc = c; });
+// O que ela muda em "Mais da avaliação" (riscos, posturas, matriz, ferramentas) atualiza o documento.
+let relDoc = 0;
+function docMudou(e) {
+  if (!revAberta || telaAtual !== 3 || e.target.closest('#opBox,#iaBox,#agArea')) return;
+  const tudo = !!e.target.closest('#ferrEsc'); clearTimeout(relDoc); relDoc = setTimeout(() => (tudo ? abrirRev(revDoc, false) : desenharDoc()), 250);
+}
+$('maisDoc').addEventListener('change', docMudou); $('maisDoc').addEventListener('click', e => { if (e.target.closest('button')) docMudou(e); });
+$('trocaDoc').onclick = () => { val.id_doc = docTipo() === 'AEP' ? 'AET' : 'AEP'; salvar(); montarIdent(); pintarDocTipo(); abrirRev(docTipo()); };
+function fecharRev() { vezRev++; revAberta = false; $('rev').replaceChildren(); $('docSum').replaceChildren(); sit('revTxt', 'sec'); $('revTxt').textContent = ''; }
 function novaRev() { docEd = { ed: {}, ia: {}, n: 0 }; docCap = []; fecharRev(); docBase = null; revDoc = ''; vezQ++; if ($('qLista')) $('qLista').replaceChildren(); }
-document.querySelectorAll('[data-rev]').forEach(b => { b.onclick = () => abrirRev(b.dataset.rev); });
 $('aepBox').hidden = false; $('aepGerar').onclick = () => gerarAEP('AEP'); $('aetGerar').onclick = () => gerarAEP('AET'); pintarDocTipo();
 carregarMais();
 let pdfUrl = null;
@@ -2191,6 +2294,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 47.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 48.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
