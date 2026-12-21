@@ -520,6 +520,12 @@ Corrija: o que não tem base; nível de item sem dado que o sustente; texto que 
 Corrija também todo texto que ela não escreveria: lista no lugar de raciocínio, frase genérica que serviria para qualquer posto, menção a foto, imagem ou aplicativo. Se vier uma "Conferência automática", resolva cada ponto dela.
 Devolva o rascunho final completo e, em "correcoes", uma frase por correção (lista vazia se nada mudou).`;
 
+export const CORRECOES = `
+
+Em "contexto.da_ergonomista" está o que a ergonomista deixou no documento, na tela. Em "correcoes": a seção, o campo, o que estava ("antes") e o que ela deixou ("valor"). Em "recomendacoes_removidas": as recomendações que ela tirou.
+- O que ela deixou vale mais que a medida, a estimativa e a perícia. Escreva a partir disso e deixe todas as seções coerentes com isso: análise, itens, classificação, conclusão e recomendações.
+- Não contradiga nem repita o que ela escreveu: esses campos ficam como ela deixou. As recomendações dela já estão no documento: as suas completam as dela.
+- Não proponha de novo uma recomendação que ela tirou.`;
 export const PERICIA = `
 
 Há uma perícia visual em "contexto.pericia": uma leitura independente de cada operação, com o número dela em "n". Com ela:
@@ -595,7 +601,8 @@ export async function escrever(aval, contexto, chave, { doc = 'AEP', fetch = glo
   const ja = Object.fromEntries(Object.keys(GRUPOS).map(g => [g, Object.keys(aval[g] || {}).sort()]));
   const dados = JSON.stringify({ contexto, amplitudes_medidas: Object.fromEntries(Object.entries(aval.amplitudes || {}).map(([k, v]) => [k, (v.texto || 'A classificar') + (v.refs?.length ? ` (${opsTxt(v.refs)})` : '')])),
     ferramentas: (aval.ferramentas || []).map(f => ({ nome: f.texto, resultado: f.resultado, risco: f.risco })), ja_sugerido: ja }, null, 1);
-  const base = regras(doc) + (contexto?.pericia?.length ? PERICIA : ''), k = chave.trim();
+  const dela = contexto?.da_ergonomista || {};
+  const base = regras(doc) + (contexto?.pericia?.length ? PERICIA : '') + (dela.correcoes?.length || dela.recomendacoes_removidas?.length ? CORRECOES : ''), k = chave.trim();
   aoAvancar(`A IA está escrevendo a ${doc} (redator)…`);
   const r = await chamar({ chave: k, sistema: base, conteudo: 'Dados (JSON):\n' + dados, esquema: ESQUEMA_AEP, fetch, tempo });
   aoAvancar(`O revisor está conferindo a ${doc}…`);

@@ -548,8 +548,8 @@ details.pos[open] > summary > span { display: flex; justify-content: space-betwe
  <div id="ferBox" hidden><div id="ferP"></div></div>
  <div id="maisBox" hidden><h2>Carga mental do posto</h2><p class="sec">Valem para o posto inteiro, não para uma foto. As outras ferramentas estão em cada foto, acima.</p><div id="mais"></div></div>
  <section class="bloco" id="iaGer" aria-labelledby="iaGerT" hidden><h2 id="iaGerT">Gerar por IA</h2>
- <p class="sec">A IA preenche o que está em branco nas ferramentas de cada foto e escreve os textos do documento. O que ela preencher fica em amarelo, a conferir.</p>
- <p class="ajuda">Vão pela internet: tipo de trabalho, setor, descrição da tarefa, ângulos, escores e as perguntas das ferramentas. Não vão: legendas, empresa, posto, quem avaliou e relatos. Fotos, só se você marcar isso no Documento, em Textos escritos por IA.</p>
+ <p class="sec">A IA preenche o que está em branco nas ferramentas de cada foto e escreve os textos do documento a partir do que está na página: o que você respondeu ou corrigiu vale e ela não troca. O que ela preencher fica em amarelo, a conferir. Pode gerar de novo depois de corrigir.</p>
+ <p class="ajuda">Vão pela internet: tipo de trabalho, setor, descrição da tarefa, ângulos, escores, as perguntas das ferramentas e o que você corrigiu no documento. Não vão: legendas das fotos, empresa, posto, quem avaliou, relatos e responsáveis. Fotos, só se você marcar isso no Documento, em Textos escritos por IA.</p>
  <button class="prim" id="iaGerar" type="button">Gerar por IA</button>
  <p class="sec" id="iaGerTxt" role="status"></p></section>
  <button data-ir="3">Ver o documento</button>
@@ -638,7 +638,7 @@ details.pos[open] > summary > span { display: flex; justify-content: space-betwe
  <p class="sec">Use só se a empresa pedir. Sem preencher, nada fica pendente e a matriz não sai no relatório. A severidade é sempre sua. A probabilidade vem sugerida. A matriz é provisória.</p>
  <div id="matriz" class="g3"></div></details>
  </details>
- <details class="bloco ext" id="ferPBox"><summary>Ferramentas da foto principal que entram</summary>
+ <details class="bloco ext" id="ferPBox" hidden><summary>Ferramentas da foto principal que entram</summary>
  <p class="sec">Vêm marcadas as que você começou a preencher. Ferramenta incompleta entra dizendo o que falta. As das outras fotos são escolhidas em cada foto, na Avaliação.</p>
  <div id="ferrEsc"></div></details>
  <details class="bloco ext" id="fichaFimBox" hidden><summary>Guardar para a próxima vez</summary><div id="fichaFim"></div></details>
@@ -651,7 +651,7 @@ details.pos[open] > summary > span { display: flex; justify-content: space-betwe
  <p class="sec" id="opTxt" role="status"></p></details>
  <details class="bloco" id="iaBox" hidden><summary>Textos escritos por IA <span id="iaSit"></span></summary>
  <p class="sec">Com uma chave da Claude, a IA escreve os textos da AEP e da AET e um parecer no PDF. Sem a chave, saem só as medidas. Cada documento gasta créditos da sua conta.</p>
- <p class="sec"><b>Vão pela internet:</b> tipo de trabalho, setor, descrição da tarefa, ângulos, métodos, respostas e a avaliação. <b>Não vão:</b> fotos (a menos que você marque abaixo), o texto que você corrigiu, empresa, posto, quem avaliou, relatos e responsáveis.</p>
+ <p class="sec"><b>Vão pela internet:</b> tipo de trabalho, setor, descrição da tarefa, ângulos, métodos, respostas e a avaliação. <b>Vão também:</b> o que você corrigiu no documento. <b>Não vão:</b> fotos (a menos que você marque abaixo), legendas, empresa, posto, quem avaliou, relatos e responsáveis.</p>
  <label class="l" for="iaChave">Chave da IA (fica guardada só neste aparelho)</label>
  <input class="t" id="iaChave" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
  <div class="lado"><button id="iaGuardar" style="width:auto;margin:0">Guardar chave</button><button id="iaApagar" class="leve">Apagar chave</button></div>
@@ -1424,7 +1424,7 @@ function cartaoFoto(x, l, aceitar) {
   else fig.append(no('p', { className: 'ajuda' }, 'Sem imagem desta postura.'));
   return no('article', { className: 'bloco fFoto', id: 'ff_' + x.n, 'aria-labelledby': 'ffT_' + x.n },
     fig,
-    no('div', { className: 'fCorpo' }, no('h2', { id: 'ffT_' + x.n }, titulo), ...(botoes.length ? [no('div', { className: 'lado' }, ...botoes)] : []), ...ferrDaFoto(x, r, r2, est)));
+    no('div', { className: 'fCorpo' }, no('h2', { id: 'ffT_' + x.n }, titulo), ...(botoes.length ? [no('div', { className: 'lado' }, ...botoes)] : []), ...ferrDaFoto(x, r, r2, est, l.length)));
 }
 // REBA e RULA da foto: cada item editável, montado quando abre.
 function fichaRR(x, n, r, r2, est, extra) {
@@ -1505,8 +1505,13 @@ function pintarCamposExtras() {
   if (!mais) return;
   const ind = indicados()?.metodos || [];
   $('maisBox').hidden = false;
-  $('mais').replaceChildren(...DO_POSTO.filter(k => mais.EXTRAS[k]).map(k => { const x = mais.EXTRAS[k];
-    return formExtra(k, no('details', { className: 'bloco' }, no('summary', {}, x.titulo + (ind.includes(k) ? ' (indicado)' : ''))), { mudou: () => { if (metodos) pintarMetodos(); } }); }));
+  const noDoc = ferramentasPossiveis().map(f => f.k);
+  $('mais').replaceChildren(no('ul', { className: 'ferLista' }, ...DO_POSTO.filter(k => mais.EXTRAS[k]).map(k => {
+    const x = mais.EXTRAS[k], f = { nome: x.nome, k, extra: true }, entra = noDoc.includes(k);
+    const ch = entra ? no('input', { type: 'checkbox', id: 'fe_posto_' + k, checked: ferrMarcada(f), 'aria-label': 'Entra no documento: ' + x.nome, onchange: () => { val['fe_' + x.nome] = ch.checked ? '1' : '0'; agendarSalvar(); } }) : no('span', {});
+    const nm = no('span', {}, x.titulo), d = no('details', { className: 'fi' }, no('summary', { id: 'fs_posto_' + k }, nm, ...(ind.includes(k) ? [no('span', { className: 'ajuda fP' }, 'Indicada para ' + area().nome.toLowerCase() + '.')] : [])));
+    formExtra(k, d, { mudou: () => { if (entra) ch.checked = ferrMarcada(f); if (metodos) pintarMetodos(); } });
+    return no('li', {}, ch, d); })));
 }
 // As respostas dos métodos mudaram: refaz os resultados das ferramentas abertas.
 function pintarResExtras() { if (mais) for (const [k, f] of pintaX) if (f() === false) pintaX.delete(k); }
@@ -1544,16 +1549,21 @@ function preencherLocal(o, k, f) {
   if (mudou) agendarSalvar();
 }
 // As ferramentas da foto: as indicadas pelo que ela mostra e as que ela marcou, com a caixa "entra no documento"; as outras, num seletor.
-function ferrDaFoto(x, r, r2, est) {
+// As indicadas da foto principal, como o cartão dela mostra: o documento usa a mesma regra.
+let indPrincipal = null;
+function ferrDaFoto(x, r, r2, est, l0 = 1) {
   const fichas = Object.keys(mais.FICHAS), indic = indicadasDe(x).filter(([k]) => mais.FICHAS[k] || mais.EXTRAS[k]), ind = indic.map(([k]) => k), porque = Object.fromEntries(indic);
-  const op = operacoes.includes(x.dono), pr = ehPrincipal(x), o = op ? {} : extDe(x), fx = () => fatosDe(x), base = chavePos(x) + '|';
+  const op = operacoes.includes(x.dono), pr = ehPrincipal(x); if (pr) indPrincipal = ind;
+  const o = op ? {} : extDe(x), fx = () => fatosDe(x), base = chavePos(x) + '|';
   const todas = [...fichas, ...(op ? [] : Object.keys(mais.EXTRAS).filter(k => !DO_POSTO.includes(k)))];
   const marcada = k => (mais.FICHAS[k] ? ferrMarcada({ nome: k, k }) : marcadaNaFoto(x, k, ind));
   const marcar = (k, sim) => { const v = sim ? '1' : '0'; if (mais.FICHAS[k] || pr) val['fe_' + nomeFerr(k)] = v; else (x.dono.fe ||= {})[k] = v; agendarSalvar(); };
-  const listadas = todas.filter(k => ind.includes(k) || marcada(k) || fichaAberta.has(base + k)).sort((a, b) => (ind.includes(b) - ind.includes(a)) || (ind.indexOf(a) - ind.indexOf(b)));
+  const escolheu = k => ['1', '0'].includes(mais.FICHAS[k] || pr ? val['fe_' + nomeFerr(k)] : x.dono.fe?.[k]);
+  const listadas = todas.filter(k => ind.includes(k) || marcada(k) || escolheu(k) || fichaAberta.has(base + k)).sort((a, b) => (ind.includes(b) - ind.includes(a)) || (ind.indexOf(a) - ind.indexOf(b)));
   const linha = k => {
     const ch = no('input', { type: 'checkbox', id: 'fe_' + x.n + '_' + k, checked: marcada(k), 'aria-label': 'Entra no documento: ' + nomeFerr(k), onchange: () => { marcar(k, ch.checked); if (mais.FICHAS[k]) pintarFicha(); else if (pr) metodosDepois(); } });
-    const extra = porque[k] ? [no('span', { className: 'ajuda fP' }, 'Indicada para esta foto: ' + porque[k].replace(/^./, c => c.toLowerCase()))] : [];
+    const extra = [...(porque[k] ? [no('span', { className: 'ajuda fP' }, 'Indicada para esta foto: ' + porque[k].replace(/^./, c => c.toLowerCase()))] : []),
+      ...(mais.FICHAS[k] && l0 > 1 ? [no('span', { className: 'ajuda fP' }, 'Marcar ou desmarcar vale para todas as fotos.')] : [])];
     return no('li', {}, ch, mais.FICHAS[k] ? fichaRR(x, k, r, r2, est, extra) : caixaExtra(x, k, { o, fx, pr, ch, ind, extra }));
   };
   if (!op) for (const k of listadas) if (mais.EXTRAS[k]) preencherLocal(o, k, fx());
@@ -2252,14 +2262,14 @@ function ferramentasPossiveis() {
 }
 function ferrMarcada(f) {
   const v = val['fe_' + f.nome]; if (v === '1' || v === '0') return v === '1';
-  const ind = (indicados()?.metodos || []).filter(k => k !== 'OWAS'), comecou = f.extra && Object.values(dadosExtra(f.k)).some(Boolean);
+  const ind = (f.extra && indPrincipal && !DO_POSTO.includes(f.k) ? indPrincipal : indicados()?.metodos || []).filter(k => k !== 'OWAS'), comecou = f.extra && mais.EXTRAS[f.k].campos.some(c => val['x_' + f.k + '_' + c.id] && !val['xe_' + f.k + '_' + c.id]);
   // Ferramenta da lista de "Outros métodos" só vem marcada se ela começou a preencher (ou se está indicada e já tem resultado).
   if (f.extra) return comecou || (ind.includes(f.k) && resExtra(f.k).escore != null);
   if (ind.length) return ind.includes(f.k);
   return f.nome === 'REBA'; // sem indicação: ela usa mais o REBA
 }
 function montarFerr() {
-  const l = ferramentasPossiveis(); $('ferrEsc').hidden = !l.length;
+  const l = ferramentasPossiveis(); $('ferPBox').hidden = !l.length || !!(mais?.FICHAS && textoFoto && campos.length && posturasFicha().length);
   $('ferrEsc').replaceChildren(...l.map(f => { const ch = no('input', { type: 'checkbox', checked: ferrMarcada(f), onchange: () => { val['fe_' + f.nome] = ch.checked ? '1' : '0'; } });
     return no('label', { className: 'ck' }, ch, f.nome + ' — ', no('span', { className: 'ajuda' }, f.status())); }));
 }
@@ -2300,6 +2310,51 @@ pintarOps();
 const urlsAep = [];
 // O que a pessoa mudou no documento: { chave: { v: texto, de: o que o app dizia } }. Chave com "AEP::" ou "AET::" vale só para aquele documento.
 let docEd = { ed: {}, ia: {}, n: 0 }, docCap = [], docBase = null, revDoc = '', vezRev = 0, revAberta = false;
+// ---------- O que ela deixou na página: vai para a IA e vale mais que a medida e a estimativa ----------
+const txtV = v => (v && typeof v === 'object' ? v.texto || '' : String(v ?? '')), curto = (t, n) => { t = String(t || '').trim(); return t.length > n ? t.slice(0, n - 1) + '…' : t; };
+function edicoesDela(doc) {
+  const ed = {};
+  for (const [k, x] of Object.entries(docEd.ed)) { const m = k.match(/^(AEP|AET)::(.*)$/s); if (!m) ed[k] = x; else if (m[1] === doc) ed[m[2]] = x; }
+  for (const x of linhasPostura()) { const k = 'analise|' + idLinha(x) + '|'; if (x.dono.postura) ed[k + 'exigencias'] = { v: x.dono.postura, de: x.dono.posturaDe || '' }; if (x.foto?.mexida) ed[k + 'descricao'] = { v: x.foto.legenda, de: '' }; }
+  return ed;
+}
+// Para saber se o documento mudou depois que a IA escreveu: as correções dela, pelo valor.
+const FORA_MARCA = /^(identificacao|notas_ia)|^plano\|[^|]+\|(Responsável|Setor|Posto|Foto|Book|Data|Status|Observações)/;
+const marcaDela = doc => Object.entries(edicoesDela(doc)).filter(([k]) => !FORA_MARCA.test(k)).map(([k, e]) => [k, e.v]).sort((a, b) => (a[0] < b[0] ? -1 : 1));
+// Sem identificação, nomes, responsáveis, notas nem legendas das fotos: só o conteúdo técnico que ela corrigiu.
+const FORA_IA = /Identificação|Notas da IA|Captura/i, COL_FORA_IA = /^(Responsável|Setor|Posto de Trabalho|Foto|Book)/;
+function paginaIA(doc, base = docBase) {
+  const r = { correcoes: [], recomendacoes_removidas: [] }; if (!base || base.doc !== doc || !textoFoto?.secoes) return r;
+  const ed = edicoesDela(doc);
+  for (const s of textoFoto.secoes(docFinal(base))) if (!FORA_IA.test(s.titulo)) for (const it of s.itens) for (const c of it.campos) {
+    const e = ed[c.k]; if (!e || COL_FORA_IA.test(c.rot) || /^analise\|.*\|descricao$/.test(c.k)) continue;
+    r.correcoes.push({ secao: s.titulo, ...(it.titulo ? { item: it.titulo } : {}), campo: c.rot, valor: curto(c.texto || e.v, 600) || '(apagado)', ...(e.de && e.de !== e.v ? { antes: curto(e.de, 300) } : {}) });
+  }
+  for (const k of Object.keys(ed)) { const m = k.match(/^recomendacoes\|i(\d+)\|apagar$/); const t = m && txtV(base.aval.recomendacoes?.[+m[1]]?.recomendacao); if (t) r.recomendacoes_removidas.push(curto(t, 300)); }
+  return r;
+}
+// Antes de a IA refazer as recomendações: as dela que vieram da IA (corrigidas ou com linha do plano preenchida) viram linhas dela.
+function recsDela(doc) {
+  if (!docBase || docBase.doc !== doc) return [];
+  const ids = new Set();
+  for (const k of Object.keys(docEd.ed)) { const m = k.match(/^(AEP|AET)::(recomendacoes|plano)\|(i\d+)\|(.+)$/); if (m && m[1] === doc && m[4] !== 'apagar' && !docEd.ed[doc + '::recomendacoes|' + m[3] + '|apagar']) ids.add(m[3]); }
+  if (!ids.size) return [];
+  const fin = docFinal(docBase), pl = id => doc + '::plano|' + id + '|';
+  return [...ids].map(id => { const x = fin.recomendacoes.find(y => y.id === id); return x && { recomendacao: txtV(x.recomendacao), justificativa: txtV(x.justificativa), ref: txtV(x.ref),
+    plano: Object.fromEntries(Object.entries(docEd.ed).filter(([k]) => k.startsWith(pl(id))).map(([k, e]) => [k.slice(pl(id).length), e])) }; }).filter(x => x?.recomendacao);
+}
+function poeRecsDela(doc, l) {
+  for (const r of l) {
+    const id = '+' + ++docEd.n, k = 'recomendacoes|' + id + '|'; docEd.ed[k + 'novo'] = { v: '1', de: '' };
+    for (const c of ['recomendacao', 'justificativa', 'ref']) if (r[c]) docEd.ed[k + c] = { v: r[c], de: '' };
+    for (const [col, e] of Object.entries(r.plano)) docEd.ed[doc + '::plano|' + id + '|' + col] = e;
+  }
+}
+// O que está na página, para o parecer do PDF.
+function paginaPdf() {
+  if (!docBase) return {}; const f = docFinal(docBase, { limpar: true });
+  return { documento_na_pagina: { documento: docBase.doc, classificacao: curto(txtV(f.classificacao), 600), conclusao: curto(txtV(f.conclusao), 3000), recomendacoes: (f.recomendacoes || []).map(x => curto(txtV(x.recomendacao), 300)).filter(Boolean) }, da_ergonomista: paginaIA(docBase.doc) };
+}
 const resumoDe = x => { let h = 5381; for (const c of JSON.stringify(x)) h = (h * 33 ^ c.charCodeAt(0)) >>> 0; return h; };
 const aspa = (doc, k) => (textoFoto.soDoDocumento(k) ? doc + '::' : '') + k, idLinha = x => x.id + '/' + x.quadro;
 // Busca o documento como o app e a IA o deixaram. ia: false = não chama; true = chama se ainda não escreveu; 'nova' = escreve de novo.
@@ -2315,8 +2370,8 @@ async function prepararDoc(doc, ia, aoAvancar) {
   const corpo = { fatos: ft(), documento: doc, analise: q && !fp ? ident : null, quadro: q && !fp ? momento ?? atual : null, fotos: fotos.filter(f => !(varias && daOperacao(f))).map(f => ({ principal: f === fp, id: f.id, legenda: f.legenda, avaliacao: f.aval || '', fatos: f.frente ? null : fatosDaFoto(f), em3d: !!f.medidas?.obliqua, insistiu: !!f.insistiu, frente: !!f.frente, nao_medida: !!f.temPessoa && !fatosDaFoto(f), automatica: !f.mexida })), operacoes: ops.map(({ resumo, posturaDe, em3d, postura, corr, base, ...o }) => o), escuta: { ouvidos: String(val.e_ouvidos || ''), relato: val.e_relato || '' }, niosh_il: atualOp ? nioshAtual() : null, ...(atualOp ? escolhaAtual() : {}),
     identificacao: { empresa: val.id_empresa || '', setor: val.id_setor || '', posto: val.id_posto || '', atividade: val.id_atividade || '', avaliador: val.id_avaliador || '', tipo: area().nome },
     contexto: !chave && !docEd.ia[doc] ? {} : { ...(!atualOp ? { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '' } : mais ? dadosIA(q) : { tipo_de_trabalho: area().nome, setor: val.id_setor || '', tarefa: val.id_atividade || '', ...dadosPosto(q) }),
-      ...(ops.length >= 2 ? { operacoes: ops.map((o, i) => ({ n: i + 1, nome: o.nome, respostas: o.fatos, metodos: o.resumo })) } : {}), ...exposicoesIA() } };
-  const antes = docEd.ia[doc], chamar = !!chave && (ia === 'nova' || (ia && !antes)), marca = resumoDe([corpo.contexto, corpo.fatos]);
+      ...(ops.length >= 2 ? { operacoes: ops.map((o, i) => ({ n: i + 1, nome: o.nome, respostas: o.fatos, metodos: o.resumo })) } : {}), ...exposicoesIA(), ...(chave ? { da_ergonomista: paginaIA(doc) } : {}) } };
+  const antes = docEd.ia[doc], chamar = !!chave && (ia === 'nova' || (ia && !antes)), marca = resumoDe([{ ...corpo.contexto, da_ergonomista: undefined }, corpo.fatos, marcaDela(doc)]), dela = chamar && antes ? recsDela(doc) : [];
   // O que a IA já leu para o outro documento é aproveitado: a mesma foto não vai nem é cobrada duas vezes.
   const lidas = chamar && $('iaFotos').checked ? { ...docEd.ia.AEP?.dados?.pericia, ...docEd.ia.AET?.dados?.pericia } : {};
   const nVer = [...corpo.fotos.filter(f => !f.frente).map(f => f.id + '/0'), ...(varias ? ops.filter(o => o.analise).map(o => o.analise + '/' + o.quadro) : corpo.analise ? [corpo.analise + '/' + corpo.quadro] : [])].filter(k => !lidas[k]).length;
@@ -2324,11 +2379,15 @@ async function prepararDoc(doc, ia, aoAvancar) {
   aoAvancar(chamar ? 'A IA está escrevendo a ' + doc + (verFotos ? ' (lê as fotos, escreve e revisa). Leva de 2 a 6 minutos…' : ' (um redator e um revisor). Leva de 1 a 3 minutos…') : 'Montando a ' + doc + '…');
   const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json', ...(chamar ? { 'x-ia-chave': chave } : {}), ...(verFotos ? { 'x-ia-fotos': 'sim' } : {}) }, body: JSON.stringify({ ...corpo, contexto: chamar ? corpo.contexto : {}, previa: true, pericia: lidas, ia: chamar ? null : antes?.dados ?? null }) })).json();
   if (chamar && r.ia) {
-    docEd.ia[doc] = { dados: r.ia, marca }; fotos.forEach(legendar); pintarNR(); questMudou();
+    // A marca fica para a primeira vez que o documento for montado depois: o que a IA escreveu também muda a página (o checklist, por exemplo).
+    docEd.ia[doc] = { dados: r.ia, marca: null }; fotos.forEach(legendar); pintarNR(); questMudou();
     for (const k of Object.keys(docEd.ed)) if (k.startsWith(doc + '::recomendacoes|i') || k.startsWith(doc + '::plano|i')) delete docEd.ed[k]; // eram das recomendações antigas
+    // As recomendações da IA que ela corrigiu viram dela: ficam no documento, com a linha do plano.
+    if (dela.length) poeRecsDela(doc, dela);
     salvar();
-  }
-  return { doc, aval: r.aval, aviso: r.aviso, corpo: { ...corpo, contexto: {} }, comIA: !!docEd.ia[doc], velha: !!docEd.ia[doc] && docEd.ia[doc].marca !== marca };
+  } else if (docEd.ia[doc] && docEd.ia[doc].marca == null) { docEd.ia[doc].marca = marca; salvar(); }
+  const m = docEd.ia[doc]?.marca;
+  return { doc, aval: r.aval, aviso: r.aviso, corpo: { ...corpo, contexto: {} }, comIA: !!docEd.ia[doc], velha: m != null && m !== marca };
 }
 // Para a IA vai só a categoria (Ocasional, Pontual, Intermitente, Frequente), nunca o texto livre.
 function exposicoesIA() {
@@ -2357,10 +2416,10 @@ async function gerarAEP(doc = 'AEP') {
   try {
     const diz = t => { sit('aepTxt', 'info'); $('aepTxt').textContent = t; };
     if (iaEm) { diz('Esperando a IA terminar os textos…'); await iaEm.catch(() => {}); }
-    const b = await prepararDoc(doc, true, diz), chave = b.comIA;
+    const b = await prepararDoc(doc, false, diz), chave = b.comIA;
     diz('Gerando o Excel e o Word…');
     const r = await (await pedir('/aep', { method: 'POST', headers: { ...cab, 'content-type': 'application/json' }, body: JSON.stringify({ ...b.corpo, aval: docFinal(b, { limpar: true }), capturas: docCap.map(({ jpeg, w, h }) => ({ jpeg, w, h })) }) })).json();
-    r.aviso = b.aviso || (b.velha ? 'com os textos que a IA escreveu antes das últimas mudanças. Para atualizar, use "Escrever de novo com a IA", ao lado do documento.' : null);
+    r.aviso = b.aviso || (b.velha ? 'com o que está na página. A IA escreveu antes das suas últimas mudanças: para ela refazer as sugestões, use "Gerar por IA", no fim da Avaliação.' : null);
     urlsAep.splice(0).forEach(u => URL.revokeObjectURL(u));
     const XL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', WD = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
     const blob = (b64, tipo) => new Blob([Uint8Array.from(atob(b64), c => c.charCodeAt(0))], { type: tipo });
@@ -2378,9 +2437,9 @@ async function gerarAEP(doc = 'AEP') {
   finally { bs.forEach(x => { x.disabled = false; }); }
 }
 // ---------- Gerar por IA: preenche as ferramentas de cada foto e escreve os textos do documento ----------
-let gerEm = false, gerCerto = false; const semPonto = t => String(t || '').replace(/^sem os textos da IA:\s*/i, '').replace(/[.\s]+$/, '');
+let gerEm = false; const semPonto = t => String(t || '').replace(/^sem os textos da IA:\s*/i, '').replace(/[.\s]+$/, '');
 const diGer = (t, tipo = 'info') => { sit('iaGerTxt', tipo); $('iaGerTxt').replaceChildren(...[].concat(t)); };
-function pintarGer() { $('iaGer').hidden = !mais?.preencherFerramentas || !textoFoto; if (!gerEm && !gerCerto) $('iaGerar').textContent = val.ia_ger ? 'Gerar de novo por IA' : 'Gerar por IA'; }
+function pintarGer() { $('iaGer').hidden = !mais?.preencherFerramentas || !textoFoto; if (!gerEm) $('iaGerar').textContent = 'Gerar por IA'; }
 function irChave() { tela(3); setTimeout(() => { for (let p = $('iaBox'); p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true; $('iaBox').scrollIntoView({ block: 'center' }); $('iaChave').focus({ preventScroll: true }); }, 60); }
 const txtCampo = (id, v) => { try { return mais.texto(id, v) || v; } catch { return v; } };
 // O que vai de uma foto: as medidas e respostas com o nome de cada campo, os escores e as perguntas das ferramentas. Nada de legenda.
@@ -2413,8 +2472,7 @@ async function gerarPorIA() {
   const chave = localStorage.getItem(IA_CHAVE) || '', b = $('iaGerar');
   if (gerEm || iaEm) return diGer('A IA já está trabalhando. Espere terminar.', 'aviso');
   if (!chave) return diGer(['Falta a chave da IA. ', no('button', { type: 'button', className: 'leve', onclick: irChave }, 'Guardar a chave')], 'aviso');
-  if (val.ia_ger && !gerCerto) { gerCerto = true; b.textContent = 'Toque de novo: gasta créditos e refaz o que a IA preencheu'; setTimeout(() => { gerCerto = false; pintarGer(); }, 5000); return; }
-  gerCerto = false; gerEm = true; b.disabled = true; b.textContent = 'Gerando por IA…';
+  gerEm = true; b.disabled = true; b.textContent = 'Gerando por IA…';
   try {
     if (fotos.some(f => f.estado !== 'pronta')) throw new Error('há foto do posto que não terminou. Espere ou remova, na Captura.');
     const pedidos = [];
@@ -2436,14 +2494,15 @@ async function gerarPorIA() {
     await Promise.all(Array.from({ length: Math.min(3, pedidos.length) }, trab));
     if (pedidos.length && falhas.length === pedidos.length) throw new Error(falhas[0].replace(/^[^:]+: /, ''));
     val.ia_ger = '1'; fichaMsg = ''; salvar(); pintarFicha(); pintarCamposExtras(); metodosDepois();
-    const feito = pedidos.length ? (n ? 'A IA preencheu ' + n + (n > 1 ? ' campos' : ' campo') + ' em ' + ferr.size + (ferr.size > 1 ? ' ferramentas' : ' ferramenta') : 'Nenhuma ferramenta das fotos pedia preenchimento') : 'Nenhuma ferramenta escolhida nas fotos';
+    const feito = n ? 'A IA preencheu ' + n + (n > 1 ? ' campos' : ' campo') + ' em ' + ferr.size + (ferr.size > 1 ? ' ferramentas' : ' ferramenta') : '', nada = pedidos.length ? 'Nas ferramentas, nada ficou em branco para a IA.' : 'Nenhuma ferramenta escolhida nas fotos.';
     const doc = docTipo(); let texto = '';
     try {
       iaEm = prepararDoc(doc, 'nova', t => diGer('2 de 2. ' + t)); const r = await iaEm; iaEm = null;
-      texto = r.comIA && !r.aviso ? ' e escreveu os textos da ' + doc : '. Os textos da ' + doc + ' não saíram' + (r.aviso ? ': ' + semPonto(r.aviso) : '');
+      texto = r.comIA && !r.aviso ? 'escreveu os textos da ' + doc + ' a partir do que está na página' : 'Os textos da ' + doc + ' não saíram' + (r.aviso ? ': ' + semPonto(r.aviso) : '');
       if (telaAtual === 3) abrirRev(doc, false);
-    } catch (e) { iaEm = null; texto = '. Os textos da ' + doc + ' não saíram: ' + semPonto(e.message); }
-    diGer([feito + texto + '. O que ela preencheu está em amarelo, a conferir.' + (falhas.length ? ' Não deu em ' + falhas.join('; ') + '.' : '')], falhas.length || !/escreveu/.test(texto) ? 'aviso' : 'ok');
+    } catch (e) { iaEm = null; texto = 'Os textos da ' + doc + ' não saíram: ' + semPonto(e.message); }
+    const ok = /^escreveu/.test(texto), frase = feito ? feito + (ok ? ' e ' + texto : '. ' + texto) : (ok ? 'A IA ' + texto : texto);
+    diGer([(feito ? '' : nada + ' ') + frase + '. O que ela preencheu está em amarelo, a conferir.' + (falhas.length ? ' Não deu em ' + falhas.join('; ') + '.' : '')], falhas.length || !ok ? 'aviso' : 'ok');
   } catch (e) { diGer('A IA não preencheu: ' + semPonto(e.message) + '.', 'aviso'); }
   finally { gerEm = false; b.disabled = false; pintarGer(); }
 }
@@ -2671,29 +2730,16 @@ function desenharDoc() {
   $('docSum').replaceChildren(...toc); altas($('rev')); pintarSelos(secs);
   const n = ref?.(); if (n && y0 != null) scrollBy(0, n.getBoundingClientRect().top - y0); if (k) n?.focus({ preventScroll: true });
 }
-function pintarIaDoc(b) {
-  if (!localStorage.getItem(IA_CHAVE) || iaEm) return $('iaDoc').replaceChildren();
-  let certo; const deNovo = no('button', { type: 'button', className: 'leve', onclick: () => { if (b.comIA && !certo) { certo = true; deNovo.textContent = 'Toque de novo: gasta créditos e troca as recomendações da IA'; setTimeout(() => { certo = false; deNovo.textContent = 'Escrever de novo com a IA'; }, 5000); return; } escreverIA(revDoc, 'nova'); } }, b.comIA ? 'Escrever de novo com a IA' : 'Escrever os textos com a IA');
-  $('iaDoc').replaceChildren(deNovo);
-}
-// ia: true escreve com a IA se ela ainda não escreveu (o documento aparece antes, sem esperar); false não chama; 'nova' escreve de novo.
+// O documento é o que está na página. A IA só escreve pelo "Gerar por IA", no fim da Avaliação, a partir do que está aqui.
+const VELHA = 'Você mudou o documento depois que a IA escreveu. O que você deixou vale e sai assim no Excel e no Word. Para a IA refazer as sugestões dela a partir do que está na página, use "Gerar por IA", no fim da Avaliação.';
 let iaEm = null;
-async function abrirRev(doc, ia = true) {
+async function abrirRev(doc) {
   const meu = ++vezRev;
   try {
     const b = await prepararDoc(doc, false, t => { if (!iaEm) { sit('revTxt', 'info'); $('revTxt').textContent = t; } }); if (meu !== vezRev) return;
     docBase = b; revDoc = doc; revAberta = true; desenharDoc();
-    const escrever = !!localStorage.getItem(IA_CHAVE) && (ia === 'nova' || (ia === true && !b.comIA));
-    if (!iaEm) { sit('revTxt', b.aviso || b.velha ? 'aviso' : 'sec'); $('revTxt').textContent = b.aviso ? doc + ' montada, ' + b.aviso : b.velha ? 'Você mudou respostas depois que a IA escreveu. Os textos dela podem estar desatualizados: use "Escrever de novo com a IA", ao lado.' : !b.comIA && !escrever ? (localStorage.getItem(IA_CHAVE) ? 'A IA ainda não escreveu os textos. Use "Gerar por IA", no fim da Avaliação, ou o botão ao lado.' : 'Sem a chave da IA, os textos ficam em branco para você escrever.') : ''; }
-    pintarIaDoc(b); if (escrever) escreverIA(doc, ia);
+    if (!iaEm) { sit('revTxt', b.aviso || b.velha ? 'aviso' : 'sec'); $('revTxt').textContent = b.aviso ? doc + ' montada, ' + b.aviso : b.velha ? VELHA : !b.comIA ? (localStorage.getItem(IA_CHAVE) ? 'A IA ainda não escreveu os textos. Para isso, use "Gerar por IA", no fim da Avaliação.' : 'Sem a chave da IA, os textos ficam em branco para você escrever.') : ''; }
   } catch (e) { if (meu === vezRev) erroRev('Não deu para montar o documento: ' + e.message); }
-}
-async function escreverIA(doc, modo = true) {
-  if (iaEm) return;
-  const diz = t => { sit('revTxt', 'info'); $('revTxt').textContent = t + ' Enquanto isso, confira o resto.'; };
-  iaEm = prepararDoc(doc, modo, diz); $('iaDoc').replaceChildren();
-  try { const b = await iaEm; iaEm = null; if (telaAtual !== 3 || revDoc !== doc) return; await abrirRev(doc, false); if (b.comIA && !b.aviso) { sit('revTxt', 'ok'); $('revTxt').textContent = 'A IA escreveu os textos. O que ela escreveu está em amarelo, a conferir.'; } }
-  catch (e) { iaEm = null; erroRev('A IA não escreveu: ' + e.message); pintarIaDoc(docBase || {}); }
 }
 // "Próximo a conferir" e "Próximo em branco": vai ao campo seguinte, depois do último visitado.
 let ultimoDoc = null;
@@ -2739,7 +2785,7 @@ async function baixarPdf() {
     };
     const chaveIA = mais?.pedirParecer && $('iaUsar').checked && localStorage.getItem(IA_CHAVE);
     if (chaveIA && mais) {
-      try { pedido.ia = await mais.pedirParecer({ chave: chaveIA, dados: dadosIA(q), aoAvancar: t => { $('pdfTxt').textContent = t + ' Leva de 1 a 3 minutos. Deixe a tela ligada.'; } }); }
+      try { pedido.ia = await mais.pedirParecer({ chave: chaveIA, dados: { ...dadosIA(q), ...paginaPdf() }, aoAvancar: t => { $('pdfTxt').textContent = t + ' Leva de 1 a 3 minutos. Deixe a tela ligada.'; } }); }
       catch (e) { pedido.iaErro = e.message; }
       $('pdfTxt').textContent = 'Gerando o PDF…';
     }
@@ -2781,6 +2827,6 @@ if (navigator.serviceWorker && isSecureContext) {
   // Versão nova: troca na hora se o app acabou de abrir (nada em andamento); senão, na próxima abertura.
   const abriu = Date.now(), tinha = !!navigator.serviceWorker.controller;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && Date.now() - abriu < 15000) location.reload(); });
-  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 51.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
+  navigator.serviceWorker.register('./sw.js').then(r => { r.update().catch(() => {}); return r; }).then(() => navigator.serviceWorker.ready).then(() => { $('semNet').textContent = 'Pronto para usar sem internet. Versão 52.'; }).catch(() => { $('semNet').textContent = 'Não foi possível guardar o app. Ele continua funcionando com internet.'; });
 }
 </script></body></html>
