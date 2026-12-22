@@ -118,7 +118,7 @@ As fotos são etapas do mesmo trabalho, não posturas isoladas. Olhe o conjunto 
 - "etapa": o nome da operação, como numa AET: substantivo de ação, objeto, origem e destino. Ex.: "Retirada de caixas do palete para o carrinho".
 - "contexto": o que a foto mostra além da postura e pesa na análise: objeto e volume aparente, carga e pega, altura de origem e de destino, equipamento e meio auxiliar, espaço, piso e obstáculos, EPI em uso, outras pessoas e o que fazem. Nunca invente o peso.
 - "critica": true nas etapas que concentram a exigência biomecânica do posto. "porque": uma frase.
-Foto sem pessoa mostra o lugar: use-a no contexto das etapas.
+- "pessoa_visivel" e "postura": a foto marcada "o detector automático não achou o corpo" pode ter, sim, um trabalhador: o detector falha com o corpo muito curvado, de costas, agachado ou escondido pela carga, que costumam ser as posturas mais críticas do posto. Olhe com atenção. Se houver um trabalhador, "pessoa_visivel": true e, em "postura", a faixa que se vê de cada segmento; o que não der para ver com segurança fica "não dá para ver". Se não houver ninguém, "pessoa_visivel": false, e a foto entra só como contexto das etapas. Nas outras fotos o corpo já foi medido: "pessoa_visivel": true e "postura" toda em "não dá para ver".
 3. "ferramentas": no máximo 2 para o posto inteiro, pelo tipo de exigência que predomina:
 - posturas de corpo inteiro e esforços diversos: REBA ou Suzanne Rodgers;
 - manuseio de carga: KIM (levantar e carregar; empurrar e puxar, quando a carga vai em carrinho ou paleteira) ou NIOSH;
@@ -130,24 +130,33 @@ Use só as ferramentas da lista recebida, pelo "id". "fotos": os números das fo
 5. "perguntas_de_campo": no máximo 4, só o que decide a classificação e as fotos não respondem (peso, frequência, duração, rodízio).
 A imagem não mede luz, ruído, temperatura nem peso. Português formal e conciso. Sem nomes de pessoas, marcas, placas ou empresas.`;
 const inteiro = { type: 'integer' };
-const esquemaPosto = ids => obj({ atividade: texto,
-  etapas: { type: 'array', items: obj({ n: inteiro, etapa: texto, contexto: texto, critica: { type: 'boolean' }, porque: texto }) },
+export const NAO_DA = 'não dá para ver';
+// posturas: { id: [[valor, faixa], ...] }, as mesmas faixas que a ergonomista marca à mão na foto sem corpo medido.
+const esquemaPosto = (ids, posturas = {}) => obj({ atividade: texto,
+  etapas: { type: 'array', items: obj({ n: inteiro, etapa: texto, contexto: texto, critica: { type: 'boolean' }, porque: texto, pessoa_visivel: { type: 'boolean' },
+    ...(Object.keys(posturas).length ? { postura: obj(Object.fromEntries(Object.entries(posturas).map(([id, ops]) => [id, { type: 'string', enum: [...ops.map(o => o[1]), NAO_DA] }]))) } : {}) }) },
   ferramentas: { type: 'array', items: obj({ ferramenta: ids.length ? { type: 'string', enum: ids } : texto, fotos: { type: 'array', items: inteiro }, porque: texto }) },
   segmentos_foco: lista, perguntas_de_campo: lista });
 const b64 = u => { let t = ''; for (let i = 0; i < u.length; i += 0x8000) t += String.fromCharCode(...u.subarray(i, i + 0x8000)); return btoa(t); };
 
-// fotos: [{ n, comPessoa, jpeg: Uint8Array }]; ferramentas: [{ id, nome }]. Devolve só o que tem base: números de foto e ferramentas que existem.
-export async function lerPosto({ chave, contexto = {}, fotos = [], ferramentas = [], fetch = globalThis.fetch, tempo = 300000 }) {
+// fotos: [{ n, semCorpo, jpeg: Uint8Array }]; ferramentas: [{ id, nome }]. Devolve só o que tem base: números de foto e ferramentas que existem.
+// Na foto sem corpo medido, "pessoa" diz se a IA viu alguém e "postura" traz o valor de cada faixa que ela viu.
+export async function lerPosto({ chave, contexto = {}, fotos = [], ferramentas = [], posturas = {}, fetch = globalThis.fetch, tempo = 300000 }) {
   if (!chave?.trim()) throw new Error('falta a chave da IA.');
   if (!fotos.length) throw new Error('não há foto do posto para ler.');
-  const ids = ferramentas.map(f => f.id), ns = fotos.map(f => f.n);
-  const conteudo = [...fotos.flatMap(f => [{ type: 'text', text: 'Foto ' + f.n + (f.comPessoa === false ? ' (sem pessoa)' : '') }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64(f.jpeg) } }]),
+  const ids = ferramentas.map(f => f.id), ns = fotos.map(f => f.n), sem = new Set(fotos.filter(f => f.semCorpo || f.comPessoa === false).map(f => f.n));
+  const conteudo = [...fotos.flatMap(f => [{ type: 'text', text: 'Foto ' + f.n + (sem.has(f.n) ? ' (o detector automático não achou o corpo)' : '') }, { type: 'image', source: { type: 'base64', media_type: 'image/jpeg', data: b64(f.jpeg) } }]),
     { type: 'text', text: 'Dados do posto (JSON):\n' + JSON.stringify({ ...contexto, ferramentas_disponiveis: ferramentas }, null, 1) }];
-  const r = await chamar({ chave: chave.trim(), sistema: LER_POSTO, conteudo, esquema: esquemaPosto(ids), fetch, tempo, max: 32000 });
+  const r = await chamar({ chave: chave.trim(), sistema: LER_POSTO, conteudo, esquema: esquemaPosto(ids, posturas), fetch, tempo, max: 32000 });
   const d = r.dados || {}, s = v => (typeof v === 'string' ? v.trim() : ''), l = v => (Array.isArray(v) ? v.filter(x => x != null) : []);
   const vistas = new Set(), usadas = new Set();
+  const postura = e => {
+    if (e.pessoa_visivel !== true) return { pessoa: e.pessoa_visivel === false ? false : null };
+    const v = Object.entries(e.postura && typeof e.postura === 'object' ? e.postura : {}).flatMap(([id, t]) => { const o = posturas[id]?.find(([, r]) => r === t); return o ? [[id, o[0]]] : []; });
+    return { pessoa: true, postura: Object.fromEntries(v) };
+  };
   const etapas = l(d.etapas).filter(e => typeof e === 'object' && ns.includes(e.n) && !vistas.has(e.n) && vistas.add(e.n))
-    .map(e => ({ n: e.n, etapa: s(e.etapa), contexto: s(e.contexto), critica: e.critica === true, porque: s(e.porque) })).sort((a, b) => a.n - b.n);
+    .map(e => ({ n: e.n, etapa: s(e.etapa), contexto: s(e.contexto), critica: e.critica === true, porque: s(e.porque), ...(sem.has(e.n) ? postura(e) : {}) })).sort((a, b) => a.n - b.n);
   const escolhidas = l(d.ferramentas).filter(f => typeof f === 'object' && ids.includes(f.ferramenta) && !usadas.has(f.ferramenta) && usadas.add(f.ferramenta)).slice(0, 2)
     .map(f => ({ ferramenta: f.ferramenta, fotos: [...new Set(l(f.fotos).filter(n => ns.includes(n)))].sort((a, b) => a - b), porque: s(f.porque) }));
   return { atividade: s(d.atividade), etapas, ferramentas: escolhidas, segmentos_foco: l(d.segmentos_foco).map(s).filter(Boolean), perguntas_de_campo: l(d.perguntas_de_campo).map(s).filter(Boolean).slice(0, 4), modelo: r.modelo };
